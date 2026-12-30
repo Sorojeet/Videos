@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react';
 import {mix, shade} from '../core/math';
 import type {ActorState, Limb} from '../core/pose';
-import type {Cast} from '../core/schema';
+import type {Cast, Feeling} from '../core/schema';
 import {hipHeight, hips, shoulders} from '../core/skeleton';
 import type {Body} from '../styles/types';
 import {Part} from './Part';
@@ -17,7 +17,9 @@ const LimbParts: React.FC<{
   lower: string;
   knee: boolean;
   end: ReactNode;
-}> = ({at, side, limb, length, width, stiff, upper, lower, knee, end}) => {
+  /** Something in the hand of a stiff arm, which has no hand of its own. */
+  held?: ReactNode;
+}> = ({at, side, limb, length, width, stiff, upper, lower, knee, end, held}) => {
   const half = length / 2;
   // Stiff limbs swivel at the shoulder, so pivot a little below the top.
   return (
@@ -26,6 +28,7 @@ const LimbParts: React.FC<{
         <>
           <Part shape="limb" size={[width, length * 0.62, width]} at={[0, -length * 0.31 + 0.1, 0]} color={upper} />
           <Part shape="limb" size={[width * 0.99, length * 0.4, width * 0.99]} at={[0, -length * 0.8 + 0.1, 0]} color={lower} />
+          <group position={[0, -length + 0.1, 0]}>{held}</group>
         </>
       ) : (
         <>
@@ -40,7 +43,7 @@ const LimbParts: React.FC<{
   );
 };
 
-const Head: React.FC<{cast: Cast; body: Body; mouth: number; blink: boolean}> = ({cast, body, mouth, blink}) => {
+const Head: React.FC<{cast: Cast; body: Body; mouth: number; feel: Feeling; blink: boolean}> = ({cast, body, mouth, feel, blink}) => {
   const r = body.head / 2;
   const robot = cast.kind === 'robot';
   const box = body.headShape === 'box' || robot;
@@ -70,12 +73,22 @@ const Head: React.FC<{cast: Cast; body: Body; mouth: number; blink: boolean}> = 
           glow={robot}
         />
       ))}
-      {open ? (
+      {feel === 'scared' || feel === 'sinister' ? [-1, 1].map((s) => (
+        <Part key={`brow${s}`} shape="box" size={[r * 0.36, r * 0.09, 0.05]} at={[s * r * 0.4, r * 1.38, front - (box ? 0 : 0.03) + (robot ? 0.03 : 0)]} roll={s * (feel === 'scared' ? -0.3 : 0.38)} color={robot ? eye : shade(cast.hair, -0.3)} glow={robot} />
+      )) : null}
+      {feel === 'scared' && !robot && !blink ? [-1, 1].map((s) => (
+        <Part key={`white${s}`} shape={box ? 'box' : 'ball'} size={[r * 0.4, r * 0.5, 0.05]} at={[s * r * 0.38, r * 1.06, front - 0.012]} color="#ffffff" />
+      )) : null}
+      {feel === 'sinister' ? (
+        <Part shape="ball" size={[r * 0.95, r * (0.16 + mouth * 0.2), 0.05]} at={[0, r * 0.55, front - (box ? 0 : 0.03) + (robot ? 0.03 : 0)]} color={robot ? eye : '#2a0d12'} glow={robot} />
+      ) : open ? (
         <Part shape="ball" size={[r * 0.5, r * (0.12 + mouth * 0.32), 0.05]} at={[0, r * 0.52, front - (box ? 0 : 0.02) + (robot ? 0.03 : 0)]} color={robot ? eye : '#7a2430'} glow={robot} />
+      ) : feel === 'calm' ? (
+        <Part shape="box" size={[r * 0.36, r * 0.07, 0.04]} at={[0, r * 0.56, front - (box ? 0 : 0.015) + (robot ? 0.04 : 0)]} color={robot ? eye : ink} glow={robot} />
       ) : (
-        <Part shape="smile" size={[r * 0.55, 0, 0.035]} at={[0, r * 0.64, front - (box ? 0 : 0.008) + (robot ? 0.04 : 0)]} color={robot ? eye : ink} glow={robot} />
+        <Part shape="smile" roll={feel === 'scared' ? Math.PI : 0} size={[r * (feel === 'happy' ? 0.55 : 0.4), 0, 0.035]} at={[0, r * 0.64, front - (box ? 0 : 0.008) + (robot ? 0.04 : 0)]} color={robot ? eye : ink} glow={robot} />
       )}
-      {!box ? [-1, 1].map((s) => <Part key={s} shape="ball" size={[r * 0.3, r * 0.2, 0.04]} at={[s * r * 0.64, r * 0.68, r * 0.74]} color={mix(skin, '#ff5a5a', 0.35)} />) : null}
+      {!box && feel === 'happy' ? [-1, 1].map((s) => <Part key={s} shape="ball" size={[r * 0.3, r * 0.2, 0.04]} at={[s * r * 0.64, r * 0.68, r * 0.74]} color={mix(skin, '#ff5a5a', 0.35)} />) : null}
       {hair !== 'none' ? (
         box ? (
           <>
@@ -106,6 +119,12 @@ export const Person: React.FC<{cast: Cast; body: Body; state: ActorState; y: num
   const shoe = shade(cast.bottom, -0.45);
   const limb = robot ? '#8a93a6' : undefined;
 
+  const phone = (at: [number, number, number]) => (
+    <group position={at} rotation={[-0.7, Math.PI, 0]}>
+      <Part shape="box" size={[0.17, 0.3, 0.03]} at={[0, 0.06, 0]} color="#171b26" />
+      <Part shape="box" size={[0.15, 0.27, 0.02]} at={[0, 0.06, 0.02]} color="#d6e8ff" glow />
+    </group>
+  );
   const arm = (side: 1 | -1) => (
     <LimbParts
       at={[side * shoulder.x, shoulder.y, 0]}
@@ -115,9 +134,15 @@ export const Person: React.FC<{cast: Cast; body: Body; state: ActorState; y: num
       width={w}
       stiff={body.stiff}
       knee={false}
+      held={side === -1 && pose.phone ? phone([0, 0, w * 0.6]) : null}
       upper={cast.top}
       lower={limb ?? cast.skin}
-      end={<Part shape="ball" size={[w * 1.3, w * 1.3, w * 1.3]} at={[0, -w * 0.2, 0]} color={hand} />}
+      end={
+        <>
+          <Part shape="ball" size={[w * 1.3, w * 1.3, w * 1.3]} at={[0, -w * 0.2, 0]} color={hand} />
+          {side === -1 && pose.phone ? phone([0, -w * 0.8, 0]) : null}
+        </>
+      }
     />
   );
   const leg = (side: 1 | -1) => (
@@ -147,7 +172,7 @@ export const Person: React.FC<{cast: Cast; body: Body; state: ActorState; y: num
           {arm(1)}
           {arm(-1)}
           <group position={[0, th + (body.headShape === 'box' ? 0.005 : -0.02), 0]} rotation={[pose.nod, 0, pose.tilt]}>
-            <Head cast={cast} body={body} mouth={pose.mouth} blink={blink} />
+            <Head cast={cast} body={body} mouth={pose.mouth} feel={pose.feel} blink={blink} />
           </group>
         </group>
       </group>

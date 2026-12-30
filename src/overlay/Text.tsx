@@ -14,7 +14,8 @@ export const Title: React.FC<Props> = ({look, text, frame, frames}) => {
     <AbsoluteFill style={{alignItems: 'center', top: height * 0.1, opacity: out}}>
       <div style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: `0 ${size * 0.28}px`, maxWidth: '88%', rotate: `${look.tilt ?? 0}deg`}}>
         {text.split(/\s+/).map((word, i) => {
-          const pop = spring({frame: frame - 6 - i * 4, fps, config: {damping: 11, stiffness: 140}});
+          const pop = look.calm ? 1 : spring({frame: frame - 6 - i * 4, fps, config: {damping: 11, stiffness: 140}});
+          const seen = look.calm ? interpolate(frame, [6 + i * 5, 24 + i * 5], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}) : 1;
           return (
             <span
               key={i}
@@ -24,6 +25,7 @@ export const Title: React.FC<Props> = ({look, text, frame, frames}) => {
                 lineHeight: 1.08,
                 color: '#ffffff',
                 textTransform: look.uppercase ? 'uppercase' : 'none',
+                opacity: seen,
                 scale: `${pop}`,
                 translate: `0 ${(1 - pop) * size * 0.5}px`,
                 filter: `drop-shadow(0 ${size * 0.05}px 0 ${look.edge ?? '#00000040'})`,
@@ -47,8 +49,8 @@ export const Caption: React.FC<Props & {words?: number[]}> = ({look, text, frame
   // Words arrive at reading speed, but always finish well before the scene does.
   const perWord = Math.min(0.24 * fps, (frames * 0.6) / words.length);
   const start = 0.3 * fps;
-  const enter = spring({frame: frame - 2, fps, config: {damping: 16}});
-  const out = interpolate(frame, [frames - 0.35 * fps, frames - 0.1 * fps], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const enter = look.calm ? 1 : spring({frame: frame - 2, fps, config: {damping: 16}});
+  const out = interpolate(frame, [frames - 0.35 * fps, frames - 0.1 * fps], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}) * (look.calm ? interpolate(frame, [0, 6], [0, 1], {extrapolateRight: 'clamp'}) : 1);
   return (
     <AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: height * (height > width ? 0.16 : 0.07), opacity: out}}>
       <div

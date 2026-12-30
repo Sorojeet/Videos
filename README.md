@@ -1,6 +1,6 @@
 # Motion Studio
 
-Write a story once, then render it as a video in any of eight looks.
+Write a story once, then render it as a video in any of nine looks.
 
 | Style | Look |
 | --- | --- |
@@ -12,6 +12,7 @@ Write a story once, then render it as a video in any of eight looks.
 | `flat` | Clean 2D vector shapes |
 | `paper` | 2D cut-out card with soft shadows |
 | `sketch` | Hand-drawn 2D lines that wobble |
+| `noir` | Dark, cinematic 2D for mystery and suspense |
 
 ## Start
 
@@ -63,12 +64,15 @@ A story is one JSON file in `stories/`: a cast, then a list of scenes.
 | `format` | `landscape`, `portrait`, `square` |
 | `kind` (cast) | `person`, `robot` |
 | `hairStyle` (cast) | `short`, `long`, `cap`, `none` |
-| `place` | `meadow`, `city`, `beach`, `snow`, `moon` |
+| `place` | `meadow`, `city`, `beach`, `snow`, `moon`, `bedroom` |
 | `time` | `day`, `sunset`, `night` |
 | `sky` | `plain`, `fireworks` |
-| `action` | `idle`, `walk`, `run`, `wave`, `jump`, `dance`, `cheer`, `talk` |
-| `travel` | `walk`, `run` (how an actor gets from `from` to `to`) |
+| `action` | `idle`, `walk`, `run`, `wave`, `jump`, `dance`, `cheer`, `talk`, `sit`, `reach`, `tremble`, `laugh` |
+| `feel` | `happy`, `calm`, `scared`, `sinister` |
+| `holds` | `nothing`, `phone` |
+| `travel` | `walk`, `run`, `back` (how an actor gets from `from` to `to`) |
 | `face` | `camera`, `left`, `right`, `away` |
+| `enter` (story or scene) | `wipe`, `fade`, `cut` |
 | camera `move` | `static`, `push`, `pull`, `orbit`, `pan`, `rise`, `follow` |
 
 Positions are `[x, z]` in metres. `x` runs left to right, `z` runs towards the camera, and `[0, 0]` is centre stage. Keep actors within about 5 metres of the centre.
@@ -103,9 +107,34 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 - The first recording downloads about 220 MB to `.models/`. Finished recordings are saved in `public/voices/`, so nobody has to record them again.
 - There are 28 English voices, listed in `src/core/voices.json`. Names start with the accent and gender: `af` and `am` are American female and male, `bf` and `bm` are British.
 
+## Tell a suspense story
+
+`stories/behind-my-door.json` uses all of these. They work in every style.
+
+```json
+{
+  "seconds": 5,
+  "place": "bedroom",
+  "time": "night",
+  "visitor": true,
+  "lights": "on",
+  "lightsOutAt": 4,
+  "sounds": [{"sound": "knock", "at": 1}, {"sound": "powercut", "at": 4}],
+  "camera": {"at": [1.75, 1.2, -3.1], "distance": 4}
+}
+```
+
+- `lights` is `on`, `low` (lamp off, light under the door) or `out`. They only affect the bedroom at night. `lightsOutAt` cuts the power at a set second.
+- `visitor` puts the shadow of someone's feet under the door.
+- `sounds` can be `knock`, `pound`, `bang`, `buzz`, `heartbeat` or `powercut`, each with `at` and `volume`. Knocks shake the door.
+- `phone` fills the frame with a phone: `{"from": "Unknown number", "messages": [{"text": "Hello?"}]}`. A message buzzes in just before the line with the same text is spoken. Add `earlier` for older messages, and `becomes` with `becomesAt` to change the sender's name.
+- `black` shows an empty black screen and stops the music.
+- A spoken line can have an `effect` (`door`, `phone` or `echo`) and its own `subtitle`. Use `""` for no subtitle.
+- camera `at` is an exact point to look at: `[x, height, z]`. In the bedroom, the bed is on the left, the window in the middle and the door on the right.
+
 ## Music
 
-Two music loops are included, `sunny.mp3` and `calm.mp3`, made by `scripts/make-music.mjs`. Put your own files in `public/music/`.
+Three music loops are included. `sunny.mp3` and `calm.mp3` are made by `scripts/make-music.mjs`, and `suspense.mp3` and the sound effects by `scripts/make-sounds.mjs`. Put your own files in `public/music/`.
 
 ## Add a style
 

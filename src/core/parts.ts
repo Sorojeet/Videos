@@ -26,7 +26,19 @@ const part = (
   extra: Partial<PartSpec> = {},
 ): PartSpec => ({shape, size, at, color, ...extra});
 
-export const partsOf = (prop: Prop, foliage: Foliage, night: boolean): PartSpec[] => {
+/** What changes the scenery from moment to moment. */
+export type Mood = {
+  night: boolean;
+  /** Is the bedroom lamp lit? */
+  lamp: boolean;
+  /** Is there light on the other side of the door? */
+  hall: boolean;
+  /** How far a knock is pushing the door, -1 to 1. */
+  jolt: number;
+  visitor: boolean;
+};
+
+export const partsOf = (prop: Prop, foliage: Foliage, {night, lamp, hall, jolt, visitor}: Mood): PartSpec[] => {
   const r = seeded(prop.seed);
   const c = prop.color;
   const cubes = foliage === 'cubes';
@@ -163,6 +175,83 @@ export const partsOf = (prop: Prop, foliage: Foliage, night: boolean): PartSpec[
         part('box', [0.16, 0.9, 0.6], [-0.6, 0.75, 0], '#ef4f4f', {roll: -0.35}),
         part('box', [0.16, 0.9, 0.6], [0.6, 0.75, 0], '#ef4f4f', {roll: 0.35}),
         part('cylinder', [0.7, 0.4, 0.7], [0, 0.55, 0], '#4a4d5c'),
+      ];
+    case 'wall':
+      return [
+        part('box', [16, 9, 0.1], [0, 4.5, -0.05], c),
+        ...Array.from({length: 25}, (_, i) => part('box', [0.05, 9, 0.02], [(i - 12) * 0.62, 4.5, 0], shade(c, -0.1))),
+        part('box', [16, 0.18, 0.06], [0, 0.09, 0.02], shade(c, 0.25)),
+      ];
+    case 'window': {
+      const sky = night ? '#4e6fb5' : '#bfe6f7';
+      const cloth = '#5a4a72';
+      return [
+        part('box', [1.02, 1.42, 0.06], [0, 2, 0], c),
+        part('box', [0.88, 1.28, 0.06], [0, 2, 0.02], sky, windowOn),
+        part('ball', [0.26, 0.26, 0.02], [0.16, 2.34, 0.06], night ? '#f3f0dc' : '#fff3b8', {glow: true}),
+        part('box', [0.05, 1.28, 0.05], [0, 2, 0.06], c),
+        part('box', [0.88, 0.05, 0.05], [0, 2, 0.06], c),
+        part('box', [0.3, 1.85, 0.1], [-0.6, 1.92, 0.08], cloth),
+        part('box', [0.3, 1.85, 0.1], [0.6, 1.92, 0.08], cloth),
+        part('box', [0.1, 1.85, 0.1], [-0.55, 1.92, 0.1], shade(cloth, 0.12)),
+        part('box', [0.1, 1.85, 0.1], [0.55, 1.92, 0.1], shade(cloth, 0.12)),
+        part('cylinder', [1.7, 0.06, 0.06], [0, 2.86, 0.1], '#3d3036'),
+      ];
+    }
+    case 'door': {
+      const x = jolt * 0.022;
+      const light = hall ? '#ffc773' : '#0b0d14';
+      const trim = shade(c, 0.22);
+      const inset = shade(c, -0.16);
+      return [
+        part('box', [1.26, 2.46, 0.05], [0, 1.23, 0], trim),
+        // The gap round the door, which shows whether the hall is lit.
+        part('box', [1.03, 2.31, 0.05], [0, 1.155, 0.01], light, {glow: hall}),
+        ...(visitor && hall ? [-0.17, 0.17].map((k) => part('box', [0.2, 0.09, 0.05], [k, 0.045, 0.015], '#120b0a')) : []),
+        part('box', [0.99, 2.2, 0.06], [x, 1.185, 0.03], c, {roll: jolt * 0.004}),
+        ...[-0.23, 0.23].flatMap((k) => [
+          part('box', [0.34, 0.8, 0.03], [k + x, 1.75, 0.055], inset),
+          part('box', [0.34, 0.8, 0.03], [k + x, 0.68, 0.055], inset),
+          part('box', [0.27, 0.72, 0.02], [k + x, 1.75, 0.066], shade(c, 0.04)),
+          part('box', [0.27, 0.72, 0.02], [k + x, 0.68, 0.066], shade(c, 0.04)),
+        ]),
+        part('box', [0.08, 0.24, 0.03], [-0.42 + x, 1.13, 0.07], '#b9974f'),
+        part('box', [0.2, 0.045, 0.05], [-0.36 + x, 1.16, 0.11], '#e0c078', {roll: -Math.abs(jolt) * 0.25}),
+      ];
+    }
+    case 'headboard':
+      return [
+        part('box', [1.95, 1.35, 0.12], [0, 0.675, 0], c),
+        part('box', [1.75, 0.5, 0.05], [0, 1.02, 0.06], shade(c, 0.1)),
+        part('box', [0.82, 0.42, 0.26], [-0.42, 0.72, 0.22], '#e6e2ea'),
+        part('box', [0.82, 0.42, 0.26], [0.42, 0.72, 0.22], '#dcd7e2'),
+      ];
+    case 'nightstand':
+      return [
+        part('box', [0.52, 0.62, 0.42], [0, 0.31, 0], c),
+        part('box', [0.42, 0.22, 0.03], [0, 0.42, 0.21], shade(c, 0.12)),
+        part('ball', [0.05, 0.05, 0.05], [0, 0.42, 0.24], '#d9b46a'),
+        part('cylinder', [0.18, 0.05, 0.18], [0, 0.645, 0], '#3d3036'),
+        part('cylinder', [0.05, 0.3, 0.05], [0, 0.78, 0], '#3d3036'),
+        cubes ? part('box', [0.36, 0.3, 0.36], [0, 1.02, 0], lamp ? '#ffd99a' : '#8f8478', {glow: lamp}) : part('cone', [0.46, 0.5, 0.46], [0, 1.1, 0], lamp ? '#ffd99a' : '#8f8478', {glow: lamp}),
+      ];
+    case 'wardrobe':
+      return [
+        part('box', [1.5, 2.5, 0.7], [0, 1.25, 0], c),
+        ...[-0.36, 0.36].map((k) => part('box', [0.66, 2.2, 0.04], [k, 1.27, 0.35], shade(c, 0.08))),
+        ...[-0.07, 0.07].map((k) => part('box', [0.03, 0.26, 0.04], [k, 1.25, 0.39], '#d9b46a')),
+      ];
+    case 'picture':
+      return [
+        part('box', [0.74, 0.56, 0.05], [0, 2.15, 0], '#3d3036'),
+        part('box', [0.64, 0.46, 0.05], [0, 2.15, 0.01], c),
+        part('ball', [0.18, 0.18, 0.02], [0.12, 2.22, 0.04], '#f2d79a'),
+        part('box', [0.64, 0.14, 0.02], [0, 1.99, 0.035], '#5a4a72'),
+      ];
+    case 'plant':
+      return [
+        ...[-0.5, 0, 0.5].map((k) => part('ball', [0.22, 0.95, 0.2], [k * 0.45, 0.95 - Math.abs(k) * 0.2, 0], shade(c, k * 0.2), {roll: -k * 0.9})),
+        part('cylinder', [0.42, 0.46, 0.42], [0, 0.23, 0], '#b5744a'),
       ];
     case 'slab': {
       const [w, h, d] = prop.size ?? [1, 0.1, 1];

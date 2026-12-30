@@ -3,7 +3,8 @@ import type {Place, Time} from './schema';
 
 export type PropType =
   | 'tree' | 'pine' | 'palm' | 'rock' | 'bush' | 'flower' | 'house' | 'building'
-  | 'lamp' | 'cloud' | 'mountain' | 'snowman' | 'umbrella' | 'crater' | 'rocket' | 'slab';
+  | 'lamp' | 'cloud' | 'mountain' | 'snowman' | 'umbrella' | 'crater' | 'rocket' | 'slab'
+  | 'wall' | 'window' | 'door' | 'headboard' | 'nightstand' | 'wardrobe' | 'picture' | 'plant';
 
 export type Prop = {
   type: PropType;
@@ -17,6 +18,8 @@ export type Prop = {
   y?: number;
   /** Slabs only: width, height and depth in metres. */
   size?: [number, number, number];
+  /** Slabs only: stands in front of whoever is behind its near edge, like a duvet. */
+  near?: boolean;
 };
 
 export type Look = {
@@ -46,6 +49,7 @@ const grounds: Record<Place, [string, string]> = {
   beach: ['#f2d79a', '#e6c582'],
   snow: ['#f1f6fc', '#d8e5f3'],
   moon: ['#a7a5b5', '#8d8a9f'],
+  bedroom: ['#7d5a48', '#7d5a48'],
 };
 
 export const lookOf = (place: Place, time: Time): Look => {
@@ -57,11 +61,18 @@ export const lookOf = (place: Place, time: Time): Look => {
   return {...sky, ground, ground2};
 };
 
+/** The bedroom's layout, which the lighting needs too. An actor in bed sits at x -1.55, z -2.5. */
+export const BACK_WALL = -3.2;
+export const BED_X = -1.55;
+export const DOOR_X = 1.75;
+export const LAMP: [number, number, number] = [-0.3, 1.02, -2.75];
+export const WINDOW: [number, number, number] = [0.35, 2, BACK_WALL];
+
 /** Ground height. Flat where actors perform, rolling further back. */
 export const heightAt = (place: Place, x: number, z: number) => {
   // The sand dips under the sea.
   if (place === 'beach') return -0.6 * smooth(8.5, 14, -z);
-  const size = {meadow: 3.4, city: 0, snow: 4, moon: 2.2}[place];
+  const size = {meadow: 3.4, city: 0, snow: 4, moon: 2.2, bedroom: 0}[place];
   const away = clamp(smooth(3.5, 15, -z) + smooth(8, 20, Math.abs(x)) * 0.35);
   return size === 0 ? 0 : away * size * noise(x * 0.09 + 40, z * 0.09 + 40);
 };
@@ -127,6 +138,23 @@ export const propsFor = (place: Place, seed: string): Prop[] => {
     row(14, 40, [-20, -4], (x, z) => add('crater', x, z, r(0.7, 2), '#8d8a9f'));
     row(9, 26, [-9, -2.5], (x, z) => add('rock', x, z, r(0.4, 1.1), '#8a879b'));
     add('rocket', -4.4, -5, 1.3, '#f4f4f8', {turn: 0.4});
+  }
+  if (place === 'bedroom') {
+    const still = {turn: 0};
+    add('wall', 0, BACK_WALL, 1, '#6f7f9c', still);
+    for (let i = -9; i <= 9; i++) add('slab', i * 0.62, 1.4, 1, '#5f4235', {...still, size: [0.025, 0.012, 9.2]});
+    add('slab', 0.7, -0.6, 1, '#8c3f4c', {...still, size: [2.5, 0.03, 1.9]});
+    add('slab', 0.7, -0.6, 1, '#a65560', {...still, size: [2.2, 0.036, 1.6]});
+    add('window', 0.35, BACK_WALL + 0.06, 1, '#d8d3cc', still);
+    add('door', DOOR_X, BACK_WALL + 0.06, 1, '#8a5f45', still);
+    add('picture', -1.75, BACK_WALL + 0.06, 1, '#c98a5a', still);
+    add('wardrobe', -3.9, BACK_WALL + 0.45, 1, '#6d4b3a', still);
+    add('plant', 3.35, BACK_WALL + 0.5, 1, '#4f8a5b', still);
+    add('nightstand', LAMP[0], LAMP[2], 1, '#7a5240', still);
+    add('headboard', BED_X, BACK_WALL + 0.2, 1, '#5d3f33', still);
+    add('slab', BED_X, -1.95, 1, '#d9d4dc', {...still, size: [1.75, 0.9, 2.1]});
+    add('slab', BED_X, -1.52, 1, '#4c6a9c', {...still, near: true, size: [1.84, 1.08, 1.3]});
+    add('slab', BED_X, -2.12, 1, '#c9d3e6', {...still, near: true, size: [1.86, 1.14, 0.26]});
   }
   return out;
 };

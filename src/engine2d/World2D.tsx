@@ -3,7 +3,7 @@ import {AbsoluteFill, useVideoConfig} from 'remotion';
 import type {Vec3} from '../core/camera';
 import {clamp, mix, saturate, shade} from '../core/math';
 import {partsOf, type PartSpec} from '../core/parts';
-import {heightAt, tinted, type Prop} from '../core/places';
+import {BACK_WALL, heightAt, tinted, type Prop} from '../core/places';
 import type {WorldProps} from '../engine3d/World3D';
 import type {Style2D} from '../styles/types';
 import {drawPerson, type Pen} from './person';
@@ -13,7 +13,8 @@ const drawPart = (part: PartSpec, key: number, pen: Pen) => {
   const [w, h] = part.size;
   const [x, y] = part.at;
   const p = {
-    fill: part.glow ? part.color : pen.fill(part.color),
+    // Half-tone shading looks wrong on something as big as a wall.
+    fill: part.glow ? part.color : (w > 5 ? pen.solid : pen.fill)(part.color),
     ...(pen.ink && h > 0.05 ? {stroke: pen.ink, strokeWidth: pen.inkWidth} : {}),
     transform: `translate(${x} ${-y}) rotate(${((-(part.roll ?? 0)) * 180) / Math.PI})`,
   };
@@ -23,7 +24,7 @@ const drawPart = (part: PartSpec, key: number, pen: Pen) => {
   return <rect key={key} {...p} x={-w / 2} y={-h / 2} width={w} height={h} rx={radius} />;
 };
 
-export const World2D: React.FC<WorldProps<Style2D>> = ({style, place, look, props, shot, people, t}) => {
+export const World2D: React.FC<WorldProps<Style2D>> = ({style, place, look, props, shot, people, mood, t}) => {
   const {width, height} = useVideoConfig();
   const view = makeProjection(shot, width, height);
   const cameraYaw = Math.atan2(shot.position[0] - shot.target[0], shot.position[2] - shot.target[2]);
@@ -53,7 +54,7 @@ export const World2D: React.FC<WorldProps<Style2D>> = ({style, place, look, prop
   const path = (points: {x: number; y: number}[]) => points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('') + 'Z';
 
   // The ground is a stack of ridges, each one covering the bottom of the one behind.
-  const rows = place === 'beach' ? [-9.4, -5] : [-62, -44, -31, -22, -15, -9.5, -5.5];
+  const rows = place === 'bedroom' ? [BACK_WALL] : place === 'beach' ? [-9.4, -5] : [-62, -44, -31, -22, -15, -9.5, -5.5];
   rows.forEach((z, i) => {
     const line = Array.from({length: 61}, (_, k) => (k - 30) * 3)
       .map((x) => view.point([x, heightAt(place, x, z), z]))
@@ -88,7 +89,7 @@ export const World2D: React.FC<WorldProps<Style2D>> = ({style, place, look, prop
     if (top.length < 3) return;
     const pen = penAt(view.point([shot.target[0], 0, prop.z + d / 2]).depth, 1);
     items.push({
-      order: Math.min(z0, -1.4) + i * 1e-4,
+      order: (prop.near ? z1 : Math.min(z0, -1.4)) + i * 1e-4,
       node: (
         <g key={prop.seed}>
           {face.length > 2 ? <path d={path(face)} fill={pen.solid(shade(prop.color, -0.18))} /> : null}
@@ -119,7 +120,7 @@ export const World2D: React.FC<WorldProps<Style2D>> = ({style, place, look, prop
         <g key={prop.seed} {...layer}>
           {prop.y === undefined && prop.z > -20 ? shadow(p.x, p.y, scale * (prop.type === 'flower' ? 0.12 : prop.type === 'lamp' ? 0.3 : prop.type === 'house' || prop.type === 'building' ? 1.7 : 0.8), 's') : null}
           <g transform={`translate(${p.x} ${p.y}) scale(${scale * flip} ${scale}) rotate(${lean})`}>
-            {partsOf(prop, 'round', look.stars).map((part, k) => drawPart(part, k, pen))}
+            {partsOf(prop, 'round', mood).map((part, k) => drawPart(part, k, pen))}
           </g>
         </g>
       ),

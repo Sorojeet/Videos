@@ -1,5 +1,5 @@
 import {clamp, ease, lerp} from './math';
-import type {Action, Actor, Scene} from './schema';
+import type {Action, Actor, Feeling, Scene} from './schema';
 
 /** swing: forwards/backwards, spread: out to the side, bend: elbow or knee. Radians. */
 export type Limb = {swing: number; spread: number; bend: number};
@@ -15,6 +15,8 @@ export type Pose = {
   armR: Limb;
   legL: Limb;
   legR: Limb;
+  feel: Feeling;
+  phone: boolean;
 };
 
 const limb = (swing = 0, spread = 0, bend = 0): Limb => ({swing, spread, bend});
@@ -79,6 +81,41 @@ const poses: Record<Action, (t: number) => Pose> = {
     armL: limb(0.1, 2.6 + sin(t * 14) * 0.18, 0.2),
     armR: limb(0.1, 2.6 - sin(t * 14) * 0.18, 0.2),
   }),
+  // Sitting up in bed or on a low seat, legs straight out in front.
+  sit: (t) => ({
+    ...poses.idle(t),
+    lift: 0.36,
+    lean: -0.06 + sin(t * 1.3) * 0.012,
+    legL: limb(PI / 2, 0.02),
+    legR: limb(PI / 2, 0.02),
+  }),
+  // One hand stretches slowly out in front, as if for a handle.
+  reach: (t) => {
+    const p = ease(t / 1.6);
+    return {...poses.idle(t), lean: 0.1 * p, nod: 0.1 * p, armR: limb(1.2 * p + sin(t * 23) * 0.02, 0.14 + 0.5 * p, 0.2)};
+  },
+  tremble: (t) => {
+    const shake = sin(t * 47) * 0.5 + sin(t * 31) * 0.5;
+    return {
+      ...rest,
+      lean: 0.05,
+      sway: shake * 0.012,
+      nod: 0.06 + shake * 0.012,
+      tilt: sin(t * 0.9) * 0.03 + shake * 0.012,
+      armL: limb(1.0 + shake * 0.04, -0.12, 1.75),
+      armR: limb(1.0 - shake * 0.04, -0.12, 1.75),
+    };
+  },
+  laugh: (t) => ({
+    ...rest,
+    lift: 0,
+    lean: -0.06 + abs(sin(t * 13)) * 0.05,
+    nod: -0.12 + abs(sin(t * 13)) * 0.07,
+    tilt: 0.26 + sin(t * 1.1) * 0.05,
+    mouth: 0.55 + abs(sin(t * 13)) * 0.45,
+    armL: limb(0.05, 0.1, 0.1),
+    armR: limb(0.05, 0.1, 0.1),
+  }),
   talk: (t) => ({
     ...poses.idle(t),
     nod: sin(t * 5) * 0.06,
@@ -100,6 +137,8 @@ const rest: Pose = {
   armR: limb(0, 0.12, 0.1),
   legL: limb(0, 0.05),
   legR: limb(0, 0.05),
+  feel: 'happy',
+  phone: false,
 };
 
 function stride(phase: number, reach: number, lean: number, bounce: number): Pose {
@@ -130,9 +169,17 @@ const blend = (a: Pose, b: Pose, t: number): Pose => {
 };
 
 /** Metres per second that match one second of each stride. */
-const NATURAL_SPEED = {walk: 1.3, run: 3.2};
+const NATURAL_SPEED = {walk: 1.3, run: 3.2, back: 1};
 
 const yawOf = {camera: 0, right: PI / 2, left: -PI / 2, away: PI};
+
+/** Adds the actor's mood, and the arm that holds a phone up to read. */
+const holding = (actor: Actor, pose: Pose, t: number): Pose => {
+  const out = {...pose, feel: actor.feel, phone: actor.holds === 'phone'};
+  if (!out.phone) return out;
+  const shake = actor.action === 'tremble' ? sin(t * 43) * 0.05 : 0;
+  return {...out, nod: pose.nod + 0.12, armR: limb(0.72 + shake, -0.25 + shake * 0.4, 1.2 + sin(t * 1.9) * 0.03)};
+};
 
 export type ActorState = {x: number; z: number; yaw: number; pose: Pose};
 
@@ -141,7 +188,7 @@ export const actorAt = (actor: Actor, scene: Scene, index: number, t: number): A
   // People in the same scene shouldn't move in perfect sync.
   const own = t + index * 0.37;
   const [x0, z0] = actor.from;
-  const act = poses[actor.action](own);
+  const act = holding(actor, poses[actor.action](own), own);
   const yaw = yawOf[actor.face];
   if (!actor.to) return {x: x0, z: z0, yaw, pose: act};
   const [x1, z1] = actor.to;
@@ -151,13 +198,13 @@ export const actorAt = (actor: Actor, scene: Scene, index: number, t: number): A
   const covered = Math.hypot(x1 - x0, z1 - z0) * p;
   const stepping = covered / NATURAL_SPEED[actor.travel] + index * 0.37;
   const settle = ease((t - arrive) / 0.35);
-  const heading = Math.atan2(x1 - x0, z1 - z0);
+  const heading = Math.atan2(x1 - x0, z1 - z0) + (actor.travel === 'back' ? PI : 0);
   // Turn the short way round.
   const turn = Math.atan2(sin(yaw - heading), cos(yaw - heading));
   return {
     x: lerp(x0, x1, p),
     z: lerp(z0, z1, p),
     yaw: heading + turn * settle,
-    pose: blend(poses[actor.travel](stepping), act, settle),
+    pose: blend(holding(actor, poses[actor.travel === 'back' ? 'walk' : actor.travel](actor.travel === 'back' ? -stepping : stepping), own), act, settle),
   };
 };

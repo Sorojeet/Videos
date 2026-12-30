@@ -5,7 +5,7 @@ import {AbsoluteFill, useVideoConfig} from 'remotion';
 import * as THREE from 'three';
 import {FOV, type Shot} from '../core/camera';
 import {mix} from '../core/math';
-import {partsOf} from '../core/parts';
+import {partsOf, type Mood} from '../core/parts';
 import type {Look, Prop} from '../core/places';
 import type {ActorState} from '../core/pose';
 import type {Cast, Place} from '../core/schema';
@@ -20,6 +20,7 @@ export type WorldProps<S> = {
   look: Look;
   props: Prop[];
   shot: Shot;
+  mood: Mood;
   people: {cast: Cast; state: ActorState; blink: boolean}[];
   /** Seconds, already stepped to the style's pose rate. */
   t: number;
@@ -35,7 +36,7 @@ const Camera: React.FC<{shot: Shot}> = ({shot}) => {
   return null;
 };
 
-const Scenery = memo<{style: Style3D; place: Place; props: Prop[]; night: boolean; t: number}>(({style, place, props, night, t}) => (
+const Scenery = memo<{style: Style3D; place: Place; props: Prop[]; mood: Mood; t: number}>(({style, place, props, mood, t}) => (
   <>
     {props.map((prop) => {
       const drift = prop.type === 'cloud' ? t * 0.25 : 0;
@@ -45,7 +46,7 @@ const Scenery = memo<{style: Style3D; place: Place; props: Prop[]; night: boolea
       const turn = square ? 0 : prop.turn;
       return (
         <group key={prop.seed} position={[prop.x + drift, y, prop.z]} rotation={[0, turn, 0]} scale={prop.scale}>
-          {partsOf(prop, style.foliage, night).map((part, i) => (
+          {partsOf(prop, style.foliage, mood).map((part, i) => (
             <Part key={i} {...part} far={prop.z < -32 || prop.type === 'flower'} />
           ))}
         </group>
@@ -54,12 +55,11 @@ const Scenery = memo<{style: Style3D; place: Place; props: Prop[]; night: boolea
   </>
 ));
 
-export const World3D: React.FC<WorldProps<Style3D>> = ({style, place, look, props, shot, people, t}) => {
+export const World3D: React.FC<WorldProps<Style3D>> = ({style, place, look, props, shot, people, mood, t}) => {
   const {width, height} = useVideoConfig();
   const n = style.pixelSize ?? 1;
   const [w, h] = [Math.round(width / n), Math.round(height / n)];
   const [tx, , tz] = shot.target;
-  const night = look.stars;
   return (
     <AbsoluteFill>
       <div style={{width: w, height: h, transform: `scale(${width / w}, ${height / h})`, transformOrigin: '0 0'}}>
@@ -98,7 +98,7 @@ export const World3D: React.FC<WorldProps<Style3D>> = ({style, place, look, prop
               }}
             />
             <Ground style={style} place={place} look={look} />
-            <Scenery style={style} place={place} props={props} night={night} t={t} />
+            <Scenery style={style} place={place} props={props} mood={mood} t={t} />
             {people.map((p) => (
               <Person key={p.cast.id} cast={p.cast} body={style.body} state={p.state} blink={p.blink} y={groundHeight(style, place, p.state.x, p.state.z)} />
             ))}

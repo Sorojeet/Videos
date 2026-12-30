@@ -4,11 +4,14 @@ import {AbsoluteFill, interpolate, Sequence, staticFile, useCurrentFrame, useVid
 import {activeLine, mouthAt, voiced, type SpokenLine, type SpokenScene} from './core/voice';
 import {cameraAt} from './core/camera';
 import {lerp, smooth} from './core/math';
+import {joltAt, lightsAt, messageTimes} from './core/drama';
 import {lookOf, propsFor} from './core/places';
 import {actorAt} from './core/pose';
 import type {Cast, Story} from './core/schema';
 import {World2D} from './engine2d/World2D';
 import {World3D} from './engine3d/World3D';
+import {Lighting, Vignette} from './overlay/Lighting';
+import {PhoneScreen} from './overlay/PhoneScreen';
 import {Sky} from './overlay/Sky';
 import {Caption, Title, Wipe} from './overlay/Text';
 import './overlay/fonts';
@@ -30,17 +33,33 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
     if (mouth !== undefined) state.pose = {...state.pose, mouth};
     return member ? [{cast: member, state, blink: (t + i * 1.3) % 3.4 < 0.13}] : [];
   });
+  const lights = lightsAt(scene, t);
+  const jolt = joltAt(scene, t);
+  const night = scene.time === 'night' || scene.place === 'moon';
+  const mood = {night, lamp: night && lights.room > 0.5, hall: lights.hall > 0.5, jolt, visitor: scene.visitor};
+  const shot = cameraAt(scene, t, width / height);
+  // Heavy knocks shake the frame a little.
+  shot.target = [shot.target[0], shot.target[1] + jolt * 0.012, shot.target[2]];
   // The camera steps with the poses, or a followed character would jitter against it.
-  const world = {place: scene.place, look, props, people, t, shot: cameraAt(scene, t, width / height)};
+  const world = {place: scene.place, look, props, people, mood, t, shot};
   const frames = Math.round(scene.seconds * fps);
   const line = scene.caption ? undefined : activeLine(scene, seconds);
-  return (
-    <AbsoluteFill>
+  const said = line ? (line.subtitle ?? line.text) : '';
+  const picture = scene.black ? null : (
+    <>
       <Sky style={style} look={look} t={t} fireworks={scene.sky === 'fireworks'} />
       {style.engine === '3d' ? <World3D style={style} {...world} /> : <World2D style={style} {...world} />}
+      <Lighting scene={scene} shot={shot} people={people} lights={lights} t={t} />
+      {scene.phone ? <PhoneScreen look={style.text} phone={scene.phone} times={messageTimes(scene)} t={seconds} /> : null}
+      {style.vignette ? <Vignette amount={style.vignette} /> : null}
+    </>
+  );
+  return (
+    <AbsoluteFill style={scene.black ? {background: '#000'} : undefined}>
+      {picture}
       {scene.title ? <Title look={style.text} text={scene.title} frame={frame} frames={frames} /> : null}
       {scene.caption ? <Caption look={style.text} text={scene.caption} frame={frame} frames={frames} /> : null}
-      {line ? <Caption key={line.start} look={style.text} text={line.text} words={line.words} frame={frame - line.start * fps} frames={(line.until - line.start) * fps} /> : null}
+      {line && said ? <Caption key={line.start} look={style.text} text={said} words={said === line.text ? line.words : undefined} frame={frame - line.start * fps} frames={(line.until - line.start) * fps} /> : null}
     </AbsoluteFill>
   );
 };
@@ -66,8 +85,18 @@ const Speech: React.FC<{lines: SpokenLine[]}> = ({lines}) => {
   );
 };
 
+const Effects: React.FC<{scene: SpokenScene}> = ({scene}) => {
+  const {fps} = useVideoConfig();
+  const buzzes = scene.phone ? messageTimes(scene).filter((_, i) => scene.phone?.messages[i].buzz).map((at) => ({sound: 'buzz' as const, at, volume: 0.8})) : [];
+  return [...scene.sounds, ...buzzes].map(({sound, at, volume}, i) => (
+    <Sequence key={i} name={`Sound: ${sound}`} from={Math.round(at * fps)} layout="none">
+      <Audio src={staticFile(`sounds/${sound}.mp3`)} volume={volume} />
+    </Sequence>
+  ));
+};
+
 /** `speech` lists when someone is talking, in seconds, so the music can make room. */
-export const Music: React.FC<{file?: string; speech?: [number, number][]}> = ({file, speech = []}) => {
+export const Music: React.FC<{file?: string; speech?: [number, number][]; silent?: [number, number][]}> = ({file, speech = [], silent = []}) => {
   const {durationInFrames, fps} = useVideoConfig();
   if (!file) return null;
   return (
@@ -77,6 +106,7 @@ export const Music: React.FC<{file?: string; speech?: [number, number][]}> = ({f
       loopVolumeCurveBehavior="extend"
       volume={(f) => {
         const s = f / fps;
+        if (silent.some(([a, b]) => s >= a - 0.05 && s < b)) return 0;
         const quiet = speech.reduce((q, [a, b]) => Math.max(q, smooth(a - 0.35, a, s) * (1 - smooth(b, b + 0.5, s))), 0);
         const fade = interpolate(f, [0, 0.3 * fps, durationInFrames - 1.2 * fps, durationInFrames - 1], [0, 1, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
         return fade * lerp(0.7, 0.16, quiet);
@@ -97,16 +127,26 @@ export const StoryVideo: React.FC<Story> = (props) => {
         <Sequence key={i} name={`Scene ${i + 1}: ${scene.place}`} from={starts[i].start} durationInFrames={starts[i].frames}>
           <SceneView scene={scene} cast={story.cast} style={style} seed={story.seed} />
           <Speech lines={scene.lines} />
+          <Effects scene={scene} />
         </Sequence>
       ))}
-      {starts.slice(1).map(({start}, i) => (
-        <Sequence key={`wipe${i}`} name="Wipe" from={start - Math.round(wipe / 2)} durationInFrames={wipe}>
-          <WipeNow color={style.text.accent} frames={wipe} />
-        </Sequence>
-      ))}
-      <Music file={story.music} speech={story.scenes.flatMap((scene, i) => scene.lines.map((l): [number, number] => [starts[i].start / fps + l.start, starts[i].start / fps + l.end]))} />
+      {starts.map(({start}, i) => {
+        const enter = story.scenes[i].enter ?? story.enter;
+        if (i === 0 || enter === 'cut') return null;
+        return (
+          <Sequence key={`enter${i}`} name={enter} from={start - Math.round(wipe / 2)} durationInFrames={wipe}>
+            {enter === 'wipe' ? <WipeNow color={style.text.accent} frames={wipe} /> : <FadeNow frames={wipe} />}
+          </Sequence>
+        );
+      })}
+      <Music file={story.music} speech={story.scenes.flatMap((scene, i) => scene.lines.map((l): [number, number] => [starts[i].start / fps + l.start, starts[i].start / fps + l.end]))} silent={story.scenes.flatMap((scene, i): [number, number][] => (scene.black ? [[starts[i].start / fps, (starts[i].start + starts[i].frames) / fps]] : []))} />
     </AbsoluteFill>
   );
 };
 
 const WipeNow: React.FC<{color: string; frames: number}> = ({color, frames}) => <Wipe color={color} frame={useCurrentFrame()} frames={frames} />;
+
+/** Down to black and up again. */
+const FadeNow: React.FC<{frames: number}> = ({frames}) => (
+  <AbsoluteFill style={{background: '#000', opacity: interpolate(useCurrentFrame(), [0, frames / 2, frames], [0, 1, 0], {extrapolateRight: 'clamp'})}} />
+);

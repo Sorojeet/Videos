@@ -114,5 +114,15 @@ export const styles: Record<StyleId, Style> = {
     saturation: 0.85,
     body: {...body, head: 0.76},
     text: {font: 'Patrick Hand', color: '#2b2b33', panel: '#fffdf5f2', radius: 10, accent: '#f2b134', tilt: -1},
+  },  noir: {
+    name: 'Noir',
+    engine: '2d',
+    shading: 0.24,
+    posesPerSecond: 60,
+    foliage: 'round',
+    saturation: 0.82,
+    vignette: 0.75,
+    body: {...body, head: 0.54, leg: 0.84, arm: 0.68, armWidth: 0.15, legWidth: 0.19, torso: [0.5, 0.64, 0.32]},
+    text: {font: 'Oswald', color: '#f4f1ea', edge: '#07080d', panel: '#07080dcc', radius: 6, accent: '#b3202a', calm: true, titleScale: 1.25},
   },
 };

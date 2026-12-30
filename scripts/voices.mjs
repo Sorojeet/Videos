@@ -44,12 +44,12 @@ const readLines = (id) => {
         console.error(`stories/${id}.json: there is no voice called "${voice}".\nVoices: ${voices.all.join(', ')}`);
         process.exit(1);
       }
-      return {voice, pace: speaker?.pace ?? 1, text: line.text};
+      return {voice, pace: speaker?.pace ?? 1, text: line.text, effect: line.effect ?? 'none'};
     }),
   );
 };
 /** Must match keyOf in src/core/voice.ts. */
-const keyOf = ({voice, pace, text}) => `2|${voice}|${pace}|${text}`;
+const keyOf = ({voice, pace, text, effect}) => `2|${voice}|${pace}|${text}${effect === 'none' ? '' : `|${effect}`}`;
 
 const ids = readdirSync('stories').filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
 if (only && !ids.includes(only)) {
@@ -166,7 +166,7 @@ async function record() {
       takes.push(take, silence);
       length += take.length + silence.length;
     }
-    const audio = level(join32(takes));
+    const audio = level(colour(join32(takes), line.effect));
     const file = `voices/${createHash('sha1').update(key).digest('hex').slice(0, 12)}.mp3`;
     writeMp3(audio, `public/${file}`);
     manifest[key] = {file, seconds: round(audio.length / RATE), words: times, mouth: mouths(audio)};
@@ -204,6 +204,31 @@ function trim(audio) {
 function level(audio) {
   const peak = audio.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6);
   return audio.map((v) => (v / peak) * 0.89);
+}
+
+/** One pass of a simple filter that keeps what is below (or above) a pitch. */
+function filter(audio, hz, keep) {
+  const a = 1 - Math.exp((-2 * Math.PI * hz) / RATE);
+  let low = 0;
+  return audio.map((v) => {
+    low += a * (v - low);
+    return keep === 'below' ? low : v - low;
+  });
+}
+
+/** Adds fading repeats, with room at the end for them to die away. */
+function repeats(audio, list, tail) {
+  const out = new Float32Array(audio.length + Math.round(RATE * tail));
+  out.set(audio);
+  for (const [seconds, gain] of list) audio.forEach((v, i) => (out[i + Math.round(seconds * RATE)] += v * gain));
+  return out;
+}
+
+function colour(audio, effect) {
+  if (effect === 'door') return repeats(filter(filter(audio, 1500, 'below'), 1500, 'below'), [[0.031, 0.35], [0.067, 0.2]], 0.1);
+  if (effect === 'phone') return filter(filter(filter(audio, 450, 'above'), 350, 'above'), 3600, 'below');
+  if (effect === 'echo') return repeats(audio, [[0.09, 0.4], [0.19, 0.3], [0.33, 0.2], [0.52, 0.12]], 0.55);
+  return audio;
 }
 
 function sizeOf(word) {

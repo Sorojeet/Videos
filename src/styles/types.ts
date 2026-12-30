@@ -27,6 +27,8 @@ export type TextLook = {
   /** Title size, for fonts with wide letters. Default 1. */
   titleScale?: number;
   tilt?: number;
+  /** Words fade in instead of bouncing. */
+  calm?: boolean;
   /** Extra space above the letters, for fonts that sit high in their line. */
   drop?: number;
 };
@@ -38,6 +40,8 @@ type Base = {
   body: Body;
   foliage: Foliage;
   text: TextLook;
+  /** Darkens the edges of the frame, 0 to 1. */
+  vignette?: number;
   /** Colour strength: 1 leaves the story's colours alone. */
   saturation: number;
 };
