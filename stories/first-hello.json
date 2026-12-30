@@ -1,0 +1,37 @@
+{
+  "style": "clay",
+  "format": "landscape",
+  "seed": "hello",
+  "music": "calm.mp3",
+  "narrator": "bm_george",
+  "cast": [
+    {"id": "mia", "skin": "#e8a87c", "hair": "#5b3424", "hairStyle": "long", "top": "#ff6b4a", "bottom": "#2f4b7c", "voice": "af_heart"},
+    {"id": "bolt", "kind": "robot", "top": "#4fb8d6", "bottom": "#46506a", "height": 0.85, "voice": "am_puck", "pace": 0.95}
+  ],
+  "scenes": [
+    {
+      "seconds": 4,
+      "place": "meadow",
+      "camera": {"move": "push", "distance": 8.5, "height": 1.8},
+      "actors": [
+        {"who": "mia", "from": [-4, 0], "to": [-0.9, 0], "arrive": 2.6, "action": "wave", "face": "camera"},
+        {"who": "bolt", "from": [0.9, 0], "action": "idle"}
+      ],
+      "title": "First hello",
+      "says": [{"text": "One sunny morning, Mia met a robot in the meadow."}]
+    },
+    {
+      "seconds": 4,
+      "place": "meadow",
+      "camera": {"move": "orbit", "distance": 6.6, "height": 1.6},
+      "actors": [
+        {"who": "mia", "from": [-0.8, 0], "action": "talk"},
+        {"who": "bolt", "from": [0.8, 0], "action": "talk"}
+      ],
+      "says": [
+        {"who": "mia", "text": "Hi there! Can you talk?"},
+        {"who": "bolt", "text": "I can now. Thank you for giving me a voice!"}
+      ]
+    }
+  ]
+}

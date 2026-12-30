@@ -1,5 +1,6 @@
 import {Composition, Folder} from 'remotion';
 import {formats, storySchema, styleIds, type Story} from './core/schema';
+import {voiced} from './core/voice';
 import {sceneStarts, StoryVideo} from './StoryVideo';
 import {REEL_SECONDS, StyleReel} from './StyleReel';
 import {stories} from './stories';
@@ -8,7 +9,7 @@ const FPS = 30;
 
 const measure = ({props}: {props: Story}) => {
   const [width, height] = formats[props.format];
-  const last = sceneStarts(props, FPS).at(-1);
+  const last = sceneStarts(voiced(props), FPS).at(-1);
   return {width, height, fps: FPS, durationInFrames: last ? last.start + last.frames : 1};
 };
 

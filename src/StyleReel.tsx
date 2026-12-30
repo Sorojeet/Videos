@@ -9,7 +9,7 @@ export const REEL_SECONDS = 1.75;
 export const StyleReel: React.FC<Story> = (story) => {
   const {fps, height} = useVideoConfig();
   const each = Math.round(REEL_SECONDS * fps);
-  const scene = {...story.scenes[0], seconds: REEL_SECONDS * styleIds.length, title: undefined, caption: undefined};
+  const scene = {...story.scenes[0], seconds: REEL_SECONDS * styleIds.length, title: undefined, caption: undefined, lines: []};
   return (
     <AbsoluteFill style={{background: '#000'}}>
       {styleIds.map((id, i) => {
