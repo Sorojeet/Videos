@@ -27,6 +27,12 @@ if (style && style !== 'all' && !STYLES.includes(style)) fail(`There is no style
 if (format && !FORMATS.includes(format)) fail(`There is no format called "${format}".\n${usage}`);
 if (reel && style) fail('The style reel already shows every style, so it takes no --style.');
 
+// Record any new or changed lines first, so the video is never silent by accident.
+if (!reel) {
+  const {status} = spawnSync(process.execPath, ['scripts/voices.mjs', name], {stdio: 'inherit'});
+  if (status !== 0) process.exit(status ?? 1);
+}
+
 const story = JSON.parse(readFileSync(`stories/${reel ? 'demo' : name}.json`, 'utf8'));
 for (const look of style === 'all' ? STYLES : [style ?? story.style]) {
   const file = ['out/' + name, reel ? null : look, format].filter(Boolean).join('-') + '.mp4';

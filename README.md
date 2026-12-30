@@ -74,6 +74,35 @@ Positions are `[x, z]` in metres. `x` runs left to right, `z` runs towards the c
 
 `title` is large text at the top of the frame. `caption` is a line at the bottom that appears word by word.
 
+## Give characters a voice
+
+Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kokoro), a free, open voice model that runs on your computer.
+
+```json
+{
+  "narrator": "bm_george",
+  "cast": [{"id": "mia", "voice": "af_heart", "pace": 1}],
+  "scenes": [
+    {
+      "seconds": 4,
+      "actors": [{"who": "mia", "action": "talk"}],
+      "says": [
+        {"text": "One sunny morning..."},
+        {"who": "mia", "text": "Hi there!"}
+      ]
+    }
+  ]
+}
+```
+
+- Lines without `who` belong to the narrator. Add `at` to start a line at a set second.
+- The speaker's mouth follows the sound, subtitles follow the words, the music gets quieter, and a scene gets longer if the speech needs it. A scene with its own `caption` shows that instead of subtitles.
+- `npm run render` records new or changed lines by itself. Before a preview in the studio, run `npm run voices`. Until a line is recorded, the studio plays it silently.
+- The first recording downloads about 200 MB to `.models/`. Finished recordings are saved in `public/voices/`, so nobody has to record them again.
+- There are 28 English voices, listed in `src/core/voices.json`. Names start with the accent and gender: `af` and `am` are American female and male, `bf` and `bm` are British.
+
+## Music
+
 Two music loops are included, `sunny.mp3` and `calm.mp3`, made by `scripts/make-music.mjs`. Put your own files in `public/music/`.
 
 ## Add a style
@@ -85,5 +114,7 @@ Styles live in `src/styles/index.ts`. Add the name to `styleIds` in `src/core/sc
 On a server, set `STUDIO_GL=swangle`. Expect the 3D styles to render more slowly.
 
 ## Licences
+
+The Kokoro model is under the Apache 2.0 licence, which allows commercial use.
 
 Videos are made with [Remotion](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md), which is free for individuals and for companies of up to three people. Larger companies need a paid licence. The `blocky` style is original artwork and isn't connected to Roblox.

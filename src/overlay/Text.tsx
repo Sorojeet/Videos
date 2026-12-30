@@ -39,7 +39,8 @@ export const Title: React.FC<Props> = ({look, text, frame, frames}) => {
   );
 };
 
-export const Caption: React.FC<Props> = ({look, text, frame, frames}) => {
+/** `words` gives the second each word is spoken. Without it, words appear at reading speed. */
+export const Caption: React.FC<Props & {words?: number[]}> = ({look, text, frame, frames, words: spoken}) => {
   const {fps, width, height} = useVideoConfig();
   const size = Math.min(width * 0.046, height * 0.05);
   const words = text.split(/\s+/);
@@ -69,7 +70,8 @@ export const Caption: React.FC<Props> = ({look, text, frame, frames}) => {
         }}
       >
         {words.map((word, i) => {
-          const said = interpolate(frame, [start + i * perWord, start + i * perWord + 4], [0.25, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+          const from = spoken?.[i] === undefined ? start + i * perWord : spoken[i] * fps - 2;
+          const said = interpolate(frame, [from, from + 4], [0.25, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
           return (
             <span key={i} style={{opacity: said}}>
               {word}{' '}

@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import voiceList from './voices.json';
 
 export const styleIds = ['lowpoly', 'blocky', 'clay', 'toon', 'pixel', 'flat', 'paper', 'sketch'] as const;
 export const actions = ['idle', 'walk', 'run', 'wave', 'jump', 'dance', 'cheer', 'talk'] as const;
@@ -25,6 +26,18 @@ export const castSchema = z.object({
   top: hex.default('#ff6b4a'),
   bottom: hex.default('#2f4b7c'),
   height: z.number().min(0.4).max(2).default(1),
+  /** Kokoro voice for this character's lines. */
+  voice: z.enum(voiceList.all as [string, ...string[]]).default(voiceList.character),
+  /** Talking speed. 1 is normal. */
+  pace: z.number().min(0.5).max(2).default(1),
+});
+
+export const lineSchema = z.object({
+  /** Cast id of the speaker. Leave out for the narrator. */
+  who: z.string().optional(),
+  text: z.string().min(1),
+  /** Seconds into the scene. Default: just after the line before it. */
+  at: z.number().min(0).optional(),
 });
 
 export const actorSchema = z.object({
@@ -55,6 +68,8 @@ export const sceneSchema = z.object({
     })
     .prefault({}),
   actors: z.array(actorSchema).default([]),
+  /** Spoken lines. The scene gets longer if the speech needs more time. */
+  says: z.array(lineSchema).default([]),
   title: z.string().optional(),
   caption: z.string().optional(),
 });
@@ -66,6 +81,7 @@ export const storySchema = z
     seed: z.string().default('studio'),
     /** File name in public/music, or leave out for silence. */
     music: z.string().optional(),
+    narrator: z.enum(voiceList.all as [string, ...string[]]).default(voiceList.narrator),
     cast: z.array(castSchema).min(1),
     scenes: z.array(sceneSchema).min(1),
   })
@@ -79,6 +95,7 @@ export const storySchema = z
       };
       scene.actors.forEach((a) => check(a.who, 'actor'));
       check(scene.camera.focus, 'camera focus');
+      scene.says.forEach((line) => check(line.who, 'line'));
     });
   });
 
@@ -88,5 +105,6 @@ export type Place = (typeof places)[number];
 export type Time = (typeof times)[number];
 export type Cast = z.infer<typeof castSchema>;
 export type Actor = z.infer<typeof actorSchema>;
+export type Line = z.infer<typeof lineSchema>;
 export type Scene = z.infer<typeof sceneSchema>;
 export type Story = z.infer<typeof storySchema>;
