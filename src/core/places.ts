@@ -1,0 +1,134 @@
+import {clamp, mix, noise, seeded, smooth} from './math';
+import type {Place, Time} from './schema';
+
+export type PropType =
+  | 'tree' | 'pine' | 'palm' | 'rock' | 'bush' | 'flower' | 'house' | 'building'
+  | 'lamp' | 'cloud' | 'mountain' | 'snowman' | 'umbrella' | 'crater' | 'rocket' | 'slab';
+
+export type Prop = {
+  type: PropType;
+  x: number;
+  z: number;
+  scale: number;
+  turn: number;
+  color: string;
+  seed: string;
+  /** Height above the ground, for clouds. */
+  y?: number;
+  /** Slabs only: width, height and depth in metres. */
+  size?: [number, number, number];
+};
+
+export type Look = {
+  skyTop: string;
+  skyLow: string;
+  ground: string;
+  ground2: string;
+  sun: string;
+  light: string;
+  ambient: number;
+  key: number;
+  stars: boolean;
+  /** 2D styles have no lights, so they tint colours by this much instead. */
+  tint: string;
+  tintAmount: number;
+};
+
+const skies: Record<Time, Omit<Look, 'ground' | 'ground2'>> = {
+  day: {skyTop: '#3fa7f0', skyLow: '#cdeefc', sun: '#fff3b8', light: '#fff4dc', ambient: 1.5, key: 2.6, stars: false, tint: '#ffffff', tintAmount: 0},
+  sunset: {skyTop: '#5a4a9c', skyLow: '#ffb27a', sun: '#ffe08a', light: '#ffc79a', ambient: 1.25, key: 2.7, stars: false, tint: '#ff8a5c', tintAmount: 0.18},
+  night: {skyTop: '#0b1238', skyLow: '#33508f', sun: '#f3f0dc', light: '#a9c2ff', ambient: 0.95, key: 1.5, stars: true, tint: '#1a2a66', tintAmount: 0.42},
+};
+
+const grounds: Record<Place, [string, string]> = {
+  meadow: ['#74c044', '#5aa63a'],
+  city: ['#a9b0b8', '#969ea8'],
+  beach: ['#f2d79a', '#e6c582'],
+  snow: ['#f1f6fc', '#d8e5f3'],
+  moon: ['#a7a5b5', '#8d8a9f'],
+};
+
+export const lookOf = (place: Place, time: Time): Look => {
+  const [ground, ground2] = grounds[place];
+  const sky = skies[time];
+  if (place === 'moon') {
+    return {...sky, ground, ground2, skyTop: '#05060f', skyLow: '#1d1b3a', stars: true, sun: '#fff8dd', light: '#ffffff', ambient: 0.9, key: 2.6, tintAmount: 0.05, tint: '#1d1b3a'};
+  }
+  return {...sky, ground, ground2};
+};
+
+/** Ground height. Flat where actors perform, rolling further back. */
+export const heightAt = (place: Place, x: number, z: number) => {
+  // The sand dips under the sea.
+  if (place === 'beach') return -0.6 * smooth(8.5, 14, -z);
+  const size = {meadow: 3.4, city: 0, snow: 4, moon: 2.2}[place];
+  const away = clamp(smooth(3.5, 15, -z) + smooth(8, 20, Math.abs(x)) * 0.35);
+  return size === 0 ? 0 : away * size * noise(x * 0.09 + 40, z * 0.09 + 40);
+};
+
+const leaves = ['#4caf3f', '#6cc24a', '#3b9a4a', '#8bcf4a'];
+const petals = ['#ff6fa3', '#ffd23f', '#ffffff', '#b57bff'];
+const paints = ['#ef6f5e', '#f7b84b', '#5fb7c9', '#8f7fd6', '#7cc27a'];
+
+export const propsFor = (place: Place, seed: string): Prop[] => {
+  const r = seeded(`${place}-${seed}`);
+  const pick = (list: string[]) => list[Math.floor(r(0, list.length - 0.001))];
+  const out: Prop[] = [];
+  const add = (type: PropType, x: number, z: number, scale: number, color: string, extra: Partial<Prop> = {}) =>
+    out.push({type, x, z, scale, color, turn: r(0, Math.PI * 2), seed: `${seed}-${out.length}`, ...extra});
+  /** Spreads props over a band of ground, one per slot, so they never bunch up. */
+  const row = (n: number, width: number, z: [number, number], put: (x: number, z: number, i: number) => void) => {
+    for (let i = 0; i < n; i++) put(((i + r(0.15, 0.85)) / n - 0.5) * width, r(...z), i);
+  };
+  const clouds = (n: number) =>
+    row(n, 80, [-52, -36], (x, z) => add('cloud', x, z, r(1.6, 3), '#ffffff', {y: r(11, 18), turn: 0}));
+
+  if (place === 'meadow') {
+    row(6, 110, [-62, -54], (x, z) => add('mountain', x, z, r(6, 10), '#7f9bb8'));
+    row(16, 64, [-30, -18], (x, z) => add('tree', x, z, r(1.2, 1.8), pick(leaves)));
+    row(8, 34, [-14, -7], (x, z) => add(r() > 0.35 ? 'tree' : 'pine', x, z, r(0.9, 1.3), pick(leaves)));
+    row(9, 26, [-7, -2.6], (x, z) => add('bush', x, z, r(0.6, 1), pick(leaves)));
+    row(5, 24, [-6, -2.5], (x, z) => add('rock', x, z, r(0.4, 0.9), '#9aa3ad'));
+    row(26, 22, [-6, 2.6], (x, z) => Math.abs(z) > 0.9 && add('flower', x, z, r(0.8, 1.2), pick(petals)));
+    add('house', 9, -15, 1.25, '#f3e3c3', {turn: -0.35});
+    clouds(6);
+  }
+  if (place === 'city') {
+    add('slab', 0, 1, 1, '#50565f', {turn: 0, size: [90, 0.04, 5.2]});
+    for (let i = -14; i <= 14; i++) add('slab', i * 3, 1, 1, '#f4d35e', {turn: 0, size: [1.4, 0.07, 0.14]});
+    add('slab', 0, -2.1, 1, '#d5d9de', {turn: 0, size: [90, 0.16, 0.5]});
+    row(15, 72, [-24, -20], (x, z) => add('building', x, z, r(1.5, 2.4), pick(['#7d8fb3', '#6c7fa3', '#8b9cc0']), {turn: 0}));
+    row(9, 44, [-10.5, -9], (x, z) => add('building', x, z, r(0.9, 1.35), pick(paints), {turn: 0}));
+    for (let i = -4; i <= 4; i++) {
+      add('lamp', i * 5 + 1.5, -3.2, 1, '#3b4252', {turn: 0});
+      add('tree', i * 5 - 1, -4.6, 0.75, pick(leaves));
+    }
+    clouds(4);
+  }
+  if (place === 'beach') {
+    add('slab', 0, -48, 1, '#2fb3cf', {turn: 0, size: [190, 0.1, 78]});
+    add('slab', 0, -8.7, 1, '#eafcff', {turn: 0, size: [190, 0.14, 0.7]});
+    row(6, 34, [-6.8, -4], (x, z) => add('palm', x, z, r(0.9, 1.3), '#4fae4a'));
+    row(4, 22, [-4.5, -2.8], (x, z) => add('umbrella', x, z, 1, pick(['#ff5d5d', '#ffc93f', '#4fb0ff']), {turn: 0}));
+    row(6, 24, [-5, -2], (x, z) => add('rock', x, z, r(0.25, 0.6), '#b59f86'));
+    row(3, 90, [-70, -62], (x, z) => add('mountain', x, z, r(5, 8), '#6fae8c'));
+    clouds(6);
+  }
+  if (place === 'snow') {
+    row(7, 110, [-60, -50], (x, z) => add('mountain', x, z, r(7, 12), '#8fa9cc'));
+    row(18, 66, [-30, -17], (x, z) => add('pine', x, z, r(1.3, 2), pick(['#3f7f6a', '#4f927a'])));
+    row(8, 32, [-13, -6], (x, z) => add('pine', x, z, r(0.9, 1.3), pick(['#3f7f6a', '#4f927a'])));
+    add('snowman', 3.6, -3.2, 1, '#ffffff', {turn: -0.3});
+    add('house', -9, -14, 1.2, '#b5744a', {turn: 0.4});
+    row(5, 24, [-6, -3], (x, z) => add('rock', x, z, r(0.4, 0.8), '#b7c3d3'));
+  }
+  if (place === 'moon') {
+    row(8, 100, [-55, -42], (x, z) => add('mountain', x, z, r(5, 9), '#77738f'));
+    row(14, 40, [-20, -4], (x, z) => add('crater', x, z, r(0.7, 2), '#8d8a9f'));
+    row(9, 26, [-9, -2.5], (x, z) => add('rock', x, z, r(0.4, 1.1), '#8a879b'));
+    add('rocket', -4.4, -5, 1.3, '#f4f4f8', {turn: 0.4});
+  }
+  return out;
+};
+
+export const tinted = (color: string, look: Look) => mix(color, look.tint, look.tintAmount);

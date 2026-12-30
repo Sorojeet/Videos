@@ -1,0 +1,18 @@
+import {loadFont} from '@remotion/fonts';
+import bangers from '@fontsource/bangers/files/bangers-latin-400-normal.woff2';
+import fredoka from '@fontsource/fredoka/files/fredoka-latin-600-normal.woff2';
+import luckiest from '@fontsource/luckiest-guy/files/luckiest-guy-latin-400-normal.woff2';
+import outfit from '@fontsource/outfit/files/outfit-latin-700-normal.woff2';
+import patrick from '@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff2';
+import pixelify from '@fontsource/pixelify-sans/files/pixelify-sans-latin-600-normal.woff2';
+
+const fonts: Record<string, string> = {
+  Bangers: bangers,
+  Fredoka: fredoka,
+  'Luckiest Guy': luckiest,
+  Outfit: outfit,
+  'Patrick Hand': patrick,
+  'Pixelify Sans': pixelify,
+};
+// One weight per family, so the browser never fakes a bold.
+Object.entries(fonts).forEach(([family, url]) => loadFont({family, url, format: 'woff2'}));

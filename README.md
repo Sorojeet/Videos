@@ -1,0 +1,89 @@
+# Motion Studio
+
+Write a story once, then render it as a video in any of eight looks.
+
+| Style | Look |
+| --- | --- |
+| `lowpoly` | Faceted 3D shapes, bright and clean |
+| `blocky` | Block characters and a tiled world, in the spirit of Roblox-style games |
+| `clay` | Lumpy stop-motion clay, 12 poses a second |
+| `toon` | 3D cartoon with ink outlines and flat shadows |
+| `pixel` | Chunky retro game pixels |
+| `flat` | Clean 2D vector shapes |
+| `paper` | 2D cut-out card with soft shadows |
+| `sketch` | Hand-drawn 2D lines that wobble |
+
+## Start
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```sh
+npm install
+npm run studio
+```
+
+The studio opens in your browser. Pick a video on the left, press play, and change its style, words or colours in the panel on the right.
+
+## Make a video
+
+```sh
+npm run new -- my-video toon                    # copies the demo to stories/my-video.json
+npm run render -- my-video                      # writes out/my-video-toon.mp4
+npm run render -- my-video --style=clay         # same story, another look
+npm run render -- my-video --style=all --draft  # every look, half size, to compare
+npm run render -- my-video --format=portrait    # for Shorts, Reels and TikTok
+npm run render -- style-reel                    # one scene that runs through every style
+```
+
+## Write a story
+
+A story is one JSON file in `stories/`: a cast, then a list of scenes.
+
+```json
+{
+  "style": "lowpoly",
+  "format": "landscape",
+  "music": "sunny.mp3",
+  "cast": [{"id": "mia", "hairStyle": "long", "top": "#ff6b4a"}],
+  "scenes": [
+    {
+      "seconds": 4,
+      "place": "beach",
+      "time": "sunset",
+      "camera": {"move": "push", "distance": 7},
+      "actors": [{"who": "mia", "from": [-3, 0], "to": [0, 0], "arrive": 2, "action": "wave"}],
+      "caption": "Hello from the beach"
+    }
+  ]
+}
+```
+
+| Setting | Choices |
+| --- | --- |
+| `format` | `landscape`, `portrait`, `square` |
+| `kind` (cast) | `person`, `robot` |
+| `hairStyle` (cast) | `short`, `long`, `cap`, `none` |
+| `place` | `meadow`, `city`, `beach`, `snow`, `moon` |
+| `time` | `day`, `sunset`, `night` |
+| `action` | `idle`, `walk`, `run`, `wave`, `jump`, `dance`, `cheer`, `talk` |
+| `travel` | `walk`, `run` (how an actor gets from `from` to `to`) |
+| `face` | `camera`, `left`, `right`, `away` |
+| camera `move` | `static`, `push`, `pull`, `orbit`, `pan`, `rise`, `follow` |
+
+Positions are `[x, z]` in metres. `x` runs left to right, `z` runs towards the camera, and `[0, 0]` is centre stage. Keep actors within about 5 metres of the centre.
+
+`title` is large text at the top of the frame. `caption` is a line at the bottom that appears word by word.
+
+Two music loops are included, `sunny.mp3` and `calm.mp3`, made by `scripts/make-music.mjs`. Put your own files in `public/music/`.
+
+## Add a style
+
+Styles live in `src/styles/index.ts`. Add the name to `styleIds` in `src/core/schema.ts` and to `STYLES` in `scripts/render.mjs`, then copy the closest style and change its shapes, surface, ground, body and text. Every story works in it straight away.
+
+## Without a graphics card
+
+On a server, set `STUDIO_GL=swangle`. Expect the 3D styles to render more slowly.
+
+## Licences
+
+Videos are made with [Remotion](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md), which is free for individuals and for companies of up to three people. Larger companies need a paid licence. The `blocky` style is original artwork and isn't connected to Roblox.

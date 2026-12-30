@@ -1,0 +1,38 @@
+{
+  "name": "motion-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "One story, many looks: render motion videos in low poly, blocky, clay, toon, pixel, flat 2D, paper and sketch styles.",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "node scripts/render.mjs",
+    "new": "node scripts/new-story.mjs",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/bangers": "6.0.1",
+    "@fontsource/fredoka": "6.0.0",
+    "@fontsource/luckiest-guy": "6.0.0",
+    "@fontsource/outfit": "6.0.0",
+    "@fontsource/patrick-hand": "6.0.1",
+    "@fontsource/pixelify-sans": "6.0.0",
+    "@react-three/fiber": "9.8.2",
+    "@remotion/cli": "4.0.552",
+    "@remotion/fonts": "4.0.552",
+    "@remotion/media": "4.0.552",
+    "@remotion/three": "4.0.552",
+    "@remotion/zod-types": "4.0.552",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.552",
+    "three": "0.188.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/three": "0.188.0",
+    "typescript": "7.1.2"
+  }
+}

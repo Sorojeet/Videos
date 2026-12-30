@@ -1,0 +1,33 @@
+{
+  "style": "paper",
+  "format": "square",
+  "seed": "snow",
+  "music": "sunny.mp3",
+  "cast": [
+    {"id": "noor", "kind": "person", "skin": "#c98a5e", "hair": "#c0392b", "hairStyle": "cap", "top": "#f2b134", "bottom": "#3d5a80"},
+    {"id": "leo", "kind": "person", "skin": "#f3c6a5", "hair": "#e0a63f", "hairStyle": "short", "top": "#3a9d8f", "bottom": "#4a4e69", "height": 0.8}
+  ],
+  "scenes": [
+    {
+      "seconds": 3.5,
+      "place": "snow",
+      "camera": {"move": "follow", "focus": "noor", "distance": 7},
+      "actors": [
+        {"who": "noor", "from": [-4, 0], "to": [3, 0], "travel": "run"},
+        {"who": "leo", "from": [-5.6, 0.3], "to": [1.6, 0.3], "travel": "run"}
+      ],
+      "title": "Snow day!"
+    },
+    {
+      "seconds": 3.5,
+      "place": "snow",
+      "time": "sunset",
+      "camera": {"move": "pull", "distance": 6.5},
+      "actors": [
+        {"who": "noor", "from": [-0.7, 0], "action": "talk"},
+        {"who": "leo", "from": [0.7, 0], "action": "cheer"}
+      ],
+      "caption": "No school, no plans, just snow"
+    }
+  ]
+}
