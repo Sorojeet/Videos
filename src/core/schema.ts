@@ -56,6 +56,8 @@ export const sceneSchema = z.object({
   seconds: z.number().min(0.5).max(120),
   place: z.enum(places).default('meadow'),
   time: z.enum(times).default('day'),
+  /** Something extra in the sky, in every style. */
+  sky: z.enum(['plain', 'fireworks']).default('plain'),
   camera: z
     .object({
       move: z.enum(cameraMoves).default('push'),

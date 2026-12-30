@@ -36,7 +36,7 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
   const line = scene.caption ? undefined : activeLine(scene, seconds);
   return (
     <AbsoluteFill>
-      <Sky style={style} look={look} t={t} />
+      <Sky style={style} look={look} t={t} fireworks={scene.sky === 'fireworks'} />
       {style.engine === '3d' ? <World3D style={style} {...world} /> : <World2D style={style} {...world} />}
       {scene.title ? <Title look={style.text} text={scene.title} frame={frame} frames={frames} /> : null}
       {scene.caption ? <Caption look={style.text} text={scene.caption} frame={frame} frames={frames} /> : null}

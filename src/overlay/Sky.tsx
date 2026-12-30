@@ -1,9 +1,9 @@
 import {AbsoluteFill, useVideoConfig} from 'remotion';
-import {mix, saturate, seeded} from '../core/math';
+import {clamp, mix, saturate, seeded} from '../core/math';
 import type {Look} from '../core/places';
 import type {Style} from '../styles/types';
 
-export const Sky: React.FC<{style: Style; look: Look; t: number}> = ({style, look, t}) => {
+export const Sky: React.FC<{style: Style; look: Look; t: number; fireworks?: boolean}> = ({style, look, t, fireworks}) => {
   const {width, height} = useVideoConfig();
   const px = style.engine === '3d' ? (style.pixelSize ?? 0) : 0;
   const cel = style.engine === '3d' && style.material === 'cel';
@@ -62,7 +62,56 @@ export const Sky: React.FC<{style: Style; look: Look; t: number}> = ({style, loo
             />
           </>
         )}
+        {fireworks ? <Fireworks t={t} width={width} height={height} px={px} square={square} /> : null}
       </svg>
     </AbsoluteFill>
   );
+};
+
+const SPARKS = ['#ffd23f', '#ff5d8f', '#5ce1e6', '#b57bff', '#7dff9b', '#ffffff'];
+const EVERY = 0.38;
+const LIFE = 1.9;
+
+/** Rockets go up at a steady rate, each one bursting in its own place, size and colour. */
+const Fireworks: React.FC<{t: number; width: number; height: number; px: number; square: boolean}> = ({t, width, height, px, square}) => {
+  const unit = Math.min(width, height);
+  const newest = Math.floor(t / EVERY);
+  const snap = (v: number) => (px ? Math.round(v / px) * px : v);
+  // The first burst is already under way as the scene opens.
+  return Array.from({length: 6}, (_, k) => newest - k + 1).map((n) => {
+    const r = seeded(`firework-${n}`);
+    const x = r(0.12, 0.88) * width;
+    const y = r(0.06, 0.4) * height;
+    const color = SPARKS[Math.floor(r(0, SPARKS.length - 0.001))];
+    const reach = r(0.26, 0.46) * unit;
+    const age = (t - (n - 1) * EVERY) / LIFE;
+    if (age < 0 || age > 1) return null;
+    const spread = 1 - (1 - age) ** 3;
+    return (
+      <g key={n} opacity={clamp((1 - age) * 2.6)}>
+        {[1, 0.62, 0.3].flatMap((ring, j) =>
+          Array.from({length: 18 - j * 5}, (_, i) => {
+            const angle = ((i + j * 0.5) / (18 - j * 5)) * Math.PI * 2;
+            // Each spark leaves a short trail and droops as it slows.
+            return [0, 0.07, 0.14].map((lag, q) => {
+              const d = Math.max(0, spread - lag * (1 - age)) * reach * ring;
+              const size = Math.max(px, unit * 0.019 * (1 - q * 0.28) * (1 - age * 0.5));
+              return (
+                <rect
+                  key={`${j}-${i}-${q}`}
+                  x={snap(x + Math.cos(angle) * d - size / 2)}
+                  y={snap(y + Math.sin(angle) * d + age * age * reach * 0.35 - size / 2)}
+                  width={size}
+                  height={size}
+                  rx={px || square ? 0 : size / 2}
+                  fill={j === 1 ? '#ffffff' : color}
+                  opacity={1 - q * 0.3}
+                />
+              );
+            });
+          }),
+        )}
+      </g>
+    );
+  });
 };

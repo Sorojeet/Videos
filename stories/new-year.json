@@ -1,0 +1,81 @@
+{
+  "style": "lowpoly",
+  "format": "portrait",
+  "seed": "new-year",
+  "music": "sunny.mp3",
+  "narrator": "bm_george",
+  "cast": [
+    {"id": "mia", "skin": "#e8a87c", "hair": "#5b3424", "hairStyle": "long", "top": "#ff6b4a", "bottom": "#2f4b7c", "voice": "af_heart", "pace": 0.9},
+    {"id": "bolt", "kind": "robot", "top": "#4fb8d6", "bottom": "#46506a", "height": 0.85, "voice": "am_puck", "pace": 0.95}
+  ],
+  "scenes": [
+    {
+      "seconds": 3.5,
+      "place": "city",
+      "time": "night",
+      "camera": {"move": "follow", "focus": "mia", "distance": 7, "height": 1.7, "angle": 10},
+      "actors": [
+        {"who": "mia", "from": [-2.4, 0.2], "to": [2.4, 0.2]},
+        {"who": "bolt", "from": [-3.7, -0.3], "to": [1.1, -0.3]}
+      ],
+      "title": "The last night of the year",
+      "says": [{"text": "It was the last night of the year."}]
+    },
+    {
+      "seconds": 4,
+      "place": "city",
+      "time": "night",
+      "camera": {"move": "push", "distance": 5.2, "height": 1.6},
+      "actors": [
+        {"who": "mia", "from": [-0.65, 0], "action": "talk"},
+        {"who": "bolt", "from": [0.65, 0], "action": "talk"}
+      ],
+      "says": [
+        {"who": "mia", "text": "Bolt, what is your wish for the new year?"},
+        {"who": "bolt", "text": "To see something I have never seen before."}
+      ]
+    },
+    {
+      "seconds": 2.4,
+      "place": "beach",
+      "time": "night",
+      "camera": {"move": "follow", "focus": "mia", "distance": 7.5, "height": 1.5, "angle": -10},
+      "actors": [
+        {"who": "mia", "from": [-4.2, 0], "to": [3.2, 0], "travel": "run"},
+        {"who": "bolt", "from": [-5.6, -0.4], "to": [1.8, -0.4], "travel": "run"}
+      ],
+      "says": [{"who": "mia", "text": "Then follow me! Quick!"}]
+    },
+    {
+      "seconds": 3,
+      "place": "beach",
+      "time": "night",
+      "camera": {"move": "push", "distance": 5.6, "height": 1.4},
+      "actors": [
+        {"who": "mia", "from": [-0.65, 0], "action": "idle"},
+        {"who": "bolt", "from": [0.65, 0], "action": "idle"}
+      ],
+      "says": [
+        {"who": "mia", "text": "Three!", "at": 0.4},
+        {"who": "bolt", "text": "Two!", "at": 1.3},
+        {"who": "mia", "text": "One!", "at": 2.2}
+      ]
+    },
+    {
+      "seconds": 5,
+      "place": "beach",
+      "time": "night",
+      "sky": "fireworks",
+      "camera": {"move": "pull", "distance": 6.2, "height": 1.3},
+      "actors": [
+        {"who": "mia", "from": [-0.75, 0], "action": "cheer"},
+        {"who": "bolt", "from": [0.75, 0], "action": "jump"}
+      ],
+      "title": "Happy New Year 2027",
+      "says": [
+        {"who": "mia", "text": "Happy New Year!"},
+        {"who": "bolt", "text": "It is beautiful! My wish came true."}
+      ]
+    }
+  ]
+}

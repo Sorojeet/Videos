@@ -65,6 +65,7 @@ A story is one JSON file in `stories/`: a cast, then a list of scenes.
 | `hairStyle` (cast) | `short`, `long`, `cap`, `none` |
 | `place` | `meadow`, `city`, `beach`, `snow`, `moon` |
 | `time` | `day`, `sunset`, `night` |
+| `sky` | `plain`, `fireworks` |
 | `action` | `idle`, `walk`, `run`, `wave`, `jump`, `dance`, `cheer`, `talk` |
 | `travel` | `walk`, `run` (how an actor gets from `from` to `to`) |
 | `face` | `camera`, `left`, `right`, `away` |
