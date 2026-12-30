@@ -36,7 +36,9 @@ export const lineSchema = z.object({
   /** Cast id of the speaker. Leave out for the narrator. */
   who: z.string().optional(),
   text: z.string().min(1),
-  /** Seconds into the scene. Default: just after the line before it. */
+  /** Seconds of silence before the line. Short for a quick reply, long for a beat of thought. */
+  pause: z.number().min(0).max(5).default(0.35),
+  /** Seconds into the scene. Default: after the line before it, plus `pause`. */
   at: z.number().min(0).optional(),
 });
 
