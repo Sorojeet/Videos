@@ -30,6 +30,7 @@ export const formats = {
 } as const;
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a colour like #ff8800');
+const clockTime = z.string().regex(/^([1-9]|1[0-2]):[0-5][0-9]$/, 'Use a time like 6:58');
 /** Ground position in metres: x is left/right, z is towards the camera. */
 const spot = z.tuple([z.number(), z.number()]);
 
@@ -78,6 +79,8 @@ export const actorSchema = z.object({
   action: z.enum(actions).default('idle'),
   face: z.enum(faces).default('camera'),
   feel: z.enum(feelings).default('happy'),
+  /** closed: asleep, or not looking. */
+  eyes: z.enum(['open', 'closed']).default('open'),
   /** A slow, deliberate blink at this second. */
   blinkAt: z.number().min(0).optional(),
   holds: z.enum(['nothing', 'phone']).default('nothing'),
@@ -116,6 +119,8 @@ export const sceneSchema = z.object({
   weather: z.enum(weathers).default('clear'),
   /** Colours the whole picture: golden for warmth, bleak and cold as hope fades, dread for the worst moment. */
   tone: z.enum(tones).default('natural'),
+  /** What the clock tower and the radio's display read. `to` is the time they change to, at second `at`. */
+  clock: z.object({time: clockTime, to: clockTime.optional(), at: z.number().min(0).default(0.5)}).optional(),
   /** The ground shakes. Power 1 is a rumble you feel, 3 throws people about. */
   shake: z.object({at: z.number().min(0).default(0), seconds: z.number().min(0.1).default(1), power: z.number().min(0).max(4).default(1)}).optional(),
   /** Things to add to the place. */

@@ -40,11 +40,32 @@ export type Mood = {
   visitor: boolean;
   /** Snow lies on the roofs. */
   snow: boolean;
+  /** Minutes past twelve on the clocks, if the story sets them. */
+  clock?: number;
   /** Seconds, for parts that move. */
   t: number;
 };
 
-export const partsOf = (prop: Prop, foliage: Foliage, {night, lamp, hall, jolt, visitor, snow, t}: Mood): PartSpec[] => {
+/** Which of the seven bars light up for each digit: top, upper left, upper right, middle, lower left, lower right, bottom. */
+const bars = ['1110111', '0010010', '1011101', '1011011', '0111010', '1101011', '1101111', '1010010', '1111111', '1111011'];
+
+/** A digital clock's figures, centred on a point. */
+const digits = (minutes: number, x: number, y: number, z: number): PartSpec[] => {
+  const whole = Math.floor(minutes + 1e-6);
+  const text = `${Math.floor(whole / 60) || 12}:${String(whole % 60).padStart(2, '0')}`;
+  const [w, h, thick, ink] = [0.036, 0.09, 0.011, '#3a2418'];
+  const widths = [...text].map((c) => (c === ':' ? 0.03 : w + 0.024));
+  let left = x - widths.reduce((a, b) => a + b, 0) / 2;
+  return [...text].flatMap((c, i) => {
+    const mid = left + widths[i] / 2;
+    left += widths[i];
+    if (c === ':') return [-1, 1].map((k) => part('box', [thick, thick, 0.012], [mid, y + k * h * 0.22, z], ink));
+    const at: [number, number, boolean][] = [[0, h / 2, true], [-w / 2, h / 4, false], [w / 2, h / 4, false], [0, 0, true], [-w / 2, -h / 4, false], [w / 2, -h / 4, false], [0, -h / 2, true]];
+    return at.flatMap(([dx, dy, flat], k) => (bars[Number(c)][k] === '1' ? [part('box', flat ? [w + thick, thick, 0.012] : [thick, h / 2, 0.012], [mid + dx, y + dy, z], ink)] : []));
+  });
+};
+
+export const partsOf = (prop: Prop, foliage: Foliage, {night, lamp, hall, jolt, visitor, snow, clock, t}: Mood): PartSpec[] => {
   const r = seeded(prop.seed);
   const c = prop.color;
   const cubes = foliage === 'cubes';
@@ -290,12 +311,15 @@ export const partsOf = (prop: Prop, foliage: Foliage, {night, lamp, hall, jolt, 
       ];
     }
     case 'clocktower': {
-      // The hands read four o'clock.
+      // Four o'clock, unless the story says otherwise.
+      const now = clock ?? 240;
+      const hand = (turn: number, length: number, width: number, z: number, k: 1 | -1) =>
+        part('box', [width, length, 0.05], [k * Math.sin(turn) * length * 0.44, 6.1 + Math.cos(turn) * length * 0.44, z + k * 0.11], '#2b2b33', {roll: -k * turn});
       const face = (z: number, k: 1 | -1) => [
         part('ball', [1.5, 1.5, 0.12], [0, 6.1, z], '#7a5240'),
         part('ball', [1.3, 1.3, 0.12], [0, 6.1, z + k * 0.03], '#fffaf0', windowOn),
-        part('box', [0.08, 0.5, 0.05], [0, 6.32, z + k * 0.11], '#2b2b33'),
-        part('box', [0.1, 0.38, 0.05], [k * 0.15, 6.01, z + k * 0.11], '#2b2b33', {roll: -k * 2.09}),
+        hand((now / 60) * 2 * Math.PI, 0.5, 0.08, z, k),
+        hand((now / 720) * 2 * Math.PI, 0.38, 0.1, z, k),
         ...Array.from({length: 12}, (_, i) => part('box', [0.05, 0.1, 0.04], [Math.sin((i * Math.PI) / 6) * 0.54, 6.1 + Math.cos((i * Math.PI) / 6) * 0.54, z + k * 0.09], '#2b2b33', {roll: (-i * Math.PI) / 6})),
       ];
       return [
@@ -393,6 +417,7 @@ export const partsOf = (prop: Prop, foliage: Foliage, {night, lamp, hall, jolt, 
         part('ball', [0.36, 0.36, 0.06], [-0.2, 0.3, 0.16], '#2e2a2c'),
         part('ball', [0.24, 0.24, 0.06], [-0.2, 0.3, 0.18], '#5a5356'),
         part('box', [0.3, 0.16, 0.04], [0.22, 0.4, 0.16], '#ffe6a8', {glow: true}),
+        ...(clock === undefined ? [] : digits(clock, 0.22, 0.4, 0.187)),
         ...[0.12, 0.32].map((x) => part('ball', [0.1, 0.1, 0.07], [x, 0.18, 0.17], '#f0e2c6')),
         part('cylinder', [0.03, 0.7, 0.03], [0.36, 0.88, -0.05], '#9aa3ad', {roll: -0.3}),
       ];

@@ -26,6 +26,20 @@ export const lightsAt = (scene: Scene, t: number): Lights => {
   return {room: room * flicker, hall: hall * flicker};
 };
 
+const minutes = (time: string) => {
+  const [h, m] = time.split(':').map(Number);
+  return (h % 12) * 60 + m;
+};
+
+/** Minutes past twelve on every clock in the scene, or undefined if the story doesn't set one. The hands swing to a new time in a quarter of a second. */
+export const clockAt = ({clock}: Scene, t: number) => {
+  if (!clock) return undefined;
+  const from = minutes(clock.time);
+  if (!clock.to) return from;
+  const ahead = (minutes(clock.to) - from + 720) % 720;
+  return (from + ahead * smooth(clock.at, clock.at + 0.25, t)) % 720;
+};
+
 /** When each phone message lands: a moment before it is read out, unless it has its own time. */
 export const messageTimes = (scene: SpokenScene) =>
   (scene.phone?.messages ?? []).map(({text, at}, i) => at ?? Math.max(0.2, (scene.lines.find((l) => l.text === text)?.start ?? 1 + i * 2) - 0.75));

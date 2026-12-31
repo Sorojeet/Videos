@@ -52,12 +52,14 @@ scene: one sentence of narration (sometimes two very short ones) and one shot.
   "tone": ${list(tones)}. Start natural, then let the colour change with the story.
   "camera": {"shot": ${list(shotSizes)}, "move": ${list(cameraMoves)}, "focus": a cast id, "angle": degrees around, -40 to 40}
      shot frames whoever is in the scene, or only focus if you give it. To look at a thing instead, leave out shot and give "at": [x, height, z], "distance" in metres and "height" of the camera.
-  "actors": [{"who", "from": [x, z], "to": [x, z], "arrive": seconds, "travel": walk | run | back, "action": ${list(actions)}, "face": ${list(faces)}, "feel": ${list(feelings)}, "holds": phone, "size": 1, "up": 0, "blinkAt": seconds}]
+  "actors": [{"who", "from": [x, z], "to": [x, z], "arrive": seconds, "travel": walk | run | back, "action": ${list(actions)}, "face": ${list(faces)}, "feel": ${list(feelings)}, "holds": phone, "size": 1, "up": 0, "blinkAt": seconds, "eyes": open | closed}]
+     Give anyone asleep "eyes": "closed".
      x runs left to right and z towards the camera. Keep people within 3 metres of [0, 0] and at least 0.9 apart. "to" with "travel" moves them. face away shows their back.
      Only use a giant with people who are already outdoors. For someone indoors, put {"type": "eyewindow", "at": [0.35, -3.14]} in the bedroom, or "at": [-1.7, -3.14] in the kitchen: a giant eye looks in through the window.
      A giant beyond the hills: "from": [0, -44], "size": 24, "up": -15, seen with camera {"at": [0, 5, -8], "distance": 9, "height": 0.8}, best in snow or meadow.
   "props": [{"type": ${list(sceneProps)}, "at": [x, z], "up": metres, "scale": 1, "turn": degrees, "color"}]
-  "shake": {"at", "seconds", "power": 0.5 to 3}    "black": true for an empty black screen
+  "shake": {"at", "seconds", "power": 0.5 to 3}    "clock": {"time": "6:58", "to": "6:59", "at": seconds} sets the clock tower and the radio's display, which otherwise read four o'clock and nothing. "to" and "at" are only for a clock that moves. If the story mentions a time, set it in every scene that shows a clock.
+  "black": true for an empty black screen
   "sounds": [{"sound": ${list(soundIds)}, "at": seconds, "volume": 0 to 1}]. At most one in three scenes. riser goes just before a reveal, bang or thud on it.
   "says": [{"text": the narration}]. Add "who": a cast id only when that person speaks out loud themselves, which should be rare.
 

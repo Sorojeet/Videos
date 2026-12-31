@@ -115,6 +115,8 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 
 - `"captions": "words"` shows one big word at a time as it is spoken. `"cuts": "quick"` ends each scene with its words.
 - camera `shot` frames whoever is in the scene: `wide`, `full`, `medium`, `close`, `extreme`, `low` or `overhead`. It replaces `distance` and `height`, and suits a child or a giant.
+- `clock` sets the clock tower and the radio's display, like `{"time": "6:58"}`. Add `"to": "6:59"` and `"at": 0.5` to make it move at that second.
+- An actor with `"eyes": "closed"` is asleep, or not looking.
 - `weather` is `clear`, `snowy` (on the ground only), `snowing` or `rain`. `tone` colours the picture: `natural`, `golden`, `bleak`, `cold` or `dread`.
 - `shake` shakes the ground: `{"at": 1, "seconds": 2, "power": 1.5}`.
 - `props` adds things to a place: `{"type": "snowglobe", "at": [0, 0], "up": 0.8, "scale": 0.5}`. The types are listed as `sceneProps` in `src/core/schema.ts`.

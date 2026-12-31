@@ -4,7 +4,7 @@ import {AbsoluteFill, interpolate, Sequence, staticFile, useCurrentFrame, useVid
 import {activeLine, mouthAt, voiced, type SpokenLine, type SpokenScene} from './core/voice';
 import {cameraAt, inTheWay} from './core/camera';
 import {lerp, smooth} from './core/math';
-import {joltAt, lightsAt, messageTimes} from './core/drama';
+import {clockAt, joltAt, lightsAt, messageTimes} from './core/drama';
 import {litGround, rigFor} from './core/lighting';
 import {isIndoors, lookOf, placed, propsFor} from './core/places';
 import {actorAt} from './core/pose';
@@ -43,12 +43,12 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
     const state = actorAt(actor, scene, i, t);
     const mouth = mouthAt(scene.lines, actor.who, t);
     if (mouth !== undefined) state.pose = {...state.pose, mouth};
-    return member ? [{cast: member, state, size: actor.size, up: actor.up, blink: actor.blinkAt === undefined ? (t + i * 1.3) % 3.4 < 0.13 : t >= actor.blinkAt && t < actor.blinkAt + 0.3}] : [];
+    return member ? [{cast: member, state, size: actor.size, up: actor.up, blink: actor.eyes === 'closed' || (actor.blinkAt === undefined ? (t + i * 1.3) % 3.4 < 0.13 : t >= actor.blinkAt && t < actor.blinkAt + 0.3)}] : [];
   });
   const lights = lightsAt(scene, t);
   const jolt = joltAt(scene, t);
   const night = scene.time === 'night' || scene.place === 'moon';
-  const mood = {night, lamp: night && lights.room > 0.5, hall: lights.hall > 0.5, jolt, visitor: scene.visitor, snow: scene.weather === 'snowy' || scene.weather === 'snowing', t};
+  const mood = {night, lamp: night && lights.room > 0.5, hall: lights.hall > 0.5, jolt, visitor: scene.visitor, snow: scene.weather === 'snowy' || scene.weather === 'snowing', clock: clockAt(scene, t), t};
   const shot = cameraAt(scene, t, width / height, cast);
   // Heavy knocks shake the frame a little.
   shot.target = [shot.target[0], shot.target[1] + jolt * 0.012, shot.target[2]];
