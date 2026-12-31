@@ -75,12 +75,14 @@ scene: one sentence of narration (sometimes two very short ones) and one shot.
      shot frames whoever is in the scene, or only focus if you give it. To look at a thing instead, leave out shot and give "at": [x, height, z], "distance" in metres and "height" of the camera.
   "actors": [{"who", "from": [x, z], "to": [x, z], "arrive": seconds, "travel": walk | run | back, "action": ${list(actions)}, "face": ${list(faces)}, "turn": degrees turned from face, "feel": ${list(feelings)}, "holds": phone, "size": 1, "up": 0, "blinkAt": seconds, "eyes": open | closed}]
      hush puts one finger to the lips. pinch pinches their own arm. tuck bends down to pull the covers up over someone. lookdown stares at their own shoes. reach puts a hand out in front.
+     wavehand holds up the hand of the nearest person and waves it for them. Put the two 1.15 apart, facing the same way, the helper 0.3 behind. The other person can do anything calm, such as idle or laugh.
      lie is lying in bed under the covers, in the bedroom only. The studio puts anyone who lies or sits on the bed or the nearest chair. The bed is on the left, so stand someone beside it at [-0.55, -1.75], turned -80.
      Give anyone asleep "action": "lie" and "eyes": "closed".
      x runs left to right and z towards the camera. Keep people within 3 metres of [0, 0] and at least 0.9 apart. "to" with "travel" moves them. face away shows their back.
      Only use a giant with people who are already outdoors. For someone indoors, put {"type": "eyewindow", "at": [0.35, -3.14]} in the bedroom, or "at": [-1.7, -3.14] in the kitchen: a giant eye looks in through the window.
      A giant beyond the hills: "from": [0, -44], "size": 24, "up": -15, seen with camera {"at": [0, 5, -8], "distance": 9, "height": 0.8}, best in snow or meadow.
   "props": [{"type": ${list(sceneProps)}, "at": [x, z], "up": metres, "scale": 1, "turn": degrees, "color"}]
+  "earth": {"size": degrees wide, 9 far off to 40 huge, "to": the size it swells to, "at": seconds, "seconds": how long that takes, "up": 17, "side": 0} hangs the Earth in the sky ahead, best on the moon. Give it in every shot that looks towards it: people see it when they face away. Leave it out of shots of faces, which look the other way.
   "shake": {"at", "seconds", "power": 0.5 to 3}    "clock": {"time": "6:58", "to": "6:59", "at": seconds} sets the clock tower and the radio's display, which otherwise read four o'clock and nothing. "to" and "at" are only for a clock that moves. If the story mentions a time, set it in every scene that shows a clock.
   "opens": the second at which a door added with props swings open, full of light. Put the person in front of it at 1.4 metres, facing away.
   "title": big words at the top, for the name of a part. A new line starts a new row.

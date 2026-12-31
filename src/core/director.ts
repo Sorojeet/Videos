@@ -59,7 +59,9 @@ const film = (scene: Scene, i: number, before: {side: 1 | -1; move: Move; low: b
 
   // Looking up makes someone strong or threatening. Looking down makes them small.
   const low = shot === 'low' || menace || (!before.low && !alarmed && lead?.feel !== 'sad' && (shot === 'medium' || shot === 'full' || shot === 'close'));
-  const pitch = at
+  // Whatever hangs in the sky has to be in the picture, so the camera looks up past people.
+  const pitch = scene.earth && !at ? (shot === 'low' ? -14 : shot === 'wide' ? -3 : -7)
+    : at
     ? (Math.atan2(camera.height - at[1], camera.distance) * 180) / Math.PI
     : shot === 'overhead' ? 72
       : shot === 'wide' ? (tense(scene) ? 5 : 13)
@@ -69,7 +71,7 @@ const film = (scene: Scene, i: number, before: {side: 1 | -1; move: Move; low: b
               : shot === 'extreme' ? 0
                 : low ? (shot === 'close' ? -7 : -9) : shot === 'full' ? 12 : 7;
 
-  const lens = at ? (camera.distance > 6 ? 40 : 32)
+  const lens = scene.earth && !at ? 50 : at ? (camera.distance > 6 ? 40 : 32)
     : {wide: 46, full: 42, medium: 34, close: 27, extreme: alarmed ? 46 : 30, low: 52, overhead: 40}[shot ?? 'full'];
 
   // A story that asks for a move gets it. "push" is what a story gets by not asking.

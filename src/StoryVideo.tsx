@@ -10,6 +10,7 @@ import {litGround, rigFor} from './core/lighting';
 import {covers, isIndoors, lookOf, placed, propsFor, settled} from './core/places';
 import {actorAt} from './core/pose';
 import type {Cast, Story} from './core/schema';
+import {joined} from './core/skeleton';
 import {World2D} from './engine2d/World2D';
 import {World3D} from './engine3d/World3D';
 import {Atmosphere, Falling} from './overlay/Atmosphere';
@@ -39,13 +40,14 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
     return {...plain, ground, ground2};
   }, [style, scene.place, scene.time, scene.weather]);
   const rig = useMemo(() => (style.cinematic ? rigFor(scene.place, scene.time, scene.tone) : undefined), [style, scene.place, scene.time, scene.tone]);
-  const people = scene.actors.flatMap((actor, i) => {
+  const known = scene.actors.filter((a) => cast.some((c) => c.id === a.who));
+  const people = joined(scene.actors.flatMap((actor, i) => {
     const member = cast.find((c) => c.id === actor.who);
     const state = actorAt(actor, scene, i, t);
     const mouth = mouthAt(scene.lines, actor.who, t);
     if (mouth !== undefined) state.pose = {...state.pose, mouth};
     return member ? [{cast: member, state, size: actor.size, up: actor.up, blink: actor.eyes === 'closed' || (actor.blinkAt === undefined ? (t + i * 1.3) % 3.4 < 0.13 : t >= actor.blinkAt && t < actor.blinkAt + 0.3)}] : [];
-  });
+  }), known.map((a) => a.action), style.body, t);
   const lights = lightsAt(scene, t);
   const jolt = joltAt(scene, t);
   const night = scene.time === 'night' || scene.place === 'moon';
@@ -61,7 +63,7 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
   const said = line ? (line.subtitle ?? line.text) : '';
   const picture = scene.black ? null : (
     <Atmosphere scene={scene} t={seconds} lit={Boolean(rig)}>
-      <Sky shot={shot} style={style} rig={rig} look={look} t={t} fireworks={scene.sky === 'fireworks'} />
+      <Sky shot={shot} style={style} rig={rig} look={look} t={t} fireworks={scene.sky === 'fireworks'} earth={scene.earth} />
       {style.engine === '3d' ? <World3D style={style} {...world} /> : <World2D style={style} {...world} />}
       {rig ? null : <Lighting scene={scene} shot={shot} people={people} lights={lights} t={t} />}
       {scene.phone ? <PhoneScreen look={style.text} phone={scene.phone} times={messageTimes(scene)} t={seconds} /> : null}

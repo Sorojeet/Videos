@@ -18,7 +18,10 @@ export type Pose = {
   feel: Feeling;
   phone: boolean;
   /** A hand that has to land on an exact spot. The style's body decides how the arm gets there. */
-  touch?: {what: 'lips' | 'arm'; /** 0 is at rest, 1 is touching. */ amount: number};
+  touch?:
+    | {what: 'lips' | 'arm'; /** 0 is at rest, 1 is touching. */ amount: number}
+    /** Someone else's hand. `side` is the arm that reaches (1 left, -1 right), and `to` is where, from that shoulder. */
+    | {what: 'hand'; side: 1 | -1; to: {inward: number; up: number; out: number}; amount: number};
 };
 
 const limb = (swing = 0, spread = 0, bend = 0): Limb => ({swing, spread, bend});
@@ -122,6 +125,8 @@ const poses: Record<Action, (t: number) => Pose> = {
     const amount = ease((t - 0.15) / 0.55);
     return {...rest, lean: 0.05 * amount, nod: 0.05 * amount, tilt: sin(t * 0.9) * 0.02, sway: sin(t * 0.9) * 0.015, touch: {what: 'lips', amount}};
   },
+  // Waves someone else's hand for them. `joined` in skeleton.ts finds that hand.
+  wavehand: (t) => ({...poses.idle(t), nod: 0.12, mouth: 0.4}),
   // Holds one arm out and pinches it with the other hand, twice.
   pinch: (t) => {
     const amount = ease((t - 0.35) / 0.5);

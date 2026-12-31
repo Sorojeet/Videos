@@ -69,7 +69,7 @@ A story is one JSON file in `stories/`: a cast, then a list of scenes.
 | `place` | `meadow`, `city`, `beach`, `snow`, `moon`, `bedroom`, `village`, `kitchen` |
 | `time` | `day`, `sunset`, `night` |
 | `sky` | `plain`, `fireworks` |
-| `action` | `idle`, `walk`, `run`, `wave`, `jump`, `dance`, `cheer`, `talk`, `sit`, `reach`, `tremble`, `laugh`, `point`, `brace`, `lookup`, `lookdown`, `knock`, `hush` (a finger on the lips), `pinch`, `lie` (in bed), `tuck` |
+| `action` | `idle`, `walk`, `run`, `wave`, `jump`, `dance`, `cheer`, `talk`, `sit`, `reach`, `tremble`, `laugh`, `point`, `brace`, `lookup`, `lookdown`, `knock`, `hush` (a finger on the lips), `pinch`, `lie` (in bed), `tuck`, `wavehand` (waves the nearest person's hand for them) |
 | `feel` | `happy`, `calm`, `scared`, `sinister`, `shocked`, `sad` |
 | `holds` | `nothing`, `phone` |
 | `travel` | `walk`, `run`, `back` (how an actor gets from `from` to `to`) |
@@ -131,6 +131,7 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 - `"captions": "words"` shows one big word at a time as it is spoken. `"cuts": "quick"` ends each scene with its words.
 - camera `shot` frames whoever is in the scene: `wide`, `full`, `medium`, `close`, `extreme`, `low` or `overhead`. It replaces `distance` and `height`, and suits a child or a giant.
 - `clock` sets the clock tower and the radio's display, like `{"time": "6:58"}`. Add `"to": "6:59"` and `"at": 0.5` to make it move at that second.
+- `earth` hangs the Earth in the sky ahead: `{"size": 10}`, in degrees. Add `"to": 38`, `"at": 1` and `"seconds": 2` to make it swell. `up` and `side` move it.
 - An actor with `"eyes": "closed"` is asleep, or not looking.
 - `weather` is `clear`, `snowy` (on the ground only), `snowing` or `rain`. `tone` colours the picture: `natural`, `golden`, `bleak`, `cold` or `dread`.
 - `shake` shakes the ground: `{"at": 1, "seconds": 2, "power": 1.5}`.
