@@ -10,10 +10,14 @@ export const Title: React.FC<Props> = ({look, text, frame, frames}) => {
   const {fps, width, height} = useVideoConfig();
   const size = Math.min(width * 0.086, height * 0.15) * (look.titleScale ?? 1);
   const out = interpolate(frame, [frames - 0.4 * fps, frames - 0.1 * fps], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  // A new line in the text starts a new row.
+  const rows = text.split('\n').map((row) => row.split(/\s+/));
   return (
     <AbsoluteFill style={{alignItems: 'center', top: height * 0.1, opacity: out}}>
-      <div style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: `0 ${size * 0.28}px`, maxWidth: '88%', rotate: `${look.tilt ?? 0}deg`}}>
-        {text.split(/\s+/).map((word, i) => {
+      {rows.map((row, r) => (
+      <div key={r} style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: `0 ${size * 0.28}px`, maxWidth: '88%', rotate: `${look.tilt ?? 0}deg`}}>
+        {row.map((word, w) => {
+          const i = w + rows.slice(0, r).flat().length;
           const pop = look.calm ? 1 : spring({frame: frame - 6 - i * 4, fps, config: {damping: 11, stiffness: 140}});
           const seen = look.calm ? interpolate(frame, [6 + i * 5, 24 + i * 5], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}) : 1;
           return (
@@ -37,6 +41,7 @@ export const Title: React.FC<Props> = ({look, text, frame, frames}) => {
           );
         })}
       </div>
+      ))}
     </AbsoluteFill>
   );
 };

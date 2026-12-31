@@ -66,7 +66,7 @@ const PropView = memo<{style: Style3D; place: Place; prop: Prop; mood: Mood}>(
   },
   (a, b) =>
     a.style === b.style && a.place === b.place && a.prop === b.prop && !live.includes(b.prop.type) &&
-    a.mood.night === b.mood.night && a.mood.lamp === b.mood.lamp && a.mood.snow === b.mood.snow &&
+    a.mood.open === b.mood.open && a.mood.night === b.mood.night && a.mood.lamp === b.mood.lamp && a.mood.snow === b.mood.snow &&
     (a.mood.clock === b.mood.clock || !['clocktower', 'radio'].includes(b.prop.type)),
 );
 

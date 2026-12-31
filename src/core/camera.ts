@@ -58,9 +58,9 @@ export const cameraAt = (scene: Scene, t: number, aspect: number, cast: Cast[] =
   const tall = watch.length && !at ? watch.reduce((s, {actor}) => s + heightOf(actor.who), 0) / n : 1;
   const eyeLine = at || !framing || !watch.length ? 0 : watch.reduce((s, {actor}, k) => {
     const {pose, x, z} = spots[k];
-    const seated = actor.action === 'sit';
+    const seated = actor.action === 'sit' || actor.action === 'lie';
     const own = body
-      ? (hipHeight(body, seated ? pose : {...pose, lift: 0}) + body.torso[1] + body.head * 0.53) * body.scale
+      ? (hipHeight(body, seated ? pose : {...pose, lift: 0}) + (body.torso[1] + body.head * 0.53) * Math.cos(pose.lean)) * body.scale
       : EYES - (seated ? 0.3 : 0);
     return s + heightAt(scene.place, x, z) + actor.up + own * heightOf(actor.who) * actor.size;
   }, 0) / n;

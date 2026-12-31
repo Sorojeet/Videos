@@ -11,6 +11,8 @@ export type PartSpec = {
   color: string;
   /** Rotation in the plane facing the camera. */
   roll?: number;
+  /** Rotation like a door on its hinge, in radians. */
+  swing?: number;
   /** Lit from inside: windows, lamps, flames. */
   glow?: boolean;
   /** Glass: how much of the colour you see, 0 to 1. */
@@ -30,6 +32,8 @@ const part = (
 
 /** What changes the scenery from moment to moment. */
 export type Mood = {
+  /** How far a door is open, 0 to 1. */
+  open?: number;
   night: boolean;
   /** Is the bedroom lamp lit? */
   lamp: boolean;
@@ -65,7 +69,7 @@ const digits = (minutes: number, x: number, y: number, z: number): PartSpec[] =>
   });
 };
 
-export const partsOf = (prop: Prop, foliage: Foliage, {night, lamp, hall, jolt, visitor, snow, clock, t}: Mood): PartSpec[] => {
+export const partsOf = (prop: Prop, foliage: Foliage, {night, lamp, hall, jolt, visitor, snow, clock, t, open = 0}: Mood): PartSpec[] => {
   const r = seeded(prop.seed);
   const c = prop.color;
   const cubes = foliage === 'cubes';
@@ -230,6 +234,23 @@ export const partsOf = (prop: Prop, foliage: Foliage, {night, lamp, hall, jolt, 
       const light = hall ? '#ffc773' : '#0b0d14';
       const trim = shade(c, 0.22);
       const inset = shade(c, -0.16);
+      if (prop.opens && open > 0) {
+        // Everything on the door turns together about the hinge, on the right.
+        const a = open * 1.9;
+        const leaf = (size: PartSpec['size'], [px, py, pz]: PartSpec['at'], color: string) => {
+          const [d, z] = [px - 0.495, pz];
+          return part('box', size, [0.495 + d * Math.cos(a) + z * Math.sin(a), py, 0.03 - d * Math.sin(a) + z * Math.cos(a)], color, {swing: a});
+        };
+        return [
+          part('box', [0.14, 2.46, 0.1], [-0.56, 1.23, 0], trim),
+          part('box', [0.14, 2.46, 0.1], [0.56, 1.23, 0], trim),
+          part('box', [1.26, 0.16, 0.1], [0, 2.38, 0], trim),
+          part('box', [1, 2.31, 0.04], [0, 1.155, -0.03], '#fff0c2', {glow: true}),
+          leaf([0.99, 2.2, 0.06], [0, 1.185, 0], c),
+          ...[-0.23, 0.23].flatMap((k) => [1.75, 0.68].flatMap((y) => [leaf([0.34, 0.8, 0.08], [k, y, 0], inset)])),
+          leaf([0.2, 0.045, 0.16], [-0.36, 1.16, 0], '#e0c078'),
+        ];
+      }
       return [
         part('box', [1.26, 2.46, 0.05], [0, 1.23, 0], trim),
         // The gap round the door, which shows whether the hall is lit.

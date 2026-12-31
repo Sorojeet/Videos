@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Story writer</title>
-<meta name="claude:search" content="A studio for writing very short animated stories. Type an idea, pick a mood and a length, and Claude writes a narrated story with a twist, then stages it as a vertical cartoon that plays on the page. Edit any line, ask for changes, switch between ten animation looks and save stories. Bright yellow page with toy-like 3D characters. Also known as a script generator or short video maker.">
+<meta name="claude:search" content="A studio for writing very short animated stories. Type an idea, pick a mood and a length, and Claude writes a narrated story with a twist, then stages it as a vertical cartoon that plays on the page, as one video, in three parts or as a series. Edit any line, ask for changes, switch between ten animation looks and save stories. Bright yellow page with toy-like 3D characters. Also known as a script generator or short video maker.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@500;700;800&display=swap">
 <style>
@@ -22,7 +22,7 @@ label{font-weight:800;display:grid;gap:5px}
 textarea,select,input{width:100%;font:inherit;font-weight:700;color:inherit;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:11px 13px}
 textarea{resize:vertical}::placeholder{color:#1d1730a6;font-weight:500}
 select{min-height:48px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(-45deg,transparent 50%,var(--ink) 50%);background-size:7px 7px;background-position:calc(100% - 19px) 50%,calc(100% - 12px) 50%;background-repeat:no-repeat;padding-right:32px}
-.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .row{display:flex;flex-wrap:wrap;gap:12px}
 button{font:800 16px/1.2 Nunito,sans-serif;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:14px;min-height:48px;padding:10px 18px;cursor:pointer}
 button:hover:not(:disabled){background:#fff}button:disabled{opacity:.5;cursor:default}
@@ -51,7 +51,7 @@ ol li.now .play{background:var(--red);color:#fff}
 .saved li{display:flex;gap:6px}.saved li>button:first-child{flex:1;text-align:left}.saved .cut{font-size:16px}.saved .cut[aria-label]{min-width:48px}
 .oops{color:#fff;padding:24px}
 #wait{padding:18vh 24px;text-align:center}
-@media(max-width:760px){.page{grid-template-columns:minmax(0,1fr);gap:26px}.stage{position:static}.screen{width:min(100%,32vh);border-radius:20px}.picks{grid-template-columns:repeat(2,minmax(0,1fr))}.picks label:first-child{grid-column:1/-1}}
+@media(max-width:760px){.page{grid-template-columns:minmax(0,1fr);gap:26px}.stage{position:static}.screen{width:min(100%,32vh);border-radius:20px}}
 </style>
 </head>
 <body>

@@ -4,10 +4,10 @@ import {AbsoluteFill, interpolate, Sequence, staticFile, useCurrentFrame, useVid
 import {activeLine, mouthAt, voiced, type SpokenLine, type SpokenScene} from './core/voice';
 import {cameraAt, inTheWay} from './core/camera';
 import {directed} from './core/director';
-import {lerp, smooth} from './core/math';
+import {ease, lerp, smooth} from './core/math';
 import {clockAt, joltAt, lightsAt, messageTimes} from './core/drama';
 import {litGround, rigFor} from './core/lighting';
-import {isIndoors, lookOf, placed, propsFor} from './core/places';
+import {covers, isIndoors, lookOf, placed, propsFor, settled} from './core/places';
 import {actorAt} from './core/pose';
 import type {Cast, Story} from './core/schema';
 import {World2D} from './engine2d/World2D';
@@ -30,7 +30,7 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
   const t = Math.floor(seconds * rate + 1e-6) / rate;
   const props = useMemo(() => {
     const blocking = inTheWay(scene, width / height, cast, style.body);
-    return [...propsFor(scene.place, seed).filter((p) => !blocking(p)), ...placed(scene.props, scene.place, seed)];
+    return [...propsFor(scene.place, seed).filter((p) => !blocking(p)), ...placed(scene.props, scene.place, seed), ...covers(scene, cast, style.body.legWidth * style.body.scale)];
   }, [scene, cast, seed, style, width, height]);
   const look = useMemo(() => {
     const plain = lookOf(scene.place, scene.time, scene.weather);
@@ -49,7 +49,7 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
   const lights = lightsAt(scene, t);
   const jolt = joltAt(scene, t);
   const night = scene.time === 'night' || scene.place === 'moon';
-  const mood = {night, lamp: night && lights.room > 0.5, hall: lights.hall > 0.5, jolt, visitor: scene.visitor, snow: scene.weather === 'snowy' || scene.weather === 'snowing', clock: clockAt(scene, t), t};
+  const mood = {night, lamp: night && lights.room > 0.5, hall: lights.hall > 0.5, jolt, visitor: scene.visitor, snow: scene.weather === 'snowy' || scene.weather === 'snowing', clock: clockAt(scene, t), t, open: scene.opens === undefined ? 0 : ease((t - scene.opens) / 1.3)};
   const shot = cameraAt(scene, t, width / height, cast, style.body);
   const before = cameraAt(scene, Math.max(0, t - 1 / fps), width / height, cast, style.body);
   // Heavy knocks shake the frame a little.
@@ -138,7 +138,7 @@ export const StoryVideo: React.FC<Story> = (props) => {
   const style = styles[story.style];
   const wipe = Math.round(fps * 0.5);
   const starts = sceneStarts(story, fps);
-  const scenes = useMemo(() => directed(story, style.engine === '2d'), [story, style]);
+  const scenes = useMemo(() => directed({...story, scenes: story.scenes.map((s) => settled(s, story.cast))}, style.engine === '2d'), [story, style]);
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
       {scenes.map((scene, i) => (

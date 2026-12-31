@@ -3,18 +3,18 @@ import {createRoot} from 'react-dom/client';
 import example from '../../stories/it-snows-every-day.json';
 import {storySchema, styleIds, type Story} from '../core/schema';
 import {styles} from '../styles';
-import {changePrompt, feels, lengths, pitchPrompt, storyPrompt, type Feel, type Length} from './brief';
+import {changePrompt, feels, LAST_PART, lengths, nextPrompt, pitchPrompt, shapes, storyPrompt, type Feel, type Length, type Series, type Shape} from './brief';
 import {hot, use, type Db, type Sample, type Tts} from './claude';
 import {Preview, type PreviewHandle} from './Preview';
-import {readJson, slug, tidy, type Draft} from './tidy';
+import {narrationOf, planOf, readJson, slug, tidy, type Draft} from './tidy';
 
 type Pitch = {title: string; opening: string; twist: string; last: string};
-type Form = {idea: string; feel: Feel; length: Length; style: Story['style']};
-type Saved = {id: string; title: string; story: string; at: number};
+type Form = {idea: string; feel: Feel; length: Length; shape: Shape; style: Story['style']};
+type Saved = {id: string; title: string; story: string; series: string; at: number};
 type Kept = {form: Form; draft: Draft | null; pitches: Pitch[]; id: string | null};
 
 const sampleDraft: Draft = {title: 'It snows every day', story: storySchema.parse(example)};
-const blank: Form = {idea: '', feel: 'creepy', length: 60, style: 'toybox'};
+const blank: Form = {idea: '', feel: 'creepy', length: 50, shape: 'parts', style: 'blocky'};
 const KEY = 'story-writer-1';
 /** The shot with the giant in the sky, which makes a better cover than the first frame. */
 const COVER = 17;
@@ -30,8 +30,14 @@ const remembered = (data: unknown): Partial<Kept> => {
 /** A kept story may be from an older version of the studio, so it is checked again. */
 const checked = (draft: Draft | null | undefined): Draft | null => {
   const result = storySchema.safeParse(draft?.story);
-  return draft && result.success ? {title: String(draft.title), story: result.data} : null;
+  return draft && result.success ? {title: String(draft.title), story: result.data, series: draft.series} : null;
 };
+/** Lengths and shapes on offer can change between versions of this page. */
+const usable = (form: Partial<Form> | undefined): Form => {
+  const f = {...blank, ...form};
+  return {...f, length: f.length in lengths ? f.length : blank.length, shape: f.shape in shapes ? f.shape : blank.shape};
+};
+const nameOf = (draft: Draft) => (draft.series ? `${draft.title}, part ${draft.series.part}` : draft.title);
 
 const problem = (error: unknown) => {
   const code = (error as {code?: string} | null)?.code;
@@ -43,7 +49,7 @@ const problem = (error: unknown) => {
 };
 
 const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
-  const [form, setForm] = useState<Form>({...blank, ...start.form});
+  const [form, setForm] = useState<Form>(usable(start.form));
   const [pitches, setPitches] = useState<Pitch[]>(start.pitches ?? []);
   const [history, setHistory] = useState<Draft[]>(() => [checked(start.draft) ?? sampleDraft]);
   const [id, setId] = useState<string | null>(start.id ?? null);
@@ -73,7 +79,7 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
       off = v?.collection('stories').onSnapshot(
         ({docs}) => setSaved(docs.map((d) => {
           const v = d.data() ?? {};
-          return {id: d.id, title: String(v.title ?? 'Untitled story'), story: String(v.story ?? ''), at: Number(v.at) || 0};
+          return {id: d.id, title: String(v.title ?? 'Untitled story'), story: String(v.story ?? ''), series: String(v.series ?? ''), at: Number(v.at) || 0};
         }).sort((a, b) => b.at - a.at)),
         () => setNote("Your saved stories didn't load. Reload the page to try again."),
       );
@@ -123,7 +129,25 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
     if (next?.length) setPitches(next);
   };
   const write = async (pitch?: Pitch) => {
-    const next = await ask(pitch ? `Writing "${pitch.title}"` : 'Writing your story', storyPrompt(form, pitch), (v) => tidy(v, form.feel, form.style));
+    const next = await ask(pitch ? `Writing "${pitch.title}"` : 'Writing your story', storyPrompt(form, pitch), (v): Draft => {
+      const made = tidy(v, form.feel, form.style);
+      return form.shape === 'whole' ? made : {...made, series: {shape: form.shape, part: 1, name: made.title, before: [], plan: planOf(v)}};
+    });
+    if (!next) return;
+    put(next);
+    setId(null);
+    setAsked(null);
+    top.current?.scrollIntoView({behavior: 'smooth'});
+  };
+  const more = draft.series && !(draft.series.shape === 'parts' && draft.series.part >= LAST_PART) ? draft.series : null;
+  const writeNext = async () => {
+    if (!more) return;
+    const {cast, scenes, narrator, music, style} = draft.story;
+    const words = narrationOf(draft.story);
+    const next = await ask(`Writing part ${more.part + 1}`, nextPrompt({title: draft.title, narrator, music, cast, scenes}, {...more, name: draft.title}, words), (v): Draft => {
+      const series: Series = {...more, part: more.part + 1, name: draft.title, before: [...more.before, words], plan: planOf(v) || more.plan};
+      return {...tidy(v, form.feel, style), title: draft.title, series};
+    });
     if (!next) return;
     put(next);
     setId(null);
@@ -132,7 +156,7 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
   };
   const rewrite = async () => {
     const {cast, scenes, narrator, music} = draft.story;
-    const next = await ask('Making that change', changePrompt({title: draft.title, narrator, music, cast, scenes}, change), (v) => tidy(v, form.feel, draft.story.style));
+    const next = await ask('Making that change', changePrompt({title: draft.title, narrator, music, cast, scenes}, change), (v): Draft => ({...tidy(v, form.feel, draft.story.style), series: draft.series}));
     if (!next) return;
     put(next);
     setChange('');
@@ -153,11 +177,11 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
 
   const save = async () => {
     if (!db) return;
-    const key = id ?? `${slug(draft.title)}-${Math.floor(Date.now() / 1000).toString(36)}`;
+    const key = id ?? `${slug(nameOf(draft))}-${Math.floor(Date.now() / 1000).toString(36)}`;
     try {
-      await db.doc(`stories/${key}`).set({title: draft.title, story: JSON.stringify(draft.story), at: Date.now()});
+      await db.doc(`stories/${key}`).set({title: nameOf(draft), story: JSON.stringify(draft.story), series: draft.series ? JSON.stringify({...draft.series, name: draft.title}) : '', at: Date.now()});
       setId(key);
-      setAsked(draft.title);
+      setAsked(nameOf(draft));
       setNote('');
     } catch {
       setNote("The story didn't save. Try again.");
@@ -166,8 +190,9 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
   const open = (s: Saved) => {
     try {
       const story = checked({title: s.title, story: JSON.parse(s.story) as Story});
+      const series = s.series ? (JSON.parse(s.series) as Series) : undefined;
       if (!story) throw new Error('old');
-      put(story);
+      put(series ? {...story, title: series.name, series} : story);
       setId(s.id);
       setAsked(null);
       setForm({...form, style: story.story.style});
@@ -177,7 +202,7 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
     }
   };
 
-  const request = `Make the video of my saved story "${asked ?? draft.title}" from the story writer`;
+  const request = `Make the video of my saved story "${asked ?? nameOf(draft)}" from the story writer`;
   const words = draft.story.scenes.flatMap((s) => s.says).reduce((n, l) => n + l.text.split(/\s+/).length, 0);
   const cannot = sample === null;
   let shown = 0;
@@ -203,9 +228,14 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
                 {Object.entries(feels).map(([k, f]) => <option key={k} value={k}>{f.name}</option>)}
               </select>
             </label>
-            <label>Length
+            <label>{form.shape === 'whole' ? 'Length' : 'Length of each part'}
               <select id="length" value={form.length} onChange={(e) => setForm({...form, length: Number(e.target.value) as Length})}>
                 {Object.keys(lengths).map((k) => <option key={k} value={k}>{k} seconds</option>)}
+              </select>
+            </label>
+            <label>Told as
+              <select id="shape" value={form.shape} onChange={(e) => setForm({...form, shape: e.target.value as Shape})}>
+                {Object.entries(shapes).map(([k, s]) => <option key={k} value={k}>{s.name}</option>)}
               </select>
             </label>
             <label>Look
@@ -250,7 +280,7 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
             <input id="title" aria-label="Title" value={draft.title} onChange={(e) => setHistory((h) => [...h.slice(0, -1), {...draft, title: e.target.value}])} />
             <button disabled={history.length < 2} onClick={() => setHistory((h) => h.slice(0, -1))}>Undo</button>
           </div>
-          <p className="facts">{isSample ? 'A sample story. ' : ''}{draft.story.scenes.length} shots, {words} words. Tap a number to play from there, or a line to change it.</p>
+          <p className="facts">{isSample ? 'A sample story. ' : draft.series ? `Part ${draft.series.part}${draft.series.shape === 'parts' ? ` of ${LAST_PART}` : ''}. ` : ''}{draft.story.scenes.length} shots, {words} words. Tap a number to play from there, or a line to change it.</p>
           <ol>
             {draft.story.scenes.map((s, i) => (
               <li key={`${history.length}-${i}`} className={i === scene ? 'now' : ''}>
@@ -263,6 +293,14 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
             ))}
           </ol>
         </section>
+
+        {more ? (
+          <section>
+            <h2>Carry on with part {more.part + 1}</h2>
+            <p>{id ? 'Claude remembers everything that happened so far.' : 'Save this part below first if you want to keep it. Claude remembers everything that happened so far.'}</p>
+            <div className="row"><button className="main" disabled={!sample || !!busy} onClick={() => void writeNext()}>Write part {more.part + 1}</button></div>
+          </section>
+        ) : null}
 
         <section className="ask">
           <label htmlFor="change">Ask for a change</label>

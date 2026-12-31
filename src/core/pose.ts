@@ -17,6 +17,8 @@ export type Pose = {
   legR: Limb;
   feel: Feeling;
   phone: boolean;
+  /** A hand that has to land on an exact spot. The style's body decides how the arm gets there. */
+  touch?: {what: 'lips' | 'arm'; /** 0 is at rest, 1 is touching. */ amount: number};
 };
 
 const limb = (swing = 0, spread = 0, bend = 0): Limb => ({swing, spread, bend});
@@ -93,6 +95,39 @@ const poses: Record<Action, (t: number) => Pose> = {
     legL: limb(PI / 2, 0.02),
     legR: limb(PI / 2, 0.02),
   }),
+  // Eyes on their own shoes, shuffling a little.
+  lookdown: (t) => {
+    const p = ease((t - 0.2) / 0.7);
+    return {...poses.idle(t), nod: 0.5 * p, lean: 0.07 * p, sway: sin(t * 1.3) * 0.03 * p, armL: limb(0.12 * p, -0.02, 0.2 * p), armR: limb(0.12 * p, -0.02, 0.2 * p)};
+  },
+  // In bed, leaning back on the pillows, legs under the covers.
+  lie: (t) => ({
+    ...rest,
+    lean: -0.62 + sin(t * 1.5) * 0.02,
+    nod: 0.2 + sin(t * 1.5) * 0.015,
+    tilt: 0.1,
+    armL: limb(0.35, 0.04, 0.5),
+    armR: limb(0.35, 0.04, 0.5),
+    legL: limb(PI / 2, 0.02),
+    legR: limb(PI / 2, 0.02),
+  }),
+  // Bending over a bed to pull the covers up.
+  tuck: (t) => {
+    const p = ease(t / 0.9);
+    const pull = sin(t * 1.6) * 0.08;
+    return {...poses.idle(t), lean: 0.3 * p, nod: 0.16 * p, armL: limb(0.95 * p + pull, 0.02, 0.35), armR: limb(0.95 * p + pull, 0.02, 0.35)};
+  },
+  // One finger goes up to the lips, and stays there.
+  hush: (t) => {
+    const amount = ease((t - 0.15) / 0.55);
+    return {...rest, lean: 0.05 * amount, nod: 0.05 * amount, tilt: sin(t * 0.9) * 0.02, sway: sin(t * 0.9) * 0.015, touch: {what: 'lips', amount}};
+  },
+  // Holds one arm out and pinches it with the other hand, twice.
+  pinch: (t) => {
+    const amount = ease((t - 0.35) / 0.5);
+    const squeeze = max(0, sin((t - 0.9) * 5)) * (t > 0.9 && t < 2.2 ? 1 : 0);
+    return {...rest, nod: 0.24 * ease(t / 0.4), lean: 0.05, twist: 0.06 * squeeze, armL: limb(0.75 * ease(t / 0.4) + squeeze * 0.05, -0.1, 0.95 * ease(t / 0.4)), touch: {what: 'arm', amount}};
+  },
   // One hand stretches slowly out in front, as if for a handle.
   reach: (t) => {
     const p = ease(t / 1.6);
@@ -214,11 +249,17 @@ const felt = (feel: Feeling, pose: Pose, t: number): Pose => {
 /** Adds the actor's mood, and the arm that holds a phone up to read. */
 const holding = (actor: Actor, plain: Pose, t: number): Pose => {
   const pose = felt(actor.feel, plain, t);
-  const out = {...pose, feel: actor.feel, phone: actor.holds === 'phone'};
+  // A grin would show on both sides of the finger.
+  const calm = pose.touch?.what === 'lips' && actor.feel === 'happy';
+  const out = {...pose, feel: calm ? ('calm' as const) : actor.feel, phone: actor.holds === 'phone'};
   if (!out.phone) return out;
   const shake = actor.action === 'tremble' ? sin(t * 43) * 0.05 : 0;
   return {...out, nod: pose.nod + 0.12, armR: limb(0.72 + shake, -0.25 + shake * 0.4, 1.2 + sin(t * 1.9) * 0.03)};
 };
+
+/** Hush, pinch and tuck are things that happen once, so they start when the actor gets there. */
+const sinceArrival = (actor: Actor, t: number) => (actor.to && actor.arrive !== undefined ? max(0, t - actor.arrive) : t);
+const seated = (actor: Actor, pose: Pose): Pose => (actor.seat === undefined || (actor.action !== 'sit' && actor.action !== 'lie') ? pose : {...pose, lift: actor.seat});
 
 export type ActorState = {x: number; z: number; yaw: number; pose: Pose};
 
@@ -227,7 +268,7 @@ export const actorAt = (actor: Actor, scene: Scene, index: number, t: number): A
   // People in the same scene shouldn't move in perfect sync.
   const own = t + index * 0.37;
   const [x0, z0] = actor.from;
-  const act = holding(actor, poses[actor.action](own), own);
+  const act = holding(actor, seated(actor, poses[actor.action](['hush', 'pinch', 'tuck', 'lookdown'].includes(actor.action) ? sinceArrival(actor, t) : own)), own);
   const yaw = yawOf[actor.face] + ((actor.turn ?? 0) * PI) / 180;
   if (!actor.to) return {x: x0, z: z0, yaw, pose: act};
   const [x1, z1] = actor.to;

@@ -1,7 +1,7 @@
 import {storySchema, type Story} from '../core/schema';
-import {feels, type Feel} from './brief';
+import {feels, type Feel, type Series} from './brief';
 
-export type Draft = {title: string; story: Story};
+export type Draft = {title: string; story: Story; series?: Series};
 type Json = Record<string, unknown>;
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -13,12 +13,17 @@ export const readJson = (text: string): unknown => {
   return JSON.parse(text.slice(from, to + 1));
 };
 
+/** What Claude means to happen in the parts still to come. */
+export const planOf = (raw: unknown) => (isObject(raw) && typeof raw.plan === 'string' ? raw.plan : '');
+export const narrationOf = (story: Story) => story.scenes.flatMap((s) => s.says).map((l) => l.text).join(' ');
+
 /** Turns what Claude wrote into a story the studio can play. Anything it got wrong is dropped, and the default is used. */
 export const tidy = (raw: unknown, feel: Feel, style: Story['style']): Draft => {
   if (!isObject(raw)) throw new Error('not a story');
   const data = structuredClone(raw);
   const title = typeof data.title === 'string' && data.title.trim() ? data.title.trim() : 'Untitled story';
   delete data.title;
+  delete data.plan;
   const cast = Array.isArray(data.cast) ? data.cast.filter(isObject) : [];
   const ids = new Set(cast.map((c) => c.id));
   const scenes = (Array.isArray(data.scenes) ? data.scenes.filter(isObject) : []).map((scene): Json => {
@@ -27,10 +32,11 @@ export const tidy = (raw: unknown, feel: Feel, style: Story['style']): Draft => 
     if (!ids.has(camera.focus)) delete camera.focus;
     // An unknown speaker becomes the narrator.
     const says = (Array.isArray(scene.says) ? scene.says : []).filter(isObject).map(({who, ...line}) => (ids.has(who) ? {who, ...line} : line));
-    return {...scene, seconds: typeof scene.seconds === 'number' ? scene.seconds : 1, actors: known(scene.actors), camera, says};
+    return {...scene, seconds: typeof scene.seconds === 'number' ? scene.seconds : 1, linger: typeof scene.linger === 'number' ? scene.linger : 0.3, actors: known(scene.actors), camera, says};
   });
   let story: unknown = {
     music: feels[feel].music,
+    narratorPace: 0.86,
     ...data,
     style,
     format: 'portrait',

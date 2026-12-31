@@ -1,5 +1,5 @@
 import {clamp, mix, noise, seeded, smooth} from './math';
-import type {Place, SceneProp, Time, Weather} from './schema';
+import type {Actor, Cast, Place, Scene, SceneProp, Time, Weather} from './schema';
 
 export type PropType =
   | 'tree' | 'pine' | 'palm' | 'rock' | 'bush' | 'flower' | 'house' | 'building'
@@ -21,6 +21,8 @@ export type Prop = {
   size?: [number, number, number];
   /** Slabs only: stands in front of whoever is behind its near edge, like a duvet. */
   near?: boolean;
+  /** Doors only: this one swings open when the scene says so. */
+  opens?: boolean;
   /** Draw fewer parts, for things a long way off. */
   simple?: boolean;
 };
@@ -211,7 +213,44 @@ export const placed = (list: SceneProp[], place: Place, seed: string): Prop[] =>
     turn: (p.turn * Math.PI) / 180,
     color: p.color ?? usual[p.type] ?? '#ffffff',
     seed: `${seed}-extra-${i}`,
+    ...(p.type === 'door' ? {opens: true} : {}),
     ...(p.up ? {y: heightAt(place, p.at[0], p.at[1]) + p.up} : {}),
   }));
 
 export const tinted = (color: string, look: Look) => mix(color, look.tint, look.tintAmount);
+
+const MATTRESS = 0.45;
+/** Puts anyone who sits or lies down on the nearest bed or chair, so nobody ever sits on air. */
+export const settled = <S extends Scene>(scene: S, cast: Cast[]): S => {
+  const low = scene.actors.some((a) => (a.action === 'sit' || a.action === 'lie') && a.seat === undefined);
+  if (!low) return scene;
+  const chairs = [
+    ...(scene.place === 'kitchen' ? [{x: -1.75, z: -1, turn: Math.PI / 2}, {x: 1.75, z: -1, turn: -Math.PI / 2}] : []),
+    ...scene.props.filter((p) => p.type === 'chair').map((p) => ({x: p.at[0], z: p.at[1], turn: (p.turn * Math.PI) / 180})),
+  ];
+  return {...scene, actors: scene.actors.map((a): Actor => {
+    if ((a.action !== 'sit' && a.action !== 'lie') || a.seat !== undefined) return a;
+    const [x, z] = a.to ?? a.from;
+    const tall = cast.find((c) => c.id === a.who)?.height ?? 1;
+    // Hips have some thickness of their own, so the pose is lifted a little less than the seat is high.
+    const on = (seat: number) => Math.max(0, seat / tall - 0.06);
+    const chair = chairs.map((c) => ({...c, far: Math.hypot(c.x - x, c.z - z)})).sort((p, q) => p.far - q.far)[0];
+    if (a.action === 'sit' && chair && chair.far < 1.6) return {...a, from: a.to ? a.from : [chair.x, chair.z], ...(a.to ? {to: [chair.x, chair.z] as [number, number]} : {}), seat: on(0.52), turn: a.turn ?? (chair.turn * 180) / Math.PI};
+    if (scene.place === 'bedroom') {
+      const inBed = Math.abs(x - BED_X) < 0.5 && z < -1.9 && z > -2.8;
+      return {...a, to: undefined, from: inBed && a.action === 'sit' ? [x, z] : [BED_X, a.action === 'lie' ? -2.3 : -2.35], seat: on(MATTRESS)};
+    }
+    return {...a, seat: 0.02};
+  })};
+};
+
+/** The covers bulge over the legs of whoever is in bed. */
+export const covers = (scene: Scene, cast: Cast[], legWidth: number): Prop[] =>
+  scene.place !== 'bedroom' ? [] : scene.actors.flatMap((a, i) => {
+    const z = a.from[1];
+    if ((a.action !== 'sit' && a.action !== 'lie') || Math.abs(a.from[0] - BED_X) > 0.5 || z > -1.9) return [];
+    const tall = cast.find((c) => c.id === a.who)?.height ?? 1;
+    const top = MATTRESS + 0.1 + legWidth * 0.95 * tall;
+    const [back, front] = [z + 0.2, -0.95];
+    return [{type: 'slab', x: a.from[0], z: (back + front) / 2, scale: 1, turn: 0, color: '#4c6a9c', seed: `covers-${i}`, near: true, size: [Math.max(0.9, legWidth * 2.6 * tall), top * 2, front - back]}];
+  });

@@ -10,7 +10,9 @@ import {drawPerson, type Pen} from './person';
 import {makeProjection} from './projection';
 
 const drawPart = (part: PartSpec, key: number, pen: Pen) => {
-  const [w, h] = part.size;
+  const h = part.size[1];
+  // Seen flat, something turning on a hinge gets narrower.
+  const w = part.swing === undefined ? part.size[0] : Math.max(0.05, Math.abs(Math.cos(part.swing)) * part.size[0]);
   const [x, y] = part.at;
   const p = {
     // Half-tone shading looks wrong on something as big as a wall.

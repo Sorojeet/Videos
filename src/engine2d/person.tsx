@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {mix, shade} from '../core/math';
 import type {ActorState, Limb} from '../core/pose';
 import type {Cast} from '../core/schema';
-import {hipHeight, hips, shoulders} from '../core/skeleton';
+import {armsOf, fingerUp, hipHeight, hips, shoulders} from '../core/skeleton';
 import type {Body} from '../styles/types';
 
 export type Pen = {
@@ -57,12 +57,14 @@ export const drawPerson = (cast: Cast, body: Body, state: ActorState, cameraYaw:
   };
 
   const shoulder = shoulders(body);
+  const {left, right} = armsOf(body, pose);
+  const skinned = robot ? '#c9d2df' : cast.skin;
   const arms = ([1, -1] as const).map((s) => {
-    const {a, b, c} = chain(chest.clone().multiply(move(s * shoulder.x, shoulder.y, 0)), s === 1 ? pose.armL : pose.armR, s, body.arm, false);
+    const {a, b, c} = chain(chest.clone().multiply(move(s * shoulder.x, shoulder.y, 0)), s === 1 ? left : right, s, body.arm, false);
     const w = body.armWidth;
     return {
       // A hand holding a phone up is always in front.
-      z: s === -1 && pose.phone && facing ? 1 : a.z,
+      z: s === -1 && (pose.phone || pose.touch) && facing ? 1 : a.z,
       node: (
         <g key={`arm${s}`}>
           {stroke('lower', [b, c], w * 0.85, robot ? metal : cast.skin)}
@@ -210,6 +212,7 @@ export const drawPerson = (cast: Cast, body: Body, state: ActorState, cameraYaw:
       {facing ? null : longHair}
       {headNode}
       {ahead}
+      {facing && fingerUp(pose) ? <g transform={headPlace}>{[shade(skinned, -0.22), skinned].map((c, i) => stroke(`finger${i}`, [{x: slide, y: r * 1.25, z: 0}, {x: slide, y: r * 0.3, z: 0}], body.armWidth * (i ? 0.46 : 0.62), c))}</g> : null}
     </>
   );
 };

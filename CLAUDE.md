@@ -12,6 +12,8 @@ Story JSON in `stories/` + a style from `src/styles/index.ts` = a video. See REA
 - Spoken lines are recorded by `scripts/voices.mjs` into `public/voices` and `src/voices.json`. Both are generated, so commit them but don't edit them. The recording key is built in both that script and `src/core/voice.ts`, so keep the two the same.
 - The voices that can act (`kid_` and `act_`) are in `scripts/acting.mjs`, and a line's `feel` picks how. Narrators should use one of these: Sorojeet found the plain Kokoro voices robotic.
 - Sound names and knock times live in `src/core/sounds.json`, which `scripts/make-sounds.mjs` and the shaking door both read. After changing it, run that script.
+- What people do must match the words. Seats and beds are found by `settled` in `src/core/places.ts`, and a hand that must land on an exact spot uses `touch` in `src/core/pose.ts`.
+- Sorojeet wants calm, detailed stories: about 50 seconds a part, at most three parts or a series, `narratorPace` 0.86, and `linger` after lines that matter.
 - Camera choices belong in `src/core/director.ts`, not in stories.
 - `blocky` is original. Don't add Roblox logos, characters or assets.
 

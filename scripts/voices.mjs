@@ -46,7 +46,7 @@ const readLines = (id) => {
         console.error(`stories/${id}.json: there is no voice called "${voice}".\nVoices: ${voices.all.join(', ')}`);
         process.exit(1);
       }
-      return {voice, pace: speaker?.pace ?? 1, text: line.text, effect: line.effect ?? 'none', feel: line.feel ?? 'plain'};
+      return {voice, pace: speaker ? (speaker.pace ?? 1) : (story.narratorPace ?? 1), text: line.text, effect: line.effect ?? 'none', feel: line.feel ?? 'plain'};
     }),
   );
 };

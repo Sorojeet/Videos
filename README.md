@@ -69,7 +69,7 @@ A story is one JSON file in `stories/`: a cast, then a list of scenes.
 | `place` | `meadow`, `city`, `beach`, `snow`, `moon`, `bedroom`, `village`, `kitchen` |
 | `time` | `day`, `sunset`, `night` |
 | `sky` | `plain`, `fireworks` |
-| `action` | `idle`, `walk`, `run`, `wave`, `jump`, `dance`, `cheer`, `talk`, `sit`, `reach`, `tremble`, `laugh`, `point`, `brace`, `lookup`, `knock` |
+| `action` | `idle`, `walk`, `run`, `wave`, `jump`, `dance`, `cheer`, `talk`, `sit`, `reach`, `tremble`, `laugh`, `point`, `brace`, `lookup`, `lookdown`, `knock`, `hush` (a finger on the lips), `pinch`, `lie` (in bed), `tuck` |
 | `feel` | `happy`, `calm`, `scared`, `sinister`, `shocked`, `sad` |
 | `holds` | `nothing`, `phone` |
 | `travel` | `walk`, `run`, `back` (how an actor gets from `from` to `to`) |
@@ -145,11 +145,21 @@ The `toybox` style is lit like a film set: key, fill, rim, kicker, top, bounce a
 
 Every light's colour and strength is in `src/core/lighting.ts`. To light another 3D style this way, add `cinematic: true` to it in `src/styles/index.ts`.
 
+## Tell it calmly, in parts
+
+`stories/never-sleeps-1.json` to `-3.json` tell one story in three videos of about 50 seconds.
+
+- `"narratorPace": 0.86` slows the narrator down. Record the voices again after changing it.
+- `linger` holds the picture for some quiet seconds after the last word of a scene.
+- `sit` and `lie` put someone on the nearest bed or chair, whatever position you give. In bed, the covers go over them.
+- `opens` is the second at which a door from `props` swings open, with light behind it.
+- A `title` can have several rows. Use one on the first scene for the part's name, and one on a last `black` scene for the next part.
+
 ## The story writer
 
 The story writer is a page where you type an idea and Claude writes the story, casts it and stages it. It plays the result with the same code that renders the videos. `src/writer/brief.ts` holds everything it knows about writing these stories, so change that file to change how it writes.
 
-`npm run writer` builds the page into `out/writer`. It is published as an artifact on claude.ai, because that is where it can ask Claude. A saved story becomes a video when its file is put in `stories/` and rendered.
+`npm run writer` builds the page into `out/writer`. It is published as an artifact on claude.ai, because that is where it can ask Claude. It can tell a story as one video, in three parts or as a series, and it remembers the earlier parts. A saved story becomes a video when its file is put in `stories/` and rendered.
 
 ## Tell a suspense story
 

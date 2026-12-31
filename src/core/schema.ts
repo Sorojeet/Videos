@@ -3,7 +3,7 @@ import sounds from './sounds.json';
 import voiceList from './voices.json';
 
 export const styleIds = ['lowpoly', 'blocky', 'clay', 'toon', 'pixel', 'flat', 'paper', 'sketch', 'noir', 'toybox'] as const;
-export const actions = ['idle', 'walk', 'run', 'wave', 'jump', 'dance', 'cheer', 'talk', 'sit', 'reach', 'tremble', 'laugh', 'point', 'brace', 'lookup', 'knock'] as const;
+export const actions = ['idle', 'walk', 'run', 'wave', 'jump', 'dance', 'cheer', 'talk', 'sit', 'reach', 'tremble', 'laugh', 'point', 'brace', 'lookup', 'knock', 'hush', 'pinch', 'lie', 'tuck', 'lookdown'] as const;
 export const places = ['meadow', 'city', 'beach', 'snow', 'moon', 'bedroom', 'village', 'kitchen'] as const;
 export const times = ['day', 'sunset', 'night'] as const;
 export const weathers = ['clear', 'snowy', 'snowing', 'rain'] as const;
@@ -91,6 +91,8 @@ export const actorSchema = z.object({
   /** A slow, deliberate blink at this second. */
   blinkAt: z.number().min(0).optional(),
   holds: z.enum(['nothing', 'phone']).default('nothing'),
+  /** Height of what they sit or lie on, in metres. The studio finds the nearest bed or chair by itself. */
+  seat: z.number().min(0).max(3).optional(),
 });
 
 /** A phone that fills the frame, with messages arriving on it. */
@@ -140,6 +142,10 @@ export const sceneSchema = z.object({
   lightsOutAt: z.number().min(0).optional(),
   /** Someone's feet block the light under the door. */
   visitor: z.boolean().default(false),
+  /** Second at which a door added with `props` swings open, letting out light. */
+  opens: z.number().min(0).optional(),
+  /** Quiet seconds to hold the picture after the last word, so that a moment can be felt. */
+  linger: z.number().min(0).max(6).default(0),
   /** Show nothing but black and any words. The music stops too. */
   black: z.boolean().default(false),
   /** How this scene starts. Default: the story's `enter`. */
@@ -194,6 +200,8 @@ export const storySchema = z
     /** quick: scenes end as soon as their words do, for a story told in fast cuts. */
     cuts: z.enum(['roomy', 'quick']).default('roomy'),
     narrator: z.enum(voiceList.all as [string, ...string[]]).default(voiceList.narrator),
+    /** Talking speed of the narrator. 1 is brisk, 0.85 gives a story time to sink in. */
+    narratorPace: z.number().min(0.5).max(2).default(1),
     cast: z.array(castSchema).min(1),
     scenes: z.array(sceneSchema).min(1),
   })
