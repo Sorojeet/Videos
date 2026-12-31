@@ -55,7 +55,7 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
   // Heavy knocks shake the frame a little.
   shot.target = [shot.target[0], shot.target[1] + jolt * 0.012, shot.target[2]];
   // The camera steps with the poses, or a followed character would jitter against it.
-  const world = {place: scene.place, look, props, people, mood, t, shot, before, lights, rig, angle: scene.camera.angle};
+  const world = {place: scene.place, look, props, people, mood, t, shot, before, follows: scene.camera.move === 'follow', lights, rig, angle: scene.camera.angle};
   const frames = Math.round(scene.seconds * fps);
   const line = scene.caption ? undefined : activeLine(scene, seconds);
   const said = line ? (line.subtitle ?? line.text) : '';

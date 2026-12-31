@@ -34,7 +34,7 @@ export type Rig = {
 const day: Rig = {
   key: {color: '#ffedc8', power: 2.45},
   fill: {color: '#9cc4ff', power: 0.26},
-  rim: {color: '#fff6e0', power: 3.4},
+  rim: {color: '#fff6e0', power: 1.4},
   kicker: {color: '#ffcf8c', power: 2},
   top: {color: '#ffffff', power: 0.22},
   bounce: {color: '#ffe9cf', power: 0.2},

@@ -21,6 +21,11 @@ const composition = await selectComposition({serveUrl, id, inputProps, chromiumO
 // The video says where its scenes start, because spoken lines decide how long they are.
 const starts = composition.props.sceneFrames;
 const wanted = option('scenes')?.split(',').map((n) => n - 1) ?? story.scenes.map((_, i) => i);
+const missing = wanted.find((i) => !starts[i]);
+if (missing !== undefined) {
+  console.error(`There is no scene ${missing + 1}. "${id}" has ${starts.length}.`);
+  process.exit(1);
+}
 const dir = `out/sheet-${id}`;
 rmSync(dir, {recursive: true, force: true});
 mkdirSync(dir, {recursive: true});

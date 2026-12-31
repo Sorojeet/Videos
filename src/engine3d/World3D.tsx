@@ -27,6 +27,7 @@ export type WorldProps<S> = {
   shot: Shot;
   /** The camera one frame earlier, for motion blur. */
   before: Shot;
+  follows: boolean;
   lights: LightLevels;
   mood: Mood;
   people: {cast: Cast; state: ActorState; blink: boolean; size: number; up: number}[];
@@ -71,7 +72,7 @@ const PropView = memo<{style: Style3D; place: Place; prop: Prop; mood: Mood}>(
 
 const Scenery: React.FC<{style: Style3D; place: Place; props: Prop[]; mood: Mood}> = ({props, ...rest}) => props.map((prop) => <PropView key={prop.seed} prop={prop} {...rest} />);
 
-export const World3D: React.FC<WorldProps<Style3D>> = ({style, place, look, props, shot, before, lights, people, mood, rig, angle, t}) => {
+export const World3D: React.FC<WorldProps<Style3D>> = ({style, place, look, props, shot, before, follows, lights, people, mood, rig, angle, t}) => {
   const {width, height} = useVideoConfig();
   const n = style.pixelSize ?? 1;
   const [w, h] = [Math.round(width / n), Math.round(height / n)];
@@ -94,7 +95,7 @@ export const World3D: React.FC<WorldProps<Style3D>> = ({style, place, look, prop
         >
           <StyleContext.Provider value={style}>
             <Camera shot={shot} />
-            {rig ? <Film rig={rig} shot={shot} before={before} /> : null}
+            {rig ? <Film rig={rig} shot={shot} before={before} follows={follows} /> : null}
             {rig ? <Lights rig={rig} shot={shot} turn={turn} place={place} t={t} blocked={blocked} lights={lights} night={mood.night} /> : <>
             <fog attach="fog" args={[look.skyLow, 18, 95]} />
             <hemisphereLight args={[mix(look.light, '#ffffff', 0.5), look.ground2, look.ambient]} />

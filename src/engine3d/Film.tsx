@@ -36,7 +36,7 @@ export const aim = (camera: THREE.PerspectiveCamera, shot: Shot) => {
  * soft background, blur along the camera's movement, glow round bright things, and a film-like colour curve.
  * This is the only useFrame in the studio. It takes over drawing the frame and never looks at the clock, so frames can still render in any order.
  */
-export const Film: React.FC<{rig: Rig; shot: Shot; /** Where the camera was one frame ago. */ before: Shot}> = ({rig, shot, before}) => {
+export const Film: React.FC<{rig: Rig; shot: Shot; /** Where the camera was one frame ago. */ before: Shot; /** The camera travels with its subject, so the subject stays sharp. */ follows: boolean}> = ({rig, shot, before, follows}) => {
   const kit = useMemo(() => {
     const target = (options: THREE.RenderTargetOptions = {}) => new THREE.WebGLRenderTarget(1, 1, {depthBuffer: false, type: THREE.HalfFloatType, ...options});
     const picture = target({depthBuffer: true, samples: 4});
@@ -86,13 +86,14 @@ export const Film: React.FC<{rig: Rig; shot: Shot; /** Where the camera was one 
         float top = max(s.r, max(s.g, s.b)); gl_FragColor = vec4(s * smoothstep(.85, 1.7, top), 1.); }`, {texel: new THREE.Vector2()}),
       blur: pass(`uniform vec2 way; void main(){ vec3 c = vec3(0.); float n = 0.;
         for (int i = -8; i <= 8; i++) { float w = exp(-float(i * i) / 26.); c += texture2D(map, vUv + way * float(i)).rgb * w; n += w; } gl_FragColor = vec4(c / n, 1.); }`, {way: new THREE.Vector2()}),
-      finish: pass(`${depthOf} ${focusOf} ${noiseOf} uniform sampler2D soft; uniform sampler2D shade; uniform sampler2D glow; uniform sampler2D wide; uniform float power; uniform float exposure; uniform mat4 travel; uniform vec2 screen; uniform vec3 dark;
+      finish: pass(`${depthOf} ${focusOf} ${noiseOf} uniform sampler2D soft; uniform sampler2D shade; uniform sampler2D glow; uniform sampler2D wide; uniform float power; uniform float exposure; uniform mat4 travel; uniform vec2 screen; uniform vec3 dark; uniform float follows;
         vec4 look(vec2 at){ vec4 c = texture2D(map, at); c.a = min(c.a, 1.); c.rgb *= mix(vec3(1.), mix(dark, vec3(1.), texture2D(shade, at).r), .85); return mix(c, texture2D(soft, at), smoothstep(.05, .3, blurAt(metres(at)))); }
         // Keeps colours true and rolls off only the brightest light, after the Khronos neutral curve.
         vec3 curve(vec3 c){ c *= exposure; float x = min(c.r, min(c.g, c.b)); c -= x < .08 ? x - 6.25 * x * x : .04; float top = max(c.r, max(c.g, c.b)); if (top < .76) return c; float t = 1. - .0576 / (top + .24 - .76); c *= t / top; return mix(vec3(t), c, 1. / (.15 * (top - t) + 1.)); }
         void main(){
           vec4 was = travel * vec4(vUv * 2. - 1., texture2D(depth, vUv).x * 2. - 1., 1.);
           vec2 move = clamp((vUv - (was.xy / was.w * .5 + .5)) * .6, vec2(-.12), vec2(.12));
+          move *= mix(1., smoothstep(.6, 1.6, abs(metres(vUv) - focus)), follows);
           vec4 c;
           if (length(move * screen) > 1.2) { c = vec4(0.); float j = speck(gl_FragCoord.xy); for (int i = 0; i < 7; i++) c += look(vUv + move * ((float(i) + j) / 7. - .5)); c /= 7.; } else c = look(vUv);
           vec3 spill = (texture2D(glow, vUv).rgb * .5 + texture2D(wide, vUv).rgb * .8) * power;
@@ -103,7 +104,7 @@ export const Film: React.FC<{rig: Rig; shot: Shot; /** Where the camera was one 
           base += (speck(gl_FragCoord.xy) - .5) / 255.;
           vec3 over = pow(spill, vec3(.6)) * (1. - c.a);
           gl_FragColor = vec4(base * c.a + over, max(c.a, max(over.r, max(over.g, over.b)) * .4));
-        }`, {...lens, soft: null, shade: null, glow: null, wide: null, power: 0, exposure: 1, travel: new THREE.Matrix4(), screen: new THREE.Vector2(), dark: new THREE.Color()}),
+        }`, {...lens, soft: null, shade: null, glow: null, wide: null, power: 0, exposure: 1, travel: new THREE.Matrix4(), screen: new THREE.Vector2(), dark: new THREE.Color(), follows: 0}),
     };
   }, []);
   useEffect(() => () => {
@@ -156,7 +157,7 @@ export const Film: React.FC<{rig: Rig; shot: Shot; /** Where the camera was one 
     kit.past.copy(camera);
     aim(kit.past, before);
     const travel = new THREE.Matrix4().multiplyMatrices(kit.past.projectionMatrix, kit.past.matrixWorldInverse).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
-    run(kit.finish, picture.texture, null, {...lens, soft: half[2].texture, shade: half[1].texture, glow: small[0].texture, wide: tiny[1].texture, power: rig.bloom, exposure: rig.exposure, travel, screen: size, dark: new THREE.Color(rig.fill.color).multiplyScalar(0.22)});
+    run(kit.finish, picture.texture, null, {...lens, soft: half[2].texture, shade: half[1].texture, glow: small[0].texture, wide: tiny[1].texture, power: rig.bloom, exposure: rig.exposure, travel, screen: size, dark: new THREE.Color(rig.fill.color).multiplyScalar(0.22), follows: follows ? 1 : 0});
   }, 1);
   return null;
 };
