@@ -1,8 +1,12 @@
-// npm run render -- <story> [--style=toon | --style=all] [--format=portrait] [--draft]
-import {spawnSync} from 'node:child_process';
-import {existsSync, readdirSync, readFileSync} from 'node:fs';
+// npm run render -- <story> [--style=toon | --style=all] [--format=portrait] [--draft] [--frames=0-299] [--resume]
+import {bundle} from '@remotion/bundler';
+import {selectComposition} from '@remotion/renderer';
+import {spawn, spawnSync} from 'node:child_process';
+import {existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
+import {cpus} from 'node:os';
+import {resolve} from 'node:path';
 
-const STYLES = ['lowpoly', 'blocky', 'clay', 'toon', 'pixel', 'flat', 'paper', 'sketch'];
+const STYLES = ['lowpoly', 'blocky', 'clay', 'toon', 'pixel', 'flat', 'paper', 'sketch', 'noir', 'toybox'];
 const FORMATS = ['landscape', 'portrait', 'square'];
 const args = process.argv.slice(2);
 const name = args.find((a) => !a.startsWith('--'));
@@ -33,14 +37,56 @@ if (!reel) {
   if (status !== 0) process.exit(status ?? 1);
 }
 
+const cli = 'node_modules/@remotion/cli/remotion-cli.js';
+const run = (words, quiet) => new Promise((done) => {
+  const child = spawn(process.execPath, [cli, ...words], {stdio: quiet ? ['ignore', 'pipe', 'inherit'] : 'inherit'});
+  let said = '';
+  child.stdout?.on('data', (d) => (said += d));
+  child.on('close', (code) => (code === 0 ? done(said) : fail(`${said.slice(-2000)}\nRemotion stopped with code ${code}.`)));
+});
+
+/**
+ * Without a graphics card, a browser draws 3D on one processor core however many tabs it has.
+ * So the video is cut into parts that render in a browser each, and joined afterwards. The sound is made in one piece, so it has no seams.
+ */
+const inParts = async (id, file, extra, range, inputProps) => {
+  const dir = `${file}.parts`;
+  // --resume keeps the parts of a render that was cut short. Only use it if nothing has changed since.
+  if (!args.includes('--resume')) rmSync(dir, {recursive: true, force: true});
+  mkdirSync(dir, {recursive: true});
+  const site = await bundle({entryPoint: 'src/index.ts', outDir: resolve(dir, 'site')});
+  const {durationInFrames: total} = await selectComposition({serveUrl: site, id, inputProps, chromiumOptions: {gl: 'swangle'}, browserExecutable: process.env.STUDIO_BROWSER ?? null, logLevel: 'error'});
+  const [from, to] = range ?? [0, total - 1];
+  const workers = cpus().length;
+  // More parts than workers, because some scenes take longer than others.
+  const count = Math.min(workers * 4, Math.ceil((to - from + 1) / 12));
+  const edge = (i) => from + Math.round(((to - from + 1) * i) / count);
+  const queue = Array.from({length: count}, (_, i) => i);
+  let made = 0;
+  const work = async () => {
+    for (let i = queue.shift(); i !== undefined; i = queue.shift()) {
+      const part = `${dir}/${i}.mp4`;
+      if (!existsSync(part)) {
+        await run(['render', site, id, `${dir}/making-${i}.mp4`, ...extra, `--frames=${edge(i)}-${edge(i + 1) - 1}`, '--muted', '--concurrency=1', '--log=error'], true);
+        renameSync(`${dir}/making-${i}.mp4`, part);
+      }
+      console.log(`${++made} of ${count} parts`);
+    }
+  };
+  const sound = run(['render', site, id, `${dir}/sound.wav`, ...extra, `--frames=${from}-${to}`, '--codec=wav', '--concurrency=1', '--log=error'], true);
+  await Promise.all([sound, ...Array.from({length: workers}, work)]);
+  writeFileSync(`${dir}/list.txt`, Array.from({length: count}, (_, i) => `file '${i}.mp4'`).join('\n'));
+  await run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', `${dir}/list.txt`, '-i', `${dir}/sound.wav`, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', file]);
+  rmSync(dir, {recursive: true, force: true});
+};
+
 const story = JSON.parse(readFileSync(`stories/${reel ? 'demo' : name}.json`, 'utf8'));
 for (const look of style === 'all' ? STYLES : [style ?? story.style]) {
   const file = ['out/' + name, reel ? null : look, format].filter(Boolean).join('-') + '.mp4';
   const props = {...(reel ? {} : {style: look}), ...(format ? {format} : {})};
-  const remotion = ['remotion', 'render', name, file, `--props=${JSON.stringify(props)}`];
-  if (args.includes('--draft')) remotion.push('--scale=0.5');
+  const extra = [`--props=${JSON.stringify(props)}`, ...(args.includes('--draft') ? ['--scale=0.5'] : [])];
   console.log(`\n▶ ${file}`);
-  const cli = 'node_modules/@remotion/cli/remotion-cli.js';
-  const {status} = spawnSync(process.execPath, [cli, ...remotion.slice(1)], {stdio: 'inherit'});
-  if (status !== 0) process.exit(status ?? 1);
+  const range = option('frames')?.split('-').map(Number);
+  if (process.env.STUDIO_GL === 'swangle') await inParts(name, file, extra, range, props);
+  else await run(['render', name, file, ...extra, ...(range ? [`--frames=${range.join('-')}`] : [])]);
 }

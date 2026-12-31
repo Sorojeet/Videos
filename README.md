@@ -1,6 +1,6 @@
 # Motion Studio
 
-Write a story once, then render it as a video in any of eight looks.
+Write a story once, then render it as a video in any of ten looks.
 
 | Style | Look |
 | --- | --- |
@@ -12,6 +12,8 @@ Write a story once, then render it as a video in any of eight looks.
 | `flat` | Clean 2D vector shapes |
 | `paper` | 2D cut-out card with soft shadows |
 | `sketch` | Hand-drawn 2D lines that wobble |
+| `noir` | Dark, cinematic 2D for mystery and suspense |
+| `toybox` | 3D toy figures with big printed faces, for fast narrated stories |
 
 ## Start
 
@@ -62,17 +64,36 @@ A story is one JSON file in `stories/`: a cast, then a list of scenes.
 | --- | --- |
 | `format` | `landscape`, `portrait`, `square` |
 | `kind` (cast) | `person`, `robot` |
-| `hairStyle` (cast) | `short`, `long`, `cap`, `none` |
-| `place` | `meadow`, `city`, `beach`, `snow`, `moon` |
+| `hairStyle` (cast) | `short`, `messy`, `long`, `bun`, `cap`, `none` |
+| `outfit` (cast) | `plain`, `hoodie`, `coat` |
+| `place` | `meadow`, `city`, `beach`, `snow`, `moon`, `bedroom`, `village`, `kitchen` |
 | `time` | `day`, `sunset`, `night` |
-| `action` | `idle`, `walk`, `run`, `wave`, `jump`, `dance`, `cheer`, `talk` |
-| `travel` | `walk`, `run` (how an actor gets from `from` to `to`) |
+| `sky` | `plain`, `fireworks` |
+| `action` | `idle`, `walk`, `run`, `wave`, `jump`, `dance`, `cheer`, `talk`, `sit`, `reach`, `tremble`, `laugh`, `point`, `brace`, `lookup`, `lookdown`, `knock`, `hush` (a finger on the lips), `pinch`, `lie` (in bed), `tuck` |
+| `feel` | `happy`, `calm`, `scared`, `sinister`, `shocked`, `sad` |
+| `holds` | `nothing`, `phone` |
+| `travel` | `walk`, `run`, `back` (how an actor gets from `from` to `to`) |
 | `face` | `camera`, `left`, `right`, `away` |
-| camera `move` | `static`, `push`, `pull`, `orbit`, `pan`, `rise`, `follow` |
+| `enter` (story or scene) | `wipe`, `fade`, `cut` |
+| camera `move` | `static`, `push`, `pull`, `orbit`, `pan`, `rise`, `follow`, `arc`, `crane`, `truck`, `whip`, `crash`, `vertigo` |
 
 Positions are `[x, z]` in metres. `x` runs left to right, `z` runs towards the camera, and `[0, 0]` is centre stage. Keep actors within about 5 metres of the centre.
 
 `title` is large text at the top of the frame. `caption` is a line at the bottom that appears word by word.
+
+## How shots are filmed
+
+You say what a shot is of, and the studio films it. `src/core/director.ts` picks a side, a height, a lens and a move for each shot, to suit the feeling and to differ from the shot before. Frightened people are seen from above, threatening ones from below, and a `bang` or `thud` makes the camera jump.
+
+Anything you set yourself wins:
+
+- `camera.move`: any move except `push`, which counts as "you choose".
+- `camera.angle`: beyond 16 degrees either way.
+- `camera.pitch`: how far the camera looks down, in degrees. Below 0 it looks up.
+- `camera.roll`: how far it leans. `camera.lens`: 24 isolates a face, 50 exaggerates depth. `camera.drift`: how much it sways, where 1 is noticeable.
+- `camera.hold: true` films one shot exactly as written. `"camerawork": "steady"` does that for the whole story.
+
+Styles with `cinematic: true` (`blocky` and `toybox`) also get film lights, a soft background behind the subject, motion blur, contact shadows and glow. That finish is in `src/engine3d/Film.tsx`.
 
 ## Give characters a voice
 
@@ -97,13 +118,77 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 
 - Lines without `who` belong to the narrator. Add `at` to start a line at a set second.
 - The speaker's mouth follows the sound, subtitles follow the words, the music gets quieter, and a scene gets longer if the speech needs it. A scene with its own `caption` shows that instead of subtitles.
+- Write the way people talk: contractions ("I've", "let's"), short sentences, and `...` for a beat of thought. Each sentence gets a pause after it, and `...` gets a longer one. Set `pause` on a line to change the gap before it (0.35 seconds by default).
 - `npm run render` records new or changed lines by itself. Before a preview in the studio, run `npm run voices`. Until a line is recorded, the studio plays it silently.
-- The first recording downloads about 200 MB to `.models/`. Finished recordings are saved in `public/voices/`, so nobody has to record them again.
-- There are 28 English voices, listed in `src/core/voices.json`. Names start with the accent and gender: `af` and `am` are American female and male, `bf` and `bm` are British.
+- The first recording downloads about 220 MB to `.models/`. Finished recordings are saved in `public/voices/`, so nobody has to record them again.
+- Four voices can act: `kid_boy`, `kid_girl`, `act_woman` and `act_man`. Give a line a `feel` for them to play: `plain`, `warm`, `excited`, `proud`, `shocked`, `scared`, `sad`, `hushed` or `whisper`. Each line is recorded seven times and the take that suits the feeling best is kept, so this is slower, at about 10 seconds a line. Their model is another 130 MB, and unpacking it needs `tar` and `bzip2`.
+- There are also 28 plainer English voices, listed in `src/core/voices.json`. Names start with the accent and gender: `af` and `am` are American female and male, `bf` and `bm` are British.
+
+## Tell a story in fast cuts
+
+`stories/it-snows-every-day.json` is a one-minute narrated story in 31 shots. These settings make that format, and they work in every style.
+
+- `"captions": "words"` shows one big word at a time as it is spoken. `"cuts": "quick"` ends each scene with its words.
+- camera `shot` frames whoever is in the scene: `wide`, `full`, `medium`, `close`, `extreme`, `low` or `overhead`. It replaces `distance` and `height`, and suits a child or a giant.
+- `clock` sets the clock tower and the radio's display, like `{"time": "6:58"}`. Add `"to": "6:59"` and `"at": 0.5` to make it move at that second.
+- An actor with `"eyes": "closed"` is asleep, or not looking.
+- `weather` is `clear`, `snowy` (on the ground only), `snowing` or `rain`. `tone` colours the picture: `natural`, `golden`, `bleak`, `cold` or `dread`.
+- `shake` shakes the ground: `{"at": 1, "seconds": 2, "power": 1.5}`.
+- `props` adds things to a place: `{"type": "snowglobe", "at": [0, 0], "up": 0.8, "scale": 0.5}`. The types are listed as `sceneProps` in `src/core/schema.ts`.
+- An actor's `size` makes a giant or a miniature, `up` raises or sinks them, and `blinkAt` times one slow blink.
+
+`npm run sheet -- <story>` draws one small frame from every scene, to check a whole story at a glance.
+
+## Film lighting
+
+The `toybox` style is lit like a film set: key, fill, rim, kicker, top, bounce and eye lights, with fog, mist, light beams and a glow around bright things. The lights follow the camera's angle and change with the scene's `place`, `time` and `tone`, so a `dread` scene gets a cold blue edge and a red kicker without any extra settings.
+
+Every light's colour and strength is in `src/core/lighting.ts`. To light another 3D style this way, add `cinematic: true` to it in `src/styles/index.ts`.
+
+## Tell it calmly, in parts
+
+`stories/never-sleeps-1.json` to `-3.json` tell one story in three videos of about 50 seconds.
+
+- `"narratorPace": 0.86` slows the narrator down. Record the voices again after changing it.
+- `linger` holds the picture for some quiet seconds after the last word of a scene.
+- `sit` and `lie` put someone on the nearest bed or chair, whatever position you give. In bed, the covers go over them.
+- `opens` is the second at which a door from `props` swings open, with light behind it.
+- A `title` can have several rows. Use one on the first scene for the part's name, and one on a last `black` scene for the next part.
+
+## The story writer
+
+The story writer is a page where you type an idea and Claude writes the story, casts it and stages it. It plays the result with the same code that renders the videos. `src/writer/brief.ts` holds everything it knows about writing these stories, so change that file to change how it writes.
+
+`npm run writer` builds the page into `out/writer`. It is published as an artifact on claude.ai, because that is where it can ask Claude. It can tell a story as one video, in three parts or as a series, and it remembers the earlier parts. A saved story becomes a video when its file is put in `stories/` and rendered.
+
+## Tell a suspense story
+
+`stories/behind-my-door.json` uses all of these. They work in every style.
+
+```json
+{
+  "seconds": 5,
+  "place": "bedroom",
+  "time": "night",
+  "visitor": true,
+  "lights": "on",
+  "lightsOutAt": 4,
+  "sounds": [{"sound": "knock", "at": 1}, {"sound": "powercut", "at": 4}],
+  "camera": {"at": [1.75, 1.2, -3.1], "distance": 4}
+}
+```
+
+- `lights` is `on`, `low` (lamp off, light under the door) or `out`. They only affect the bedroom at night. `lightsOutAt` cuts the power at a set second.
+- `visitor` puts the shadow of someone's feet under the door.
+- `sounds` can be `knock`, `pound`, `bang`, `buzz`, `heartbeat`, `powercut`, `rumble`, `whoosh`, `chime`, `thud`, `tick` or `riser`, each with `at` and `volume`. Knocks shake the door.
+- `phone` fills the frame with a phone: `{"from": "Unknown number", "messages": [{"text": "Hello?"}]}`. A message buzzes in just before the line with the same text is spoken. Add `earlier` for older messages, and `becomes` with `becomesAt` to change the sender's name.
+- `black` shows an empty black screen and stops the music.
+- A spoken line can have an `effect` (`door`, `phone` or `echo`) and its own `subtitle`. Use `""` for no subtitle.
+- camera `at` is an exact point to look at: `[x, height, z]`. In the bedroom, the bed is on the left, the window in the middle and the door on the right.
 
 ## Music
 
-Two music loops are included, `sunny.mp3` and `calm.mp3`, made by `scripts/make-music.mjs`. Put your own files in `public/music/`.
+Four music loops are included. `sunny.mp3` and `calm.mp3` are made by `scripts/make-music.mjs`, and `suspense.mp3`, `musicbox.mp3` and the sound effects by `scripts/make-sounds.mjs`. Put your own files in `public/music/`.
 
 ## Add a style
 
@@ -111,10 +196,10 @@ Styles live in `src/styles/index.ts`. Add the name to `styleIds` in `src/core/sc
 
 ## Without a graphics card
 
-On a server, set `STUDIO_GL=swangle`. Expect the 3D styles to render more slowly.
+On a server, set `STUDIO_GL=swangle`. Expect the 3D styles to render slowly: about a second a frame for `blocky` and `toybox`. The video is made in parts, so if a render is cut short, run it again with `--resume`. Add `--frames=0-299` to try only a piece of it.
 
 ## Licences
 
-The Kokoro model is under the Apache 2.0 licence, which allows commercial use.
+The Kokoro model is under the Apache 2.0 licence, which allows commercial use. The acted voices come from [Supertonic](https://github.com/supertone-inc/supertonic), whose model is under the OpenRAIL-M licence: commercial use is allowed, with a list of harmful uses that are not.
 
 Videos are made with [Remotion](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md), which is free for individuals and for companies of up to three people. Larger companies need a paid licence. The `blocky` style is original artwork and isn't connected to Roblox.

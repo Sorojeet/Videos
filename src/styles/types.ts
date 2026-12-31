@@ -12,6 +12,8 @@ export type Body = {
   /** Straight limbs with no elbows, knees or neck, like a toy figure. */
   stiff: boolean;
   scale: number;
+  /** printed: a detailed face painted on the front of a block head. */
+  face?: 'printed';
 };
 
 export type TextLook = {
@@ -27,6 +29,8 @@ export type TextLook = {
   /** Title size, for fonts with wide letters. Default 1. */
   titleScale?: number;
   tilt?: number;
+  /** Words fade in instead of bouncing. */
+  calm?: boolean;
   /** Extra space above the letters, for fonts that sit high in their line. */
   drop?: number;
 };
@@ -38,6 +42,10 @@ type Base = {
   body: Body;
   foliage: Foliage;
   text: TextLook;
+  /** Full film lighting: key, fill, rim and more, with fog, light beams and glow. 3D styles only. */
+  cinematic?: boolean;
+  /** Darkens the edges of the frame, 0 to 1. */
+  vignette?: number;
   /** Colour strength: 1 leaves the story's colours alone. */
   saturation: number;
 };
@@ -46,7 +54,8 @@ export type Style3D = Base & {
   engine: '3d';
   geometry: 'facets' | 'cubes' | 'lumpy' | 'smooth';
   material: 'flat' | 'plastic' | 'clay' | 'cel';
-  ground: 'facets' | 'tiles' | 'smooth';
+  /** lawn: smooth, with blades of grass outdoors. */
+  ground: 'facets' | 'tiles' | 'smooth' | 'lawn';
   outline?: {color: string; width: number};
   /** Draw at 1/n of the size and scale up with hard edges. */
   pixelSize?: number;

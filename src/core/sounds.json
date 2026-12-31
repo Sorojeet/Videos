@@ -1,0 +1,14 @@
+{
+  "knock": {"raps": [0, 0.42, 0.84]},
+  "pound": {"raps": [0, 0.24, 0.47, 0.85, 1.07, 1.3]},
+  "bang": {"raps": [0]},
+  "buzz": {"raps": []},
+  "heartbeat": {"raps": []},
+  "powercut": {"raps": []},
+  "rumble": {"raps": []},
+  "whoosh": {"raps": []},
+  "chime": {"raps": []},
+  "thud": {"raps": []},
+  "tick": {"raps": []},
+  "riser": {"raps": []}
+}

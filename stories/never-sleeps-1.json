@@ -1,0 +1,576 @@
+{
+  "style": "blocky",
+  "format": "portrait",
+  "seed": "never-sleeps",
+  "music": "musicbox.mp3",
+  "enter": "cut",
+  "captions": "words",
+  "cuts": "quick",
+  "narrator": "kid_boy",
+  "narratorPace": 0.86,
+  "cast": [
+    {
+      "id": "milo",
+      "kind": "person",
+      "skin": "#f0c29e",
+      "hair": "#5a3420",
+      "hairStyle": "messy",
+      "outfit": "hoodie",
+      "top": "#f28c28",
+      "bottom": "#2f4a6b",
+      "height": 0.78,
+      "voice": "kid_boy",
+      "pace": 0.86
+    },
+    {
+      "id": "mum",
+      "kind": "person",
+      "skin": "#d9a07c",
+      "hair": "#3a2a22",
+      "hairStyle": "bun",
+      "outfit": "coat",
+      "top": "#7a5c9e",
+      "bottom": "#3c3346",
+      "height": 1,
+      "voice": "act_woman",
+      "pace": 0.86
+    },
+    {
+      "id": "postman",
+      "kind": "person",
+      "skin": "#9a6a4c",
+      "hair": "#1f1a1c",
+      "hairStyle": "short",
+      "outfit": "plain",
+      "top": "#3f8f5a",
+      "bottom": "#4a4036",
+      "height": 1.04,
+      "voice": "act_man",
+      "pace": 0.86
+    },
+    {
+      "id": "lady",
+      "kind": "person",
+      "skin": "#f2c8a8",
+      "hair": "#d8b04a",
+      "hairStyle": "long",
+      "outfit": "plain",
+      "top": "#e07a9a",
+      "bottom": "#55608a",
+      "height": 0.98,
+      "voice": "act_woman",
+      "pace": 0.86
+    }
+  ],
+  "scenes": [
+    {
+      "seconds": 1.5,
+      "place": "village",
+      "camera": {
+        "move": "crane",
+        "at": [
+          0,
+          1.6,
+          -5
+        ],
+        "distance": 9,
+        "height": 3.4
+      },
+      "actors": [
+        {
+          "who": "postman",
+          "from": [
+            -1,
+            -4.2
+          ],
+          "action": "talk",
+          "feel": "happy",
+          "turn": 60
+        },
+        {
+          "who": "lady",
+          "from": [
+            1,
+            -4.5
+          ],
+          "action": "talk",
+          "feel": "happy",
+          "turn": -60
+        }
+      ],
+      "says": [
+        {
+          "text": "In my town... everybody whispers.",
+          "feel": "hushed",
+          "pause": 1.89
+        }
+      ],
+      "title": "The Boy Who\nNever Sleeps\nPart 1",
+      "sounds": [
+        {
+          "sound": "chime",
+          "at": 0,
+          "volume": 0.4
+        }
+      ],
+      "linger": 0.39,
+      "clock": {
+        "time": "6:58"
+      }
+    },
+    {
+      "seconds": 1.5,
+      "place": "village",
+      "camera": {
+        "move": "push",
+        "at": [
+          0,
+          8.6,
+          -27
+        ],
+        "distance": 8,
+        "height": 6
+      },
+      "actors": [],
+      "says": [
+        {
+          "text": "And the clock... always says nearly seven.",
+          "feel": "hushed",
+          "pause": 1.2
+        }
+      ],
+      "sounds": [
+        {
+          "sound": "tick",
+          "at": 0.1,
+          "volume": 0.7
+        },
+        {
+          "sound": "tick",
+          "at": 1.1,
+          "volume": 0.7
+        },
+        {
+          "sound": "tick",
+          "at": 2.1,
+          "volume": 0.7
+        }
+      ],
+      "linger": 0.47,
+      "clock": {
+        "time": "6:58"
+      }
+    },
+    {
+      "seconds": 1.5,
+      "place": "village",
+      "camera": {
+        "move": "push",
+        "shot": "full"
+      },
+      "actors": [
+        {
+          "who": "milo",
+          "from": [
+            0,
+            0.7
+          ],
+          "action": "idle",
+          "feel": "calm",
+          "face": "away"
+        },
+        {
+          "who": "postman",
+          "from": [
+            -0.75,
+            -0.9
+          ],
+          "action": "lookdown",
+          "feel": "calm"
+        },
+        {
+          "who": "lady",
+          "from": [
+            0.75,
+            -1
+          ],
+          "action": "lookdown",
+          "feel": "calm"
+        }
+      ],
+      "says": [
+        {
+          "text": "When I ask them why...",
+          "feel": "plain",
+          "pause": 0.69
+        },
+        {
+          "text": "they just look at their shoes.",
+          "feel": "sad",
+          "pause": 1.54
+        }
+      ],
+      "linger": 0.47,
+      "clock": {
+        "time": "6:58"
+      }
+    },
+    {
+      "seconds": 1.5,
+      "place": "village",
+      "camera": {
+        "move": "push",
+        "shot": "close",
+        "focus": "milo"
+      },
+      "actors": [
+        {
+          "who": "milo",
+          "from": [
+            0,
+            0
+          ],
+          "action": "idle",
+          "feel": "happy"
+        }
+      ],
+      "says": [
+        {
+          "text": "I'm Milo. I'm seven.",
+          "feel": "warm",
+          "pause": 0.86
+        },
+        {
+          "text": "And I've never slept.",
+          "feel": "hushed",
+          "pause": 2.06
+        }
+      ],
+      "linger": 0.55,
+      "clock": {
+        "time": "6:58"
+      }
+    },
+    {
+      "seconds": 1.5,
+      "place": "bedroom",
+      "camera": {
+        "move": "push",
+        "shot": "medium"
+      },
+      "actors": [
+        {
+          "who": "milo",
+          "from": [
+            -1.55,
+            -2.3
+          ],
+          "action": "lie",
+          "feel": "happy"
+        },
+        {
+          "who": "mum",
+          "from": [
+            -0.55,
+            -1.75
+          ],
+          "action": "tuck",
+          "feel": "happy",
+          "turn": -105
+        }
+      ],
+      "says": [
+        {
+          "text": "Every night, Mum tucks me in.",
+          "feel": "warm",
+          "pause": 0.69
+        },
+        {
+          "text": "Sweet dreams, Milo.",
+          "feel": "warm",
+          "pause": 1.29,
+          "who": "mum"
+        }
+      ],
+      "time": "night",
+      "linger": 0.39
+    },
+    {
+      "seconds": 1.5,
+      "place": "bedroom",
+      "camera": {
+        "move": "push",
+        "at": [
+          -1.55,
+          0.85,
+          -2.4
+        ],
+        "distance": 2.9,
+        "height": 1.75,
+        "angle": 24,
+        "hold": true
+      },
+      "actors": [
+        {
+          "who": "milo",
+          "from": [
+            -1.55,
+            -2.3
+          ],
+          "action": "lie",
+          "feel": "calm",
+          "eyes": "closed"
+        }
+      ],
+      "says": [
+        {
+          "text": "I shut my eyes... and I count to a hundred.",
+          "feel": "hushed",
+          "pause": 1.03
+        }
+      ],
+      "time": "night",
+      "sounds": [
+        {
+          "sound": "tick",
+          "at": 0.3,
+          "volume": 0.35
+        },
+        {
+          "sound": "tick",
+          "at": 1.3,
+          "volume": 0.35
+        },
+        {
+          "sound": "tick",
+          "at": 2.3,
+          "volume": 0.35
+        }
+      ],
+      "linger": 0.39
+    },
+    {
+      "seconds": 1.5,
+      "place": "bedroom",
+      "camera": {
+        "move": "push",
+        "shot": "extreme",
+        "focus": "milo"
+      },
+      "actors": [
+        {
+          "who": "milo",
+          "from": [
+            -1.55,
+            -2.3
+          ],
+          "action": "lie",
+          "feel": "calm"
+        }
+      ],
+      "says": [
+        {
+          "text": "And then... they just open again.",
+          "feel": "sad",
+          "pause": 1.37
+        }
+      ],
+      "time": "night",
+      "linger": 0.79
+    },
+    {
+      "seconds": 1.5,
+      "place": "bedroom",
+      "camera": {
+        "move": "push",
+        "shot": "medium"
+      },
+      "actors": [
+        {
+          "who": "milo",
+          "from": [
+            -1.55,
+            -2.3
+          ],
+          "action": "lie",
+          "feel": "sad"
+        },
+        {
+          "who": "mum",
+          "from": [
+            -0.55,
+            -1.75
+          ],
+          "action": "idle",
+          "feel": "calm",
+          "turn": -80
+        }
+      ],
+      "says": [
+        {
+          "text": "Mum... why can't I sleep?",
+          "feel": "sad",
+          "pause": 1.03,
+          "who": "milo"
+        }
+      ],
+      "time": "night",
+      "linger": 0.39
+    },
+    {
+      "seconds": 1.5,
+      "place": "bedroom",
+      "camera": {
+        "move": "push",
+        "angle": -20,
+        "hold": true,
+        "shot": "close",
+        "focus": "mum"
+      },
+      "actors": [
+        {
+          "who": "milo",
+          "from": [
+            -1.55,
+            -2.3
+          ],
+          "action": "lie",
+          "feel": "sad"
+        },
+        {
+          "who": "mum",
+          "from": [
+            -0.55,
+            -1.75
+          ],
+          "action": "hush",
+          "feel": "calm",
+          "turn": -20
+        }
+      ],
+      "says": [
+        {
+          "text": "She just put one finger to her lips.",
+          "feel": "whisper",
+          "pause": 0.86
+        }
+      ],
+      "time": "night",
+      "linger": 1.11
+    },
+    {
+      "seconds": 1.5,
+      "place": "village",
+      "camera": {
+        "move": "push",
+        "at": [
+          -0.1,
+          1.15,
+          -0.6
+        ],
+        "distance": 6.2,
+        "height": 1.9,
+        "angle": -14,
+        "hold": true
+      },
+      "actors": [
+        {
+          "who": "milo",
+          "from": [
+            -0.7,
+            1
+          ],
+          "action": "idle",
+          "feel": "calm",
+          "face": "away"
+        }
+      ],
+      "says": [
+        {
+          "text": "The next morning... there was a door.",
+          "feel": "hushed",
+          "pause": 1.37
+        }
+      ],
+      "props": [
+        {
+          "type": "door",
+          "at": [
+            0,
+            -1.6
+          ],
+          "color": "#c9d6e8"
+        }
+      ],
+      "time": "sunset",
+      "tone": "golden",
+      "linger": 0.39,
+      "clock": {
+        "time": "6:58"
+      }
+    },
+    {
+      "seconds": 1.5,
+      "place": "village",
+      "camera": {
+        "move": "push",
+        "at": [
+          0,
+          1.2,
+          -1.6
+        ],
+        "distance": 4.2,
+        "height": 1.3
+      },
+      "actors": [],
+      "says": [
+        {
+          "text": "And something behind it...",
+          "feel": "scared",
+          "pause": 1.03
+        },
+        {
+          "text": "was buzzing.",
+          "feel": "whisper",
+          "pause": 1.8
+        }
+      ],
+      "props": [
+        {
+          "type": "door",
+          "at": [
+            0,
+            -1.6
+          ],
+          "color": "#c9d6e8"
+        }
+      ],
+      "time": "sunset",
+      "tone": "cold",
+      "sounds": [
+        {
+          "sound": "buzz",
+          "at": 1.4,
+          "volume": 0.5
+        },
+        {
+          "sound": "buzz",
+          "at": 3.4,
+          "volume": 0.7
+        }
+      ],
+      "linger": 1.43
+    },
+    {
+      "seconds": 1.9,
+      "place": "village",
+      "camera": {
+        "move": "push"
+      },
+      "actors": [],
+      "says": [],
+      "title": "Part 2\nDon't Open It",
+      "black": true
+    }
+  ]
+}

@@ -1,16 +1,17 @@
 import * as THREE from 'three';
-import {FOV, type Shot, type Vec3} from '../core/camera';
+import {type Shot, type Vec3} from '../core/camera';
 
 const NEAR = 0.6;
 export type Projected = {x: number; y: number; perMetre: number; depth: number};
 
 export const makeProjection = (shot: Shot, width: number, height: number) => {
-  const camera = new THREE.PerspectiveCamera(FOV, width / height, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(shot.fov, width / height, 0.1, 200);
   camera.position.set(...shot.position);
   camera.lookAt(...shot.target);
+  camera.rotateZ((shot.roll * Math.PI) / 180);
   camera.updateMatrixWorld();
   const toView = camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
-  const focal = height / 2 / Math.tan((FOV * Math.PI) / 360);
+  const focal = height / 2 / Math.tan((shot.fov * Math.PI) / 360);
   const view = (p: Vec3) => new THREE.Vector3(...p).applyMatrix4(toView);
   const flatten = (v: THREE.Vector3): Projected => {
     const depth = Math.max(NEAR, -v.z);

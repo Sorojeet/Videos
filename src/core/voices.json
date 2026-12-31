@@ -2,6 +2,10 @@
   "character": "af_heart",
   "narrator": "bm_george",
   "all": [
+    "kid_boy",
+    "kid_girl",
+    "act_woman",
+    "act_man",
     "af_alloy",
     "af_aoede",
     "af_bella",

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Story writer</title>
+<meta name="claude:search" content="A studio for writing very short animated stories. Type an idea, pick a mood and a length, and Claude writes a narrated story with a twist, then stages it as a vertical cartoon that plays on the page, as one video, in three parts or as a series. Edit any line, ask for changes, switch between ten animation looks and save stories. Bright yellow page with toy-like 3D characters. Also known as a script generator or short video maker.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root{--sun:#ffc52e;--ink:#1d1730;--teal:#0f6f6a;--red:#d8351f;--paper:#fff8e3;--line:#1d173026}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sun);color:var(--ink);color-scheme:light;font:500 17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Baloo 2',Nunito,sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,7vw,52px)}h2{font-size:27px}h3{font-size:21px}p{margin:0}
+.page{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,56px);max-width:1180px;margin:auto;padding:clamp(16px,3vw,40px) max(16px,3vw) 64px}
+.stage{position:sticky;top:20px;align-self:start}
+.screen{aspect-ratio:9/16;width:min(100%,(100vh - 60px)*9/16);margin:auto;background:#000;border-radius:26px;overflow:hidden;box-shadow:0 0 0 7px var(--ink),0 16px 0 6px #1d173033}
+main{display:grid;gap:36px;align-content:start}
+header{display:grid;gap:8px}
+section{display:grid;gap:12px}
+label{font-weight:800;display:grid;gap:5px}
+textarea,select,input{width:100%;font:inherit;font-weight:700;color:inherit;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:11px 13px}
+textarea{resize:vertical}::placeholder{color:#1d1730a6;font-weight:500}
+select{min-height:48px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(-45deg,transparent 50%,var(--ink) 50%);background-size:7px 7px;background-position:calc(100% - 19px) 50%,calc(100% - 12px) 50%;background-repeat:no-repeat;padding-right:32px}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+button{font:800 16px/1.2 Nunito,sans-serif;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:14px;min-height:48px;padding:10px 18px;cursor:pointer}
+button:hover:not(:disabled){background:#fff}button:disabled{opacity:.5;cursor:default}
+button.main{background:var(--teal);color:#fff}button.main:hover:not(:disabled){background:#0b5a56}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.note{background:var(--paper);border-radius:12px;padding:10px 14px;font-weight:700}
+.busy,.next{display:grid;gap:8px;justify-items:start;background:var(--ink);color:#fff;border-radius:18px;padding:16px 18px}
+q{font-weight:700;quotes:"“" "”"}
+.pitches{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.pitches li{display:grid;gap:8px;justify-items:start;background:var(--teal);color:#fff;border-radius:18px;padding:16px 18px}
+summary{cursor:pointer;font-weight:800;padding:6px 0}
+.script{background:var(--paper);border-radius:22px;padding:18px clamp(12px,2vw,22px)}
+.head{display:flex;gap:10px;align-items:center}
+.head input{font:800 27px/1.1 'Baloo 2',Nunito,sans-serif;border-color:transparent;padding:6px 0;background:none;border-radius:6px}
+.facts{font-size:15px}
+ol{list-style:none;margin:0;padding:0}
+ol li{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;border-top:2px solid var(--line);padding:3px 0}
+ol li.now .play{background:var(--red);color:#fff}
+.play{min-height:44px;padding:0;border-radius:50%;border-color:transparent;background:#1d173012}
+.cut{min-height:44px;min-width:44px;padding:0 10px;border-color:transparent;background:none;font-size:20px}
+.cut:hover:not(:disabled){background:#1d173012}
+.line{display:grid}.line::after{content:attr(data-text);white-space:pre-wrap;visibility:hidden}
+.line>textarea,.line::after{grid-area:1/1;font:700 17px/1.45 Nunito,sans-serif;padding:8px 4px;border:0;overflow-wrap:anywhere}
+.line>textarea{background:none;resize:none;overflow:hidden;border-radius:6px}
+.saved{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.saved li{display:flex;gap:6px}.saved li>button:first-child{flex:1;text-align:left}.saved .cut{font-size:16px}.saved .cut[aria-label]{min-width:48px}
+.oops{color:#fff;padding:24px}
+#wait{padding:18vh 24px;text-align:center}
+@media(max-width:760px){.page{grid-template-columns:minmax(0,1fr);gap:26px}.stage{position:static}.screen{width:min(100%,32vh);border-radius:20px}}
+</style>
+</head>
+<body>
+<div id="app"><div id="wait"><h1>Story writer</h1><p>Setting up the stage...</p></div></div>
+<script>window.remotion_staticBase = '.';</script>
+<script src="writer.js"></script>
+</body>
+</html>

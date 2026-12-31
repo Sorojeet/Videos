@@ -9,12 +9,16 @@
     "render": "node scripts/render.mjs",
     "voices": "node scripts/voices.mjs",
     "new": "node scripts/new-story.mjs",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "sheet": "node scripts/sheet.mjs",
+    "writer": "node scripts/build-writer.mjs"
   },
   "dependencies": {
+    "@fontsource/baloo-2": "6.0.2",
     "@fontsource/bangers": "6.0.1",
     "@fontsource/fredoka": "6.0.0",
     "@fontsource/luckiest-guy": "6.0.0",
+    "@fontsource/oswald": "6.0.2",
     "@fontsource/outfit": "6.0.0",
     "@fontsource/patrick-hand": "6.0.1",
     "@fontsource/pixelify-sans": "6.0.0",
@@ -22,6 +26,7 @@
     "@remotion/cli": "4.0.552",
     "@remotion/fonts": "4.0.552",
     "@remotion/media": "4.0.552",
+    "@remotion/player": "4.0.552",
     "@remotion/three": "4.0.552",
     "@remotion/zod-types": "4.0.552",
     "react": "19.3.1",
@@ -33,9 +38,12 @@
   "devDependencies": {
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "@types/three": "0.188.0",
+    "esbuild": "0.28.1",
     "onnxruntime-node": "1.31.1",
     "phonemizer": "1.2.1",
+    "sherpa-onnx-node": "2.0.4",
     "typescript": "7.1.2"
   }
 }
