@@ -607,9 +607,15 @@
       "place": "bedroom",
       "camera": {
         "move": "push",
-        "angle": 0,
-        "shot": "close",
-        "focus": "sleeper"
+        "at": [
+          -1.55,
+          1.08,
+          -2.45
+        ],
+        "distance": 1.55,
+        "height": 1.35,
+        "angle": 12,
+        "hold": true
       },
       "actors": [
         {
