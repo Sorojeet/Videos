@@ -15,7 +15,7 @@ export type SpokenLine = {who?: string; text: string; start: number; end: number
 export type SpokenScene = Scene & {lines: SpokenLine[]};
 
 /** Must match keyOf in scripts/voices.mjs. */
-const keyOf = (voice: string, pace: number, text: string, effect: string) => `2|${voice}|${pace}|${text}${effect === 'none' ? '' : `|${effect}`}`;
+const keyOf = (voice: string, pace: number, text: string, effect: string, feel: string) => `2|${voice}|${pace}|${text}${effect === 'none' ? '' : `|${effect}`}${feel === 'plain' ? '' : `|feel:${feel}`}`;
 
 /** Places every spoken line in time, and makes scenes long enough to hold them. */
 export const voiced = (story: Story): Omit<Story, 'scenes'> & {scenes: SpokenScene[]} => ({
@@ -25,7 +25,7 @@ export const voiced = (story: Story): Omit<Story, 'scenes'> & {scenes: SpokenSce
     let next = quick ? 0 : 0.15;
     const lines = scene.says.map((line): SpokenLine => {
       const speaker = story.cast.find((c) => c.id === line.who);
-      const key = keyOf(speaker?.voice ?? story.narrator, speaker?.pace ?? 1, line.text, line.effect);
+      const key = keyOf(speaker?.voice ?? story.narrator, speaker?.pace ?? 1, line.text, line.effect, line.feel);
       const found = (recordings as Record<string, Recording>)[key];
       const start = line.at ?? next + line.pause * (quick ? 0.35 : 1);
       // Not recorded yet: hold roughly the right amount of time, in silence.

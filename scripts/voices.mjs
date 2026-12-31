@@ -1,5 +1,6 @@
 // npm run voices [-- <story>]
 // Records the spoken lines in the stories with Kokoro, an open text-to-speech model that runs on this computer.
+// Voices that start with kid_ or act_ are acted by scripts/acting.mjs instead.
 // Only new or changed lines are recorded. The first run downloads the model (about 220 MB) to .models/.
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -8,6 +9,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
+import {act, isActed, loudness} from './acting.mjs';
 import {pronounce} from './pronounce.mjs';
 
 const RELEASE = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/';
@@ -44,12 +46,12 @@ const readLines = (id) => {
         console.error(`stories/${id}.json: there is no voice called "${voice}".\nVoices: ${voices.all.join(', ')}`);
         process.exit(1);
       }
-      return {voice, pace: speaker?.pace ?? 1, text: line.text, effect: line.effect ?? 'none'};
+      return {voice, pace: speaker?.pace ?? 1, text: line.text, effect: line.effect ?? 'none', feel: line.feel ?? 'plain'};
     }),
   );
 };
 /** Must match keyOf in src/core/voice.ts. */
-const keyOf = ({voice, pace, text, effect}) => `2|${voice}|${pace}|${text}${effect === 'none' ? '' : `|${effect}`}`;
+const keyOf = ({voice, pace, text, effect, feel}) => `2|${voice}|${pace}|${text}${effect === 'none' ? '' : `|${effect}`}${feel === 'plain' ? '' : `|feel:${feel}`}`;
 
 const ids = readdirSync('stories').filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
 if (only && !ids.includes(only)) {
@@ -125,7 +127,7 @@ async function record() {
   const ort = await import('onnxruntime-node');
   const vocab = read('scripts/kokoro-vocab.json');
   const session = await ort.InferenceSession.create('.models/kokoro-v1.0.fp16.onnx');
-  const styles = loadStyles(new Set([...todo.values()].map((l) => l.voice)));
+  const styles = loadStyles(new Set([...todo.values()].map((l) => l.voice).filter((v) => !isActed(v))));
   mkdirSync('public/voices', {recursive: true});
 
   const run = async (words, voice, speed) => {
@@ -143,7 +145,9 @@ async function record() {
   const count = (words) => words.reduce((n, w) => n + sizeOf(w), 0);
 
   /** Records one sentence at a talking speed, whatever its length. */
-  const say = async (words, {voice, pace}) => {
+  const say = async (words, line) => {
+    const {voice, pace} = line;
+    if (isActed(voice)) return trim(await act(words.map((w) => w.text).join(' '), line, RATE));
     const first = await run(words, voice, pace);
     const rate = count(words) / (first.length / RATE);
     const limit = SOUNDS_PER_SECOND * pace;
@@ -166,7 +170,7 @@ async function record() {
       takes.push(take, silence);
       length += take.length + silence.length;
     }
-    const audio = level(colour(join32(takes), line.effect));
+    const audio = level(colour(join32(takes), line.effect), isActed(line.voice) ? loudness(line.feel) : 1);
     const file = `voices/${createHash('sha1').update(key).digest('hex').slice(0, 12)}.mp3`;
     writeMp3(audio, `public/${file}`);
     manifest[key] = {file, seconds: round(audio.length / RATE), words: times, mouth: mouths(audio)};
@@ -201,9 +205,9 @@ function trim(audio) {
 }
 
 /** Same loudness for every line, without changing one sentence against another. */
-function level(audio) {
+function level(audio, loud) {
   const peak = audio.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6);
-  return audio.map((v) => (v / peak) * 0.89);
+  return audio.map((v) => (v / peak) * 0.89 * loud);
 }
 
 /** One pass of a simple filter that keeps what is below (or above) a pitch. */

@@ -10,6 +10,7 @@ Story JSON in `stories/` + a style from `src/styles/index.ts` = a video. See REA
 - Styles with `cinematic: true` take their lights, fog and glow from `src/core/lighting.ts`. Change them there. `Bloom.tsx` holds the one allowed `useFrame`: it takes over drawing and never reads the clock.
 - Style names are listed in both `src/core/schema.ts` and `scripts/render.mjs`.
 - Spoken lines are recorded by `scripts/voices.mjs` into `public/voices` and `src/voices.json`. Both are generated, so commit them but don't edit them. The recording key is built in both that script and `src/core/voice.ts`, so keep the two the same.
+- The voices that can act (`kid_` and `act_`) are in `scripts/acting.mjs`, and a line's `feel` picks how. Narrators should use one of these: Sorojeet found the plain Kokoro voices robotic.
 - Sound names and knock times live in `src/core/sounds.json`, which `scripts/make-sounds.mjs` and the shaking door both read. After changing it, run that script.
 - `blocky` is original. Don't add Roblox logos, characters or assets.
 

@@ -61,7 +61,7 @@ export const pronounce = async (text, voice) => {
     const said = [];
     for (let k = bits.length - 1; k >= 0; k--) said.unshift(await sayWord(bits[k], accent, said[0] ?? next));
     const marks = (s) => s.replace(/[^;:,.!?—…"()“”]/g, '');
-    out.unshift({sounds: said.join(' '), before: marks(before), after: marks(after)});
+    out.unshift({text: written[i], sounds: said.join(' '), before: marks(before), after: marks(after)});
   }
   return out;
 };

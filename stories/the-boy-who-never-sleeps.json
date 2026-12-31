@@ -6,7 +6,7 @@
   "enter": "cut",
   "captions": "words",
   "cuts": "quick",
-  "narrator": "am_puck",
+  "narrator": "kid_boy",
   "cast": [
     {
       "id": "milo",
@@ -18,7 +18,7 @@
       "top": "#f28c28",
       "bottom": "#2f4a6b",
       "height": 0.78,
-      "voice": "am_puck",
+      "voice": "kid_boy",
       "pace": 1
     },
     {
@@ -31,7 +31,7 @@
       "top": "#c9d6e8",
       "bottom": "#b4c3da",
       "height": 0.78,
-      "voice": "am_puck",
+      "voice": "kid_boy",
       "pace": 1
     },
     {
@@ -44,7 +44,7 @@
       "top": "#7a5c9e",
       "bottom": "#3c3346",
       "height": 1,
-      "voice": "af_heart",
+      "voice": "act_woman",
       "pace": 1
     },
     {
@@ -57,7 +57,7 @@
       "top": "#3f8f5a",
       "bottom": "#4a4036",
       "height": 1.04,
-      "voice": "af_heart",
+      "voice": "act_man",
       "pace": 1
     },
     {
@@ -70,7 +70,7 @@
       "top": "#e07a9a",
       "bottom": "#55608a",
       "height": 0.98,
-      "voice": "af_heart",
+      "voice": "act_woman",
       "pace": 1
     }
   ],
@@ -138,7 +138,8 @@
         {
           "text": "In my town, everybody whispers.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "hushed"
         }
       ],
       "clock": {
@@ -179,7 +180,8 @@
         {
           "text": "The clock always says nearly seven.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "plain"
         }
       ],
       "clock": {
@@ -260,7 +262,8 @@
         {
           "text": "The lamps stay on all day.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "warm"
         }
       ],
       "clock": {
@@ -307,7 +310,8 @@
         {
           "text": "And nobody here owns a bed.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "proud"
         }
       ],
       "clock": {
@@ -354,7 +358,8 @@
         {
           "text": "I'm Milo. I'm seven.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "excited"
         }
       ],
       "clock": {
@@ -401,7 +406,8 @@
         {
           "text": "And I have never, ever slept.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "proud"
         }
       ],
       "clock": {
@@ -449,7 +455,8 @@
         {
           "text": "Every night, I shut my eyes and count.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "plain"
         }
       ]
     },
@@ -494,7 +501,8 @@
         {
           "text": "My eyes just... open again.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "shocked"
         }
       ]
     },
@@ -552,7 +560,8 @@
         {
           "text": "I asked Mum why I'm never tired.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "plain"
         }
       ]
     },
@@ -599,7 +608,8 @@
         {
           "text": "She put a finger to her lips.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "hushed"
         }
       ]
     },
@@ -664,7 +674,8 @@
         {
           "text": "So I pinched my arm. Hard.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "plain"
         }
       ]
     },
@@ -706,9 +717,16 @@
       ],
       "says": [
         {
-          "text": "It didn't hurt. Not even a bit.",
+          "text": "It didn't hurt.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "shocked"
+        },
+        {
+          "text": "Not even a bit.",
+          "pause": 0.7,
+          "effect": "none",
+          "feel": "hushed"
         }
       ]
     },
@@ -763,7 +781,8 @@
         {
           "text": "Last week, a door showed up by the clock tower.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "plain"
         }
       ],
       "clock": {
@@ -816,7 +835,8 @@
         {
           "text": "It was warm. And it was buzzing.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "hushed"
         }
       ],
       "clock": {
@@ -888,7 +908,8 @@
         {
           "text": "Every day, the buzzing got louder.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "scared"
         }
       ],
       "clock": {
@@ -929,7 +950,8 @@
         {
           "text": "And today... the clock moved.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "scared"
         }
       ],
       "clock": {
@@ -989,9 +1011,16 @@
       ],
       "says": [
         {
-          "text": "Everyone whispered the same thing. Don't open it.",
+          "text": "Everyone whispered the same thing.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "plain"
+        },
+        {
+          "text": "Don't open it.",
+          "pause": 0.7,
+          "effect": "none",
+          "feel": "whisper"
         }
       ],
       "clock": {
@@ -1050,7 +1079,8 @@
         {
           "text": "I opened it.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "plain"
         }
       ],
       "clock": {
@@ -1147,7 +1177,8 @@
         {
           "text": "Inside was a bedroom. A boy, sitting very still.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "hushed"
         }
       ],
       "clock": {
@@ -1195,7 +1226,8 @@
         {
           "text": "He had my face.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "shocked"
         }
       ]
     },
@@ -1248,7 +1280,8 @@
         {
           "text": "I never sleep... because he always does.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "sad"
         }
       ]
     },
@@ -1386,7 +1419,8 @@
         {
           "text": "Nobody here whispers to be polite.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "hushed"
         }
       ],
       "clock": {
@@ -1433,7 +1467,8 @@
         {
           "text": "They whisper so he won't wake up.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "scared"
         }
       ],
       "clock": {
@@ -1496,7 +1531,8 @@
         {
           "text": "On his table, a little radio was buzzing.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "plain"
         }
       ],
       "clock": {
@@ -1553,7 +1589,8 @@
         {
           "text": "Its clock said six fifty-nine.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "hushed"
         }
       ],
       "clock": {
@@ -1601,7 +1638,8 @@
         {
           "text": "If it rang, he'd wake up.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "scared"
         }
       ]
     },
@@ -1676,7 +1714,8 @@
         {
           "text": "So I switched it off.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "plain"
         }
       ],
       "clock": {
@@ -1724,7 +1763,8 @@
         {
           "text": "He smiled in his sleep.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "warm"
         }
       ]
     },
@@ -1749,9 +1789,16 @@
       "actors": [],
       "says": [
         {
-          "text": "Now everybody in my town whispers. Even me.",
+          "text": "Now everybody in my town whispers.",
           "pause": 0.35,
-          "effect": "none"
+          "effect": "none",
+          "feel": "hushed"
+        },
+        {
+          "text": "Even me.",
+          "pause": 1.2,
+          "effect": "none",
+          "feel": "whisper"
         }
       ]
     }

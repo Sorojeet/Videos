@@ -1,5 +1,5 @@
 import example from '../../stories/it-snows-every-day.json';
-import {actions, cameraMoves, faces, feelings, hairStyles, outfits, places, sceneProps, shotSizes, soundIds, times, tones, weathers} from '../core/schema';
+import {actions, cameraMoves, deliveries, faces, feelings, hairStyles, outfits, places, sceneProps, shotSizes, soundIds, times, tones, weathers} from '../core/schema';
 
 /** How the story writer works. Read this before writing a story by hand too. */
 
@@ -42,7 +42,7 @@ const list = (values: readonly string[]) => values.join(' | ');
 
 const format = `THE STORY FILE
 Return one JSON object: {"title", "narrator", "cast": [...], "scenes": [...]}. Leave out any field you don't need.
-narrator: the voice. Child or young: af_bella, af_heart, af_nicole (whispery), am_puck. Older: bf_emma, am_michael, bm_george.
+narrator: the voice. These can act: kid_boy, kid_girl, act_woman, act_man. Always use one that fits the narrator's age.
 cast item: {"id", "kind": person | robot, "height": 1 is an adult and 0.78 a child, "skin", "hair", "top", "bottom": hex colours like "#2f9c95", "hairStyle": ${list(hairStyles)}, "outfit": ${list(outfits)}, "voice": like narrator}
   At most 7. Give the narrator the brightest top, and everyone clearly different colours.
 scene: one sentence of narration (sometimes two very short ones) and one shot.
@@ -61,7 +61,7 @@ scene: one sentence of narration (sometimes two very short ones) and one shot.
   "shake": {"at", "seconds", "power": 0.5 to 3}    "clock": {"time": "6:58", "to": "6:59", "at": seconds} sets the clock tower and the radio's display, which otherwise read four o'clock and nothing. "to" and "at" are only for a clock that moves. If the story mentions a time, set it in every scene that shows a clock.
   "black": true for an empty black screen
   "sounds": [{"sound": ${list(soundIds)}, "at": seconds, "volume": 0 to 1}]. At most one in three scenes. riser goes just before a reveal, bang or thud on it.
-  "says": [{"text": the narration}]. Add "who": a cast id only when that person speaks out loud themselves, which should be rare.
+  "says": [{"text": the narration, "feel": ${list(deliveries)}}]. feel is how the line is acted, so change it as the story turns: hushed for secrets and dread, shocked for a surprise, whisper for at most two very short lines. When two sentences feel different, make them two lines. Add "who": a cast id only when that person speaks out loud themselves, which should be rare.
 
 HOW TO SHOOT IT
 - A new shot for every sentence. Never use the same shot size twice in a row. Go wide for the rule, close for faces, extreme or low for shock.

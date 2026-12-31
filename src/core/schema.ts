@@ -20,6 +20,8 @@ export const cameraMoves = ['static', 'push', 'pull', 'orbit', 'pan', 'rise', 'f
 export const faces = ['camera', 'left', 'right', 'away'] as const;
 export const feelings = ['happy', 'calm', 'scared', 'sinister', 'shocked', 'sad'] as const;
 export const voiceEffects = ['none', 'door', 'phone', 'echo'] as const;
+/** How a line is acted. Only the acted voices (kid_ and act_) can do it. */
+export const deliveries = ['plain', 'warm', 'excited', 'proud', 'shocked', 'scared', 'sad', 'hushed', 'whisper'] as const;
 export const enters = ['wipe', 'fade', 'cut'] as const;
 export const soundIds = Object.keys(sounds) as [SoundId, ...SoundId[]];
 export type SoundId = keyof typeof sounds;
@@ -60,6 +62,8 @@ export const lineSchema = z.object({
   at: z.number().min(0).optional(),
   /** door: muffled, through a door. phone: thin, like a small speaker. echo: in a dark room. */
   effect: z.enum(voiceEffects).default('none'),
+  /** How the line is acted, by a voice that can act. */
+  feel: z.enum(deliveries).default('plain'),
   /** Shown instead of the spoken words. Use "" for no subtitle. */
   subtitle: z.string().optional(),
 });

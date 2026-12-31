@@ -107,7 +107,8 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 - Write the way people talk: contractions ("I've", "let's"), short sentences, and `...` for a beat of thought. Each sentence gets a pause after it, and `...` gets a longer one. Set `pause` on a line to change the gap before it (0.35 seconds by default).
 - `npm run render` records new or changed lines by itself. Before a preview in the studio, run `npm run voices`. Until a line is recorded, the studio plays it silently.
 - The first recording downloads about 220 MB to `.models/`. Finished recordings are saved in `public/voices/`, so nobody has to record them again.
-- There are 28 English voices, listed in `src/core/voices.json`. Names start with the accent and gender: `af` and `am` are American female and male, `bf` and `bm` are British.
+- Four voices can act: `kid_boy`, `kid_girl`, `act_woman` and `act_man`. Give a line a `feel` for them to play: `plain`, `warm`, `excited`, `proud`, `shocked`, `scared`, `sad`, `hushed` or `whisper`. Each line is recorded seven times and the take that suits the feeling best is kept, so this is slower, at about 10 seconds a line. Their model is another 130 MB, and unpacking it needs `tar` and `bzip2`.
+- There are also 28 plainer English voices, listed in `src/core/voices.json`. Names start with the accent and gender: `af` and `am` are American female and male, `bf` and `bm` are British.
 
 ## Tell a story in fast cuts
 
@@ -175,6 +176,6 @@ On a server, set `STUDIO_GL=swangle`. Expect the 3D styles to render more slowly
 
 ## Licences
 
-The Kokoro model is under the Apache 2.0 licence, which allows commercial use.
+The Kokoro model is under the Apache 2.0 licence, which allows commercial use. The acted voices come from [Supertonic](https://github.com/supertone-inc/supertonic), whose model is under the OpenRAIL-M licence: commercial use is allowed, with a list of harmful uses that are not.
 
 Videos are made with [Remotion](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md), which is free for individuals and for companies of up to three people. Larger companies need a paid licence. The `blocky` style is original artwork and isn't connected to Roblox.

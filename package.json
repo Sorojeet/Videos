@@ -43,6 +43,7 @@
     "esbuild": "0.28.1",
     "onnxruntime-node": "1.31.1",
     "phonemizer": "1.2.1",
+    "sherpa-onnx-node": "2.0.4",
     "typescript": "7.1.2"
   }
 }
