@@ -4,12 +4,15 @@ import {memo, useLayoutEffect} from 'react';
 import {AbsoluteFill, useVideoConfig} from 'remotion';
 import * as THREE from 'three';
 import {FOV, type Shot} from '../core/camera';
+import type {Rig} from '../core/lighting';
 import {mix} from '../core/math';
 import {partsOf, type Mood} from '../core/parts';
 import type {Look, Prop} from '../core/places';
 import type {ActorState} from '../core/pose';
 import type {Cast, Place} from '../core/schema';
 import type {Style3D} from '../styles/types';
+import {Bloom} from './Bloom';
+import {Contact, Lights} from './Lights';
 import {Lawn} from './Lawn';
 import {Ground, groundHeight} from './Ground';
 import {Part, StyleContext} from './Part';
@@ -23,6 +26,10 @@ export type WorldProps<S> = {
   shot: Shot;
   mood: Mood;
   people: {cast: Cast; state: ActorState; blink: boolean; size: number; up: number}[];
+  /** Film lights, for the styles that use them. */
+  rig?: Rig;
+  /** Degrees the camera is turned round its subject. */
+  angle: number;
   /** Seconds, already stepped to the style's pose rate. */
   t: number;
 };
@@ -61,27 +68,31 @@ const PropView = memo<{style: Style3D; place: Place; prop: Prop; mood: Mood}>(
 
 const Scenery: React.FC<{style: Style3D; place: Place; props: Prop[]; mood: Mood}> = ({props, ...rest}) => props.map((prop) => <PropView key={prop.seed} prop={prop} {...rest} />);
 
-export const World3D: React.FC<WorldProps<Style3D>> = ({style, place, look, props, shot, people, mood}) => {
+export const World3D: React.FC<WorldProps<Style3D>> = ({style, place, look, props, shot, people, mood, rig, angle, t}) => {
   const {width, height} = useVideoConfig();
   const n = style.pixelSize ?? 1;
   const [w, h] = [Math.round(width / n), Math.round(height / n)];
   const snowy = mood.snow;
   const [tx, , tz] = shot.target;
+  const turn = (angle * Math.PI) / 180;
+  const blocked = props.some((p) => p.type === 'eyewindow');
   return (
     <AbsoluteFill>
       <div style={{width: w, height: h, transform: `scale(${width / w}, ${height / h})`, transformOrigin: '0 0'}}>
         <ThreeCanvas
           width={w}
           height={h}
-          flat
+          flat={!rig}
           shadows={{type: THREE.PCFShadowMap}}
           dpr={1}
-          gl={{antialias: n === 1, alpha: true}}
+          gl={{antialias: n === 1, alpha: true, ...(rig ? {toneMapping: THREE.NeutralToneMapping, toneMappingExposure: rig.exposure} : {})}}
           camera={{fov: FOV, near: 0.1, far: 160}}
           style={{imageRendering: n > 1 ? 'pixelated' : 'auto'}}
         >
           <StyleContext.Provider value={style}>
             <Camera shot={shot} />
+            {rig ? <Bloom power={rig.bloom} /> : null}
+            {rig ? <Lights rig={rig} shot={shot} turn={turn} place={place} t={t} blocked={blocked} /> : <>
             <fog attach="fog" args={[look.skyLow, 18, 95]} />
             <hemisphereLight args={[mix(look.light, '#ffffff', 0.5), look.ground2, look.ambient]} />
             <directionalLight
@@ -104,9 +115,11 @@ export const World3D: React.FC<WorldProps<Style3D>> = ({style, place, look, prop
                 light.target.updateMatrixWorld();
               }}
             />
+            </>}
             <Ground style={style} place={place} look={look} />
             {style.ground === 'lawn' && !snowy && (place === 'meadow' || place === 'village') ? <Lawn style={style} place={place} look={look} /> : null}
             <Scenery style={style} place={place} props={props} mood={mood} />
+            {rig ? people.filter((p) => p.up === 0).map((p, i) => <Contact key={i} x={p.state.x} y={groundHeight(style, place, p.state.x, p.state.z)} z={p.state.z} size={p.size * p.cast.height} />) : null}
             {people.map((p, i) => (
               <Person key={i} size={p.size} cast={p.cast} body={style.body} state={p.state} blink={p.blink} y={groundHeight(style, place, p.state.x, p.state.z) + p.up} />
             ))}

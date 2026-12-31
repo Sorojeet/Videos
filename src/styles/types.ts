@@ -42,6 +42,8 @@ type Base = {
   body: Body;
   foliage: Foliage;
   text: TextLook;
+  /** Full film lighting: key, fill, rim and more, with fog, light beams and glow. 3D styles only. */
+  cinematic?: boolean;
   /** Darkens the edges of the frame, 0 to 1. */
   vignette?: number;
   /** Colour strength: 1 leaves the story's colours alone. */

@@ -5,12 +5,14 @@ import {activeLine, mouthAt, voiced, type SpokenLine, type SpokenScene} from './
 import {cameraAt, inTheWay} from './core/camera';
 import {lerp, smooth} from './core/math';
 import {joltAt, lightsAt, messageTimes} from './core/drama';
-import {lookOf, placed, propsFor} from './core/places';
+import {litGround, rigFor} from './core/lighting';
+import {isIndoors, lookOf, placed, propsFor} from './core/places';
 import {actorAt} from './core/pose';
 import type {Cast, Story} from './core/schema';
 import {World2D} from './engine2d/World2D';
 import {World3D} from './engine3d/World3D';
 import {Atmosphere, Falling} from './overlay/Atmosphere';
+import {Sunbeams} from './overlay/Sunbeams';
 import {Lighting, Vignette} from './overlay/Lighting';
 import {PhoneScreen} from './overlay/PhoneScreen';
 import {Sky} from './overlay/Sky';
@@ -29,7 +31,13 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
     const blocking = inTheWay(scene, width / height, cast);
     return [...propsFor(scene.place, seed).filter((p) => !blocking(p)), ...placed(scene.props, scene.place, seed)];
   }, [scene, cast, seed, width, height]);
-  const look = useMemo(() => lookOf(scene.place, scene.time, scene.weather), [scene.place, scene.time, scene.weather]);
+  const look = useMemo(() => {
+    const plain = lookOf(scene.place, scene.time, scene.weather);
+    if (!style.cinematic) return plain;
+    const [ground, ground2] = litGround(plain.ground, plain.ground2, scene.place === 'snow' || scene.weather === 'snowy' || scene.weather === 'snowing');
+    return {...plain, ground, ground2};
+  }, [style, scene.place, scene.time, scene.weather]);
+  const rig = useMemo(() => (style.cinematic ? rigFor(scene.place, scene.time, scene.tone) : undefined), [style, scene.place, scene.time, scene.tone]);
   const people = scene.actors.flatMap((actor, i) => {
     const member = cast.find((c) => c.id === actor.who);
     const state = actorAt(actor, scene, i, t);
@@ -45,16 +53,17 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
   // Heavy knocks shake the frame a little.
   shot.target = [shot.target[0], shot.target[1] + jolt * 0.012, shot.target[2]];
   // The camera steps with the poses, or a followed character would jitter against it.
-  const world = {place: scene.place, look, props, people, mood, t, shot};
+  const world = {place: scene.place, look, props, people, mood, t, shot, rig, angle: scene.camera.angle};
   const frames = Math.round(scene.seconds * fps);
   const line = scene.caption ? undefined : activeLine(scene, seconds);
   const said = line ? (line.subtitle ?? line.text) : '';
   const picture = scene.black ? null : (
-    <Atmosphere scene={scene} t={seconds}>
-      <Sky style={style} look={look} t={t} fireworks={scene.sky === 'fireworks'} />
+    <Atmosphere scene={scene} t={seconds} lit={Boolean(rig)}>
+      <Sky style={style} rig={rig} look={look} t={t} fireworks={scene.sky === 'fireworks'} />
       {style.engine === '3d' ? <World3D style={style} {...world} /> : <World2D style={style} {...world} />}
       <Lighting scene={scene} shot={shot} people={people} lights={lights} t={t} />
       {scene.phone ? <PhoneScreen look={style.text} phone={scene.phone} times={messageTimes(scene)} t={seconds} /> : null}
+      {rig && !isIndoors(scene.place) ? <Sunbeams rig={rig} t={t} /> : null}
       <Falling weather={scene.weather} t={t} />
       {style.vignette ? <Vignette amount={style.vignette} /> : null}
     </Atmosphere>

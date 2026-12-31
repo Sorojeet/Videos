@@ -22,14 +22,14 @@ const celRamp = () => {
 export const materialFor = (style: Style3D, color: string, opts: {glow?: boolean; vertexColors?: boolean; clear?: number} = {}) =>
   cached(`${style.name}|${color}|${opts.glow}|${opts.vertexColors}|${opts.clear}`, () => {
     const c = saturate(color, style.saturation);
-    if (opts.glow) return new THREE.MeshBasicMaterial({color: c, fog: false, ...(opts.clear === undefined ? {} : {transparent: true, opacity: opts.clear})});
+    if (opts.glow) return new THREE.MeshBasicMaterial({color: c, fog: false, toneMapped: false, ...(opts.clear === undefined ? {} : {transparent: true, opacity: opts.clear})});
     if (opts.clear !== undefined) return new THREE.MeshStandardMaterial({color: c, transparent: true, opacity: opts.clear, roughness: 0.1, depthWrite: false});
     const base = {color: c, vertexColors: opts.vertexColors ?? false};
     switch (style.material) {
       case 'flat':
         return new THREE.MeshStandardMaterial({...base, flatShading: true, roughness: 0.9});
       case 'plastic':
-        return new THREE.MeshStandardMaterial({...base, roughness: 0.42, metalness: 0.02});
+        return new THREE.MeshStandardMaterial({...base, roughness: 0.42, metalness: 0.02, envMapIntensity: 0.4});
       case 'cel':
         return new THREE.MeshToonMaterial({...base, gradientMap: celRamp()});
       case 'clay': {

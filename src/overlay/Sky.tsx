@@ -1,15 +1,17 @@
 import {AbsoluteFill, useVideoConfig} from 'remotion';
 import {clamp, mix, saturate, seeded} from '../core/math';
+import type {Rig} from '../core/lighting';
 import type {Look} from '../core/places';
 import type {Style} from '../styles/types';
 
-export const Sky: React.FC<{style: Style; look: Look; t: number; fireworks?: boolean}> = ({style, look, t, fireworks}) => {
+export const Sky: React.FC<{style: Style; rig?: Rig; look: Look; t: number; fireworks?: boolean}> = ({style, rig, look, t, fireworks}) => {
   const {width, height} = useVideoConfig();
   const px = style.engine === '3d' ? (style.pixelSize ?? 0) : 0;
   const cel = style.engine === '3d' && style.material === 'cel';
   const cut = style.engine === '2d' && (style.layers || style.outline);
   const bands = cel ? 6 : cut ? 5 : 1;
   const wash = style.engine === '2d' ? (style.wash ?? 0) : 0;
+  const haze = rig?.fog.color;
   const c = (v: string) => mix(saturate(v, style.saturation), '#ffffff', wash);
   // The horizon sits a little below the middle, so the gradient ends there.
   const low = height * 0.62;
@@ -18,12 +20,12 @@ export const Sky: React.FC<{style: Style; look: Look; t: number; fireworks?: boo
   const square = style.foliage === 'cubes';
   const snap = (v: number) => (px ? Math.round(v / px) * px : v);
   return (
-    <AbsoluteFill style={{background: c(look.skyLow)}}>
+    <AbsoluteFill style={{background: haze ?? c(look.skyLow)}}>
       <svg width={width} height={height} shapeRendering={px ? 'crispEdges' : 'auto'}>
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={c(look.skyTop)} />
-            <stop offset="1" stopColor={c(look.skyLow)} />
+            <stop offset="1" stopColor={haze ?? c(look.skyLow)} />
           </linearGradient>
         </defs>
         {bands === 1 ? (
@@ -40,6 +42,14 @@ export const Sky: React.FC<{style: Style; look: Look; t: number; fireworks?: boo
               return <rect key={i} x={snap(r(0, width))} y={snap(r(0, low * 0.9))} width={size} height={size} rx={px || square ? 0 : size / 2} fill="#ffffff" opacity={twinkle} />;
             })
           : null}
+        {rig ? (
+          <>
+            <radialGradient id="corona">
+              {[[0, 0.95], [0.12, 0.6], [0.35, 0.24], [1, 0]].map(([at, o]) => <stop key={at} offset={at} stopColor={rig.beams.color} stopOpacity={o} />)}
+            </radialGradient>
+            <circle cx={sun.x} cy={sun.y} r={sun.r * 7} fill="url(#corona)" opacity={look.stars ? 0.45 : 0.9} />
+          </>
+        ) : null}
         {square ? (
           <rect x={sun.x - sun.r} y={sun.y - sun.r} width={sun.r * 2} height={sun.r * 2} rx={8} fill={look.sun} />
         ) : px ? (

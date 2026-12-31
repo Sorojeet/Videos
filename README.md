@@ -122,6 +122,12 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 
 `npm run sheet -- <story>` draws one small frame from every scene, to check a whole story at a glance.
 
+## Film lighting
+
+The `toybox` style is lit like a film set: key, fill, rim, kicker, top, bounce and eye lights, with fog, mist, light beams and a glow around bright things. The lights follow the camera's angle and change with the scene's `place`, `time` and `tone`, so a `dread` scene gets a cold blue edge and a red kicker without any extra settings.
+
+Every light's colour and strength is in `src/core/lighting.ts`. To light another 3D style this way, add `cinematic: true` to it in `src/styles/index.ts`.
+
 ## The story writer
 
 The story writer is a page where you type an idea and Claude writes the story, casts it and stages it. It plays the result with the same code that renders the videos. `src/writer/brief.ts` holds everything it knows about writing these stories, so change that file to change how it writes.

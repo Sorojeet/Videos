@@ -2,6 +2,7 @@ import {createContext, useContext} from 'react';
 import type {PartSpec} from '../core/parts';
 import type {Style3D} from '../styles/types';
 import {geometryFor} from './geometry';
+import {Halo} from './Lights';
 import {materialFor, outlineFor} from './materials';
 
 export const StyleContext = createContext<Style3D | null>(null);
@@ -14,6 +15,7 @@ export const Part: React.FC<PartSpec & {tip?: number; far?: boolean}> = ({shape,
   return (
     <group position={at} rotation={[tip, 0, roll]}>
       <mesh geometry={geometry} material={materialFor(style, color, {glow, clear})} castShadow={!far && !tiny && !glow} receiveShadow={!far && !tiny} />
+      {glow && style.cinematic && clear === undefined && Math.max(...size) > 0.14 && Math.max(...size) < 1.2 ? <Halo size={Math.max(...size) * 3.4} color={color} power={0.42} /> : null}
       {style.outline && !tiny && !far ? (
         <mesh geometry={geometry} material={outlineFor(style.outline.color, style.outline.width)} />
       ) : null}

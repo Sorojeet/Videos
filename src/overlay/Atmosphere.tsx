@@ -20,9 +20,18 @@ const grades: Record<Tone, {filter?: string; wash?: string; blend?: React.CSSPro
   dread: {filter: 'saturate(0.55) contrast(1.12) brightness(1.12)', wash: 'linear-gradient(180deg, rgba(72,84,140,.72), rgba(110,70,120,.5))', blend: 'multiply'},
 };
 
+/** Gentler grades for pictures whose lights already carry the tone. */
+const lightGrades: typeof grades = {
+  natural: {filter: 'contrast(1.03) saturate(1.05)'},
+  golden: {filter: 'contrast(1.04) saturate(1.1)', wash: 'linear-gradient(205deg, rgba(255,190,96,.5), rgba(255,150,90,.12))', blend: 'soft-light'},
+  bleak: {filter: 'saturate(0.62) contrast(1.02)'},
+  cold: {filter: 'saturate(0.88) contrast(1.05)', wash: 'linear-gradient(180deg, rgba(120,165,240,.42), rgba(90,120,210,.3))', blend: 'multiply'},
+  dread: {filter: 'saturate(0.85) contrast(1.1)', wash: 'linear-gradient(180deg, rgba(88,96,170,.45), rgba(130,70,120,.3))', blend: 'multiply'},
+};
+
 /** Moves and colours the picture, and leaves the words over it alone. */
-export const Atmosphere: React.FC<{scene: Scene; t: number; children: ReactNode}> = ({scene, t, children}) => {
-  const {filter, wash, blend} = grades[scene.tone];
+export const Atmosphere: React.FC<{scene: Scene; t: number; lit?: boolean; children: ReactNode}> = ({scene, t, lit, children}) => {
+  const {filter, wash, blend} = (lit ? lightGrades : grades)[scene.tone];
   const {x, y, turn} = shakeAt(scene, t);
   // Zoomed in a little while shaking, so the edges of the picture stay out of sight.
   const zoom = scene.shake ? 1.03 + scene.shake.power * 0.02 : 1;
