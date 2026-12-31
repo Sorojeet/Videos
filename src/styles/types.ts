@@ -12,6 +12,8 @@ export type Body = {
   /** Straight limbs with no elbows, knees or neck, like a toy figure. */
   stiff: boolean;
   scale: number;
+  /** printed: a detailed face painted on the front of a block head. */
+  face?: 'printed';
 };
 
 export type TextLook = {
@@ -50,7 +52,8 @@ export type Style3D = Base & {
   engine: '3d';
   geometry: 'facets' | 'cubes' | 'lumpy' | 'smooth';
   material: 'flat' | 'plastic' | 'clay' | 'cel';
-  ground: 'facets' | 'tiles' | 'smooth';
+  /** lawn: smooth, with blades of grass outdoors. */
+  ground: 'facets' | 'tiles' | 'smooth' | 'lawn';
   outline?: {color: string; width: number};
   /** Draw at 1/n of the size and scale up with hard edges. */
   pixelSize?: number;

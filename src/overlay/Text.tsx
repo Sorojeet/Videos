@@ -85,6 +85,26 @@ export const Caption: React.FC<Props & {words?: number[]}> = ({look, text, frame
   );
 };
 
+/** One big word at a time, popping in as it is spoken. `seconds` is how long the line lasts. */
+export const OneWord: React.FC<Props & {words?: number[]; seconds: number}> = ({look, text, frame, words: spoken, seconds}) => {
+  const {fps, width, height} = useVideoConfig();
+  const words = text.split(/\s+/);
+  const starts = words.map((_, i) => (spoken?.[i] ?? (i * seconds) / words.length) * fps - 1);
+  const now = Math.max(0, starts.findLastIndex((s) => s <= frame));
+  const word = words[now].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}!?%]+$/gu, '');
+  const age = frame - starts[now];
+  const pop = look.calm ? 1 : interpolate(age, [0, 2, 4], [0.72, 1.08, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  // Long words shrink to fit.
+  const size = Math.min(width * 0.115, height * 0.11, (width * 1.45) / Math.max(1, word.length));
+  return (
+    <AbsoluteFill style={{alignItems: 'center', top: height * (height > width ? 0.63 : 0.76)}}>
+      <span style={{fontFamily: `'${look.font}'`, fontSize: size, lineHeight: 1, color: '#ffffff', textTransform: look.uppercase ? 'uppercase' : 'none', scale: `${pop}`, filter: `drop-shadow(0 ${size * 0.05}px 0 #00000059)`, ...edge(look.edge ?? '#141016', size * 0.2)}}>
+        {word}
+      </span>
+    </AbsoluteFill>
+  );
+};
+
 /** A panel of colour that sweeps across the cut between two scenes. */
 export const Wipe: React.FC<{color: string; frame: number; frames: number}> = ({color, frame, frames}) => {
   const x = interpolate(frame, [0, frames], [-135, 135]);

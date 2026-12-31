@@ -2,13 +2,23 @@ import {z} from 'zod';
 import sounds from './sounds.json';
 import voiceList from './voices.json';
 
-export const styleIds = ['lowpoly', 'blocky', 'clay', 'toon', 'pixel', 'flat', 'paper', 'sketch', 'noir'] as const;
-export const actions = ['idle', 'walk', 'run', 'wave', 'jump', 'dance', 'cheer', 'talk', 'sit', 'reach', 'tremble', 'laugh'] as const;
-export const places = ['meadow', 'city', 'beach', 'snow', 'moon', 'bedroom'] as const;
+export const styleIds = ['lowpoly', 'blocky', 'clay', 'toon', 'pixel', 'flat', 'paper', 'sketch', 'noir', 'toybox'] as const;
+export const actions = ['idle', 'walk', 'run', 'wave', 'jump', 'dance', 'cheer', 'talk', 'sit', 'reach', 'tremble', 'laugh', 'point', 'brace', 'lookup', 'knock'] as const;
+export const places = ['meadow', 'city', 'beach', 'snow', 'moon', 'bedroom', 'village', 'kitchen'] as const;
 export const times = ['day', 'sunset', 'night'] as const;
+export const weathers = ['clear', 'snowy', 'snowing', 'rain'] as const;
+export const tones = ['natural', 'golden', 'bleak', 'cold', 'dread'] as const;
+export const shotSizes = ['wide', 'full', 'medium', 'close', 'extreme', 'low', 'overhead'] as const;
+export const hairStyles = ['short', 'messy', 'long', 'bun', 'cap', 'none'] as const;
+export const outfits = ['plain', 'hoodie', 'coat'] as const;
+/** Props a scene can add to its place. */
+export const sceneProps = [
+  'tree', 'pine', 'palm', 'rock', 'bush', 'flower', 'house', 'cottage', 'building', 'lamp', 'mountain', 'snowman', 'umbrella', 'rocket',
+  'clocktower', 'glasswall', 'snowglobe', 'table', 'chair', 'radio', 'tv', 'box', 'button', 'car', 'mailbox', 'sign', 'food', 'door', 'plant',
+] as const;
 export const cameraMoves = ['static', 'push', 'pull', 'orbit', 'pan', 'rise', 'follow'] as const;
 export const faces = ['camera', 'left', 'right', 'away'] as const;
-export const feelings = ['happy', 'calm', 'scared', 'sinister'] as const;
+export const feelings = ['happy', 'calm', 'scared', 'sinister', 'shocked', 'sad'] as const;
 export const voiceEffects = ['none', 'door', 'phone', 'echo'] as const;
 export const enters = ['wipe', 'fade', 'cut'] as const;
 export const soundIds = Object.keys(sounds) as [SoundId, ...SoundId[]];
@@ -28,7 +38,8 @@ export const castSchema = z.object({
   kind: z.enum(['person', 'robot']).default('person'),
   skin: hex.default('#f0b48a'),
   hair: hex.default('#4a2c20'),
-  hairStyle: z.enum(['short', 'long', 'cap', 'none']).default('short'),
+  hairStyle: z.enum(hairStyles).default('short'),
+  outfit: z.enum(outfits).default('plain'),
   top: hex.default('#ff6b4a'),
   bottom: hex.default('#2f4b7c'),
   height: z.number().min(0.4).max(2).default(1),
@@ -54,6 +65,10 @@ export const lineSchema = z.object({
 
 export const actorSchema = z.object({
   who: z.string(),
+  /** 1 is life size. 15 is a giant who can lean over a village. */
+  size: z.number().min(0.05).max(40).default(1),
+  /** Metres above the ground, or below it: a giant at -8 only shows from the chest up. */
+  up: z.number().min(-40).max(40).default(0),
   from: spot.default([0, 0]),
   /** If set, the actor travels here first, then does `action`. */
   to: spot.optional(),
@@ -63,6 +78,8 @@ export const actorSchema = z.object({
   action: z.enum(actions).default('idle'),
   face: z.enum(faces).default('camera'),
   feel: z.enum(feelings).default('happy'),
+  /** A slow, deliberate blink at this second. */
+  blinkAt: z.number().min(0).optional(),
   holds: z.enum(['nothing', 'phone']).default('nothing'),
 });
 
@@ -80,10 +97,29 @@ export const phoneSchema = z.object({
   becomesAt: z.number().min(0).default(1),
 });
 
+export const scenePropSchema = z.object({
+  type: z.enum(sceneProps),
+  at: spot,
+  /** Metres above the ground. */
+  up: z.number().min(-5).max(30).default(0),
+  scale: z.number().min(0.05).max(12).default(1),
+  /** Degrees. */
+  turn: z.number().min(-360).max(360).default(0),
+  color: hex.optional(),
+});
+
 export const sceneSchema = z.object({
   seconds: z.number().min(0.5).max(120),
   place: z.enum(places).default('meadow'),
   time: z.enum(times).default('day'),
+  /** snowy: snow lies on the ground, but none is falling. */
+  weather: z.enum(weathers).default('clear'),
+  /** Colours the whole picture: golden for warmth, bleak and cold as hope fades, dread for the worst moment. */
+  tone: z.enum(tones).default('natural'),
+  /** The ground shakes. Power 1 is a rumble you feel, 3 throws people about. */
+  shake: z.object({at: z.number().min(0).default(0), seconds: z.number().min(0.1).default(1), power: z.number().min(0).max(4).default(1)}).optional(),
+  /** Things to add to the place. */
+  props: z.array(scenePropSchema).default([]),
   /** Something extra in the sky, in every style. */
   sky: z.enum(['plain', 'fireworks']).default('plain'),
   /** Indoors at night. on: lamp lit. low: lamp off, light under the door. out: power cut. */
@@ -101,14 +137,16 @@ export const sceneSchema = z.object({
   camera: z
     .object({
       move: z.enum(cameraMoves).default('push'),
+      /** A ready-made framing of the subject. It sets the distance and height, so those are ignored. */
+      shot: z.enum(shotSizes).optional(),
       /** Cast id to look at. Default: the middle of everyone in the scene. */
       focus: z.string().optional(),
       /** An exact point to look at instead: x, height, z. */
       at: z.tuple([z.number(), z.number(), z.number()]).optional(),
-      distance: z.number().min(2).max(40).default(8),
-      height: z.number().min(0.2).max(20).default(2),
+      distance: z.number().min(0.8).max(60).default(8),
+      height: z.number().min(0.1).max(60).default(2),
       /** Degrees around the subject. 0 is straight on. */
-      angle: z.number().min(-80).max(80).default(0),
+      angle: z.number().min(-180).max(180).default(0),
     })
     .prefault({}),
   actors: z.array(actorSchema).default([]),
@@ -127,6 +165,10 @@ export const storySchema = z
     music: z.string().optional(),
     /** How scenes follow each other, unless a scene says otherwise. */
     enter: z.enum(enters).default('wipe'),
+    /** lines: a subtitle that fills in. words: one big word at a time, as it is spoken. */
+    captions: z.enum(['lines', 'words']).default('lines'),
+    /** quick: scenes end as soon as their words do, for a story told in fast cuts. */
+    cuts: z.enum(['roomy', 'quick']).default('roomy'),
     narrator: z.enum(voiceList.all as [string, ...string[]]).default(voiceList.narrator),
     cast: z.array(castSchema).min(1),
     scenes: z.array(sceneSchema).min(1),
@@ -148,6 +190,9 @@ export const storySchema = z
 export type StyleId = (typeof styleIds)[number];
 export type Action = (typeof actions)[number];
 export type Place = (typeof places)[number];
+export type Weather = (typeof weathers)[number];
+export type Tone = (typeof tones)[number];
+export type SceneProp = z.infer<typeof scenePropSchema>;
 export type Time = (typeof times)[number];
 export type Cast = z.infer<typeof castSchema>;
 export type Feeling = (typeof feelings)[number];

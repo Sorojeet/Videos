@@ -9,8 +9,10 @@ const FPS = 30;
 
 const measure = ({props}: {props: Story}) => {
   const [width, height] = formats[props.format];
-  const last = sceneStarts(voiced(props), FPS).at(-1);
-  return {width, height, fps: FPS, durationInFrames: last ? last.start + last.frames : 1};
+  const sceneFrames = sceneStarts(voiced(props), FPS);
+  const last = sceneFrames.at(-1);
+  // Passed along so that scripts/sheet.mjs can find each scene.
+  return {props: {...props, sceneFrames}, width, height, fps: FPS, durationInFrames: last ? last.start + last.frames : 1};
 };
 
 export const Root: React.FC = () => {

@@ -116,6 +116,25 @@ const poses: Record<Action, (t: number) => Pose> = {
     armL: limb(0.05, 0.1, 0.1),
     armR: limb(0.05, 0.1, 0.1),
   }),
+  point: (t) => {
+    const p = ease(t / 0.35);
+    return {...poses.idle(t), twist: -0.15 * p, armR: limb(1.45 * p, 0.12, 0.05)};
+  },
+  // Gripping something in front with both hands, feet apart.
+  brace: (t) => ({
+    ...rest,
+    lean: 0.16,
+    nod: -0.08 + sin(t * 2) * 0.02,
+    armL: limb(1.25, -0.18, 0.35),
+    armR: limb(1.25, -0.18, 0.35),
+    legL: limb(-0.12, 0.16, 0.1),
+    legR: limb(0.2, 0.16, 0.2),
+  }),
+  lookup: (t) => ({...poses.idle(t), lean: -0.05, nod: -0.42 + sin(t * 1.2) * 0.02}),
+  knock: (t) => {
+    const hit = t % 1.5 < 0.95 ? max(0, sin(t * 2 * PI * 3)) : 0;
+    return {...poses.idle(t), lean: 0.06, armR: limb(1.45 + hit * 0.2, -0.1, 0.7 - hit * 0.35)};
+  },
   talk: (t) => ({
     ...poses.idle(t),
     nod: sin(t * 5) * 0.06,

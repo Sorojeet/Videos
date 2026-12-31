@@ -1,6 +1,6 @@
 # Motion Studio
 
-Write a story once, then render it as a video in any of nine looks.
+Write a story once, then render it as a video in any of ten looks.
 
 | Style | Look |
 | --- | --- |
@@ -13,6 +13,7 @@ Write a story once, then render it as a video in any of nine looks.
 | `paper` | 2D cut-out card with soft shadows |
 | `sketch` | Hand-drawn 2D lines that wobble |
 | `noir` | Dark, cinematic 2D for mystery and suspense |
+| `toybox` | 3D toy figures with big printed faces, for fast narrated stories |
 
 ## Start
 
@@ -63,12 +64,13 @@ A story is one JSON file in `stories/`: a cast, then a list of scenes.
 | --- | --- |
 | `format` | `landscape`, `portrait`, `square` |
 | `kind` (cast) | `person`, `robot` |
-| `hairStyle` (cast) | `short`, `long`, `cap`, `none` |
-| `place` | `meadow`, `city`, `beach`, `snow`, `moon`, `bedroom` |
+| `hairStyle` (cast) | `short`, `messy`, `long`, `bun`, `cap`, `none` |
+| `outfit` (cast) | `plain`, `hoodie`, `coat` |
+| `place` | `meadow`, `city`, `beach`, `snow`, `moon`, `bedroom`, `village`, `kitchen` |
 | `time` | `day`, `sunset`, `night` |
 | `sky` | `plain`, `fireworks` |
-| `action` | `idle`, `walk`, `run`, `wave`, `jump`, `dance`, `cheer`, `talk`, `sit`, `reach`, `tremble`, `laugh` |
-| `feel` | `happy`, `calm`, `scared`, `sinister` |
+| `action` | `idle`, `walk`, `run`, `wave`, `jump`, `dance`, `cheer`, `talk`, `sit`, `reach`, `tremble`, `laugh`, `point`, `brace`, `lookup`, `knock` |
+| `feel` | `happy`, `calm`, `scared`, `sinister`, `shocked`, `sad` |
 | `holds` | `nothing`, `phone` |
 | `travel` | `walk`, `run`, `back` (how an actor gets from `from` to `to`) |
 | `face` | `camera`, `left`, `right`, `away` |
@@ -107,6 +109,25 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 - The first recording downloads about 220 MB to `.models/`. Finished recordings are saved in `public/voices/`, so nobody has to record them again.
 - There are 28 English voices, listed in `src/core/voices.json`. Names start with the accent and gender: `af` and `am` are American female and male, `bf` and `bm` are British.
 
+## Tell a story in fast cuts
+
+`stories/it-snows-every-day.json` is a one-minute narrated story in 31 shots. These settings make that format, and they work in every style.
+
+- `"captions": "words"` shows one big word at a time as it is spoken. `"cuts": "quick"` ends each scene with its words.
+- camera `shot` frames whoever is in the scene: `wide`, `full`, `medium`, `close`, `extreme`, `low` or `overhead`. It replaces `distance` and `height`, and suits a child or a giant.
+- `weather` is `clear`, `snowy` (on the ground only), `snowing` or `rain`. `tone` colours the picture: `natural`, `golden`, `bleak`, `cold` or `dread`.
+- `shake` shakes the ground: `{"at": 1, "seconds": 2, "power": 1.5}`.
+- `props` adds things to a place: `{"type": "snowglobe", "at": [0, 0], "up": 0.8, "scale": 0.5}`. The types are listed as `sceneProps` in `src/core/schema.ts`.
+- An actor's `size` makes a giant or a miniature, `up` raises or sinks them, and `blinkAt` times one slow blink.
+
+`npm run sheet -- <story>` draws one small frame from every scene, to check a whole story at a glance.
+
+## The story writer
+
+The story writer is a page where you type an idea and Claude writes the story, casts it and stages it. It plays the result with the same code that renders the videos. `src/writer/brief.ts` holds everything it knows about writing these stories, so change that file to change how it writes.
+
+`npm run writer` builds the page into `out/writer`. It is published as an artifact on claude.ai, because that is where it can ask Claude. A saved story becomes a video when its file is put in `stories/` and rendered.
+
 ## Tell a suspense story
 
 `stories/behind-my-door.json` uses all of these. They work in every style.
@@ -126,7 +147,7 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 
 - `lights` is `on`, `low` (lamp off, light under the door) or `out`. They only affect the bedroom at night. `lightsOutAt` cuts the power at a set second.
 - `visitor` puts the shadow of someone's feet under the door.
-- `sounds` can be `knock`, `pound`, `bang`, `buzz`, `heartbeat` or `powercut`, each with `at` and `volume`. Knocks shake the door.
+- `sounds` can be `knock`, `pound`, `bang`, `buzz`, `heartbeat`, `powercut`, `rumble`, `whoosh`, `chime`, `thud`, `tick` or `riser`, each with `at` and `volume`. Knocks shake the door.
 - `phone` fills the frame with a phone: `{"from": "Unknown number", "messages": [{"text": "Hello?"}]}`. A message buzzes in just before the line with the same text is spoken. Add `earlier` for older messages, and `becomes` with `becomesAt` to change the sender's name.
 - `black` shows an empty black screen and stops the music.
 - A spoken line can have an `effect` (`door`, `phone` or `echo`) and its own `subtitle`. Use `""` for no subtitle.
@@ -134,7 +155,7 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 
 ## Music
 
-Three music loops are included. `sunny.mp3` and `calm.mp3` are made by `scripts/make-music.mjs`, and `suspense.mp3` and the sound effects by `scripts/make-sounds.mjs`. Put your own files in `public/music/`.
+Four music loops are included. `sunny.mp3` and `calm.mp3` are made by `scripts/make-music.mjs`, and `suspense.mp3`, `musicbox.mp3` and the sound effects by `scripts/make-sounds.mjs`. Put your own files in `public/music/`.
 
 ## Add a style
 

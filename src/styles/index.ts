@@ -125,4 +125,17 @@ export const styles: Record<StyleId, Style> = {
     body: {...body, head: 0.54, leg: 0.84, arm: 0.68, armWidth: 0.15, legWidth: 0.19, torso: [0.5, 0.64, 0.32]},
     text: {font: 'Oswald', color: '#f4f1ea', edge: '#07080d', panel: '#07080dcc', radius: 6, accent: '#b3202a', calm: true, titleScale: 1.25},
   },
+  toybox: {
+    name: 'Toybox',
+    engine: '3d',
+    geometry: 'smooth',
+    material: 'plastic',
+    ground: 'lawn',
+    posesPerSecond: 60,
+    foliage: 'round',
+    saturation: 1.08,
+    vignette: 0.28,
+    body: {head: 0.78, headShape: 'box', torso: [0.8, 0.78, 0.44], arm: 0.86, armWidth: 0.31, leg: 0.68, legWidth: 0.39, stiff: true, scale: 0.76, face: 'printed'},
+    text: {font: 'Baloo 2', color: '#ffffff', edge: '#141016', panel: '#141016d9', radius: 22, accent: '#ffb629', titleScale: 1.1},
+  },
 };

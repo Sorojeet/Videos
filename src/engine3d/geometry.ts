@@ -23,9 +23,17 @@ const rumple = (g: THREE.BufferGeometry, amount: number, frequency: number) => {
 const lathe = (points: [number, number][]) =>
   new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), 24);
 
+/** A solid triangle, for the end of a pitched roof. */
+const gable = (w: number, h: number, d: number) => {
+  const outline = new THREE.Shape([new THREE.Vector2(-w / 2, -h / 2), new THREE.Vector2(w / 2, -h / 2), new THREE.Vector2(0, h / 2)]);
+  return new THREE.ExtrudeGeometry(outline, {depth: d, bevelEnabled: false}).translate(0, 0, -d / 2);
+};
+
 const build = (kind: Kind, shape: Shape, [w, h, d]: number[]): THREE.BufferGeometry => {
   const least = Math.min(w, h, d);
   if (shape === 'smile') return new THREE.TorusGeometry(w / 2, d / 2, 6, 14, Math.PI).rotateZ(Math.PI);
+
+  if (shape === 'gable') return gable(w, h, d);
 
   if (kind === 'cubes') return new RoundedBoxGeometry(w, h, d, 2, Math.min(0.035, least * 0.2));
 

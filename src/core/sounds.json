@@ -4,5 +4,11 @@
   "bang": {"raps": [0]},
   "buzz": {"raps": []},
   "heartbeat": {"raps": []},
-  "powercut": {"raps": []}
+  "powercut": {"raps": []},
+  "rumble": {"raps": []},
+  "whoosh": {"raps": []},
+  "chime": {"raps": []},
+  "thud": {"raps": []},
+  "tick": {"raps": []},
+  "riser": {"raps": []}
 }

@@ -10,6 +10,7 @@ import type {Look, Prop} from '../core/places';
 import type {ActorState} from '../core/pose';
 import type {Cast, Place} from '../core/schema';
 import type {Style3D} from '../styles/types';
+import {Lawn} from './Lawn';
 import {Ground, groundHeight} from './Ground';
 import {Part, StyleContext} from './Part';
 import {Person} from './Person';
@@ -21,7 +22,7 @@ export type WorldProps<S> = {
   props: Prop[];
   shot: Shot;
   mood: Mood;
-  people: {cast: Cast; state: ActorState; blink: boolean}[];
+  people: {cast: Cast; state: ActorState; blink: boolean; size: number; up: number}[];
   /** Seconds, already stepped to the style's pose rate. */
   t: number;
 };
@@ -36,29 +37,35 @@ const Camera: React.FC<{shot: Shot}> = ({shot}) => {
   return null;
 };
 
-const Scenery = memo<{style: Style3D; place: Place; props: Prop[]; mood: Mood; t: number}>(({style, place, props, mood, t}) => (
-  <>
-    {props.map((prop) => {
-      const drift = prop.type === 'cloud' ? t * 0.25 : 0;
-      const y = prop.y ?? (prop.type === 'slab' ? 0 : groundHeight(style, place, prop.x, prop.z));
-      // Boxy worlds look right when things line up with the grid.
-      const square = style.foliage === 'cubes' && !['house', 'rocket', 'snowman'].includes(prop.type);
-      const turn = square ? 0 : prop.turn;
-      return (
-        <group key={prop.seed} position={[prop.x + drift, y, prop.z]} rotation={[0, turn, 0]} scale={prop.scale}>
-          {partsOf(prop, style.foliage, mood).map((part, i) => (
-            <Part key={i} {...part} far={prop.z < -32 || prop.type === 'flower'} />
-          ))}
-        </group>
-      );
-    })}
-  </>
-));
+/** Only these change from frame to frame, so the rest are built once. */
+const live = ['cloud', 'tv', 'snowglobe', 'door'];
 
-export const World3D: React.FC<WorldProps<Style3D>> = ({style, place, look, props, shot, people, mood, t}) => {
+const PropView = memo<{style: Style3D; place: Place; prop: Prop; mood: Mood}>(
+  ({style, place, prop, mood}) => {
+    const drift = prop.type === 'cloud' ? mood.t * 0.25 : 0;
+    const y = prop.y ?? (prop.type === 'slab' ? 0 : groundHeight(style, place, prop.x, prop.z));
+    // Boxy worlds look right when things line up with the grid.
+    const square = style.foliage === 'cubes' && !['house', 'cottage', 'chair', 'car', 'rocket', 'snowman'].includes(prop.type);
+    return (
+      <group position={[prop.x + drift, y, prop.z]} rotation={[0, square ? 0 : prop.turn, 0]} scale={prop.scale}>
+        {partsOf(prop, style.foliage, mood).map((part, i) => (
+          <Part key={i} {...part} far={prop.z < -32 || prop.type === 'flower'} />
+        ))}
+      </group>
+    );
+  },
+  (a, b) =>
+    a.style === b.style && a.place === b.place && a.prop === b.prop && !live.includes(b.prop.type) &&
+    a.mood.night === b.mood.night && a.mood.lamp === b.mood.lamp && a.mood.snow === b.mood.snow,
+);
+
+const Scenery: React.FC<{style: Style3D; place: Place; props: Prop[]; mood: Mood}> = ({props, ...rest}) => props.map((prop) => <PropView key={prop.seed} prop={prop} {...rest} />);
+
+export const World3D: React.FC<WorldProps<Style3D>> = ({style, place, look, props, shot, people, mood}) => {
   const {width, height} = useVideoConfig();
   const n = style.pixelSize ?? 1;
   const [w, h] = [Math.round(width / n), Math.round(height / n)];
+  const snowy = mood.snow;
   const [tx, , tz] = shot.target;
   return (
     <AbsoluteFill>
@@ -98,9 +105,10 @@ export const World3D: React.FC<WorldProps<Style3D>> = ({style, place, look, prop
               }}
             />
             <Ground style={style} place={place} look={look} />
-            <Scenery style={style} place={place} props={props} mood={mood} t={t} />
-            {people.map((p) => (
-              <Person key={p.cast.id} cast={p.cast} body={style.body} state={p.state} blink={p.blink} y={groundHeight(style, place, p.state.x, p.state.z)} />
+            {style.ground === 'lawn' && !snowy && (place === 'meadow' || place === 'village') ? <Lawn style={style} place={place} look={look} /> : null}
+            <Scenery style={style} place={place} props={props} mood={mood} />
+            {people.map((p, i) => (
+              <Person key={i} size={p.size} cast={p.cast} body={style.body} state={p.state} blink={p.blink} y={groundHeight(style, place, p.state.x, p.state.z) + p.up} />
             ))}
           </StyleContext.Provider>
         </ThreeCanvas>

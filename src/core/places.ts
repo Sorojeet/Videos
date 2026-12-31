@@ -1,10 +1,11 @@
 import {clamp, mix, noise, seeded, smooth} from './math';
-import type {Place, Time} from './schema';
+import type {Place, SceneProp, Time, Weather} from './schema';
 
 export type PropType =
   | 'tree' | 'pine' | 'palm' | 'rock' | 'bush' | 'flower' | 'house' | 'building'
   | 'lamp' | 'cloud' | 'mountain' | 'snowman' | 'umbrella' | 'crater' | 'rocket' | 'slab'
-  | 'wall' | 'window' | 'door' | 'headboard' | 'nightstand' | 'wardrobe' | 'picture' | 'plant';
+  | 'wall' | 'window' | 'door' | 'headboard' | 'nightstand' | 'wardrobe' | 'picture' | 'plant'
+  | 'cottage' | 'clocktower' | 'glasswall' | 'snowglobe' | 'table' | 'chair' | 'radio' | 'tv' | 'box' | 'button' | 'car' | 'mailbox' | 'sign' | 'food' | 'pendant';
 
 export type Prop = {
   type: PropType;
@@ -20,6 +21,8 @@ export type Prop = {
   size?: [number, number, number];
   /** Slabs only: stands in front of whoever is behind its near edge, like a duvet. */
   near?: boolean;
+  /** Draw fewer parts, for things a long way off. */
+  simple?: boolean;
 };
 
 export type Look = {
@@ -50,10 +53,14 @@ const grounds: Record<Place, [string, string]> = {
   snow: ['#f1f6fc', '#d8e5f3'],
   moon: ['#a7a5b5', '#8d8a9f'],
   bedroom: ['#7d5a48', '#7d5a48'],
+  village: ['#6fbf45', '#5cab3c'],
+  kitchen: ['#c08a5a', '#c08a5a'],
 };
 
-export const lookOf = (place: Place, time: Time): Look => {
-  const [ground, ground2] = grounds[place];
+export const isIndoors = (place: Place) => place === 'bedroom' || place === 'kitchen';
+
+export const lookOf = (place: Place, time: Time, weather: Weather = 'clear'): Look => {
+  const [ground, ground2] = (weather === 'snowy' || weather === 'snowing') && !isIndoors(place) && place !== 'moon' ? grounds.snow : grounds[place];
   const sky = skies[time];
   if (place === 'moon') {
     return {...sky, ground, ground2, skyTop: '#05060f', skyLow: '#1d1b3a', stars: true, sun: '#fff8dd', light: '#ffffff', ambient: 0.9, key: 2.6, tintAmount: 0.05, tint: '#1d1b3a'};
@@ -72,7 +79,7 @@ export const WINDOW: [number, number, number] = [0.35, 2, BACK_WALL];
 export const heightAt = (place: Place, x: number, z: number) => {
   // The sand dips under the sea.
   if (place === 'beach') return -0.6 * smooth(8.5, 14, -z);
-  const size = {meadow: 3.4, city: 0, snow: 4, moon: 2.2, bedroom: 0}[place];
+  const size = {meadow: 3.4, city: 0, snow: 4, moon: 2.2, bedroom: 0, village: 1.6, kitchen: 0}[place];
   const away = clamp(smooth(3.5, 15, -z) + smooth(8, 20, Math.abs(x)) * 0.35);
   return size === 0 ? 0 : away * size * noise(x * 0.09 + 40, z * 0.09 + 40);
 };
@@ -156,7 +163,55 @@ export const propsFor = (place: Place, seed: string): Prop[] => {
     add('slab', BED_X, -1.52, 1, '#4c6a9c', {...still, near: true, size: [1.84, 1.08, 1.3]});
     add('slab', BED_X, -2.12, 1, '#c9d3e6', {...still, near: true, size: [1.86, 1.14, 0.26]});
   }
+  if (place === 'village') {
+    // Two rows of cottages face each other across a green, with more behind them as far as you can see.
+    const pastel = ['#f4d9c6', '#cfe3ee', '#f6e7b4', '#d9e8cf', '#efd0d6', '#e4dcf0'];
+    for (let i = 0; i < 12; i++) {
+      for (const side of [-1, 1]) {
+        const z = 9 - i * 5.4;
+        add('cottage', side * (5.1 + r(-0.3, 0.3)), z, 1, pick(pastel), {turn: -side * r(0.95, 1.2), simple: z < -20 || z > 6});
+        add('cottage', side * (11.4 + r(-0.6, 0.6)), z - 2.4, 1.05, pick(pastel), {turn: -side * r(0.2, 0.9), simple: true});
+        if (z < 2) add('cottage', side * (18 + r(-1, 1)), z - 1, 1.1, pick(pastel), {turn: r(-0.6, 0.6), simple: true});
+        if (i % 2 === 0) add('lamp', side * 2.8, z - 2.6, 1, '#4a5160', {turn: 0});
+      }
+    }
+    add('clocktower', 0, -27, 1.5, '#e9dcc4', {turn: 0});
+    row(8, 60, [-60, -54], (x, z) => add('mountain', x, z, r(5, 8), '#8fa6bd', {turn: 0}));
+  }
+  if (place === 'kitchen') {
+    const still = {turn: 0};
+    add('wall', 0, BACK_WALL, 1, '#e8d59a', still);
+    for (let i = -9; i <= 9; i++) add('slab', i * 0.62, 1.4, 1, '#a06f45', {...still, size: [0.025, 0.012, 9.2]});
+    add('window', -1.7, BACK_WALL + 0.06, 1, '#f6f2e8', still);
+    add('door', 1.75, BACK_WALL + 0.06, 1, '#7f9fae', still);
+    add('picture', 0.15, BACK_WALL + 0.06, 1, '#c98a5a', still);
+    add('pendant', 0, -1, 1, '#d9534a', still);
+    add('table', 0, -0.9, 1, '#a9683c', still);
+    add('food', 0, -0.8, 1, '#c97b2f', {...still, y: 0.8});
+    add('chair', -1.75, -1, 1, '#8a5534', {turn: Math.PI / 2});
+    add('chair', 1.75, -1, 1, '#8a5534', {turn: -Math.PI / 2});
+    add('plant', 3.2, BACK_WALL + 0.5, 1, '#4f8a5b', still);
+  }
   return out;
 };
+
+const usual: Partial<Record<PropType, string>> = {
+  tree: '#4caf3f', pine: '#3f7f6a', palm: '#4fae4a', rock: '#9aa3ad', bush: '#5fb84a', flower: '#ff6fa3', house: '#f3e3c3', cottage: '#f2ede2', building: '#7d8fb3', lamp: '#4a5160', mountain: '#7f9bb8',
+  snowman: '#ffffff', umbrella: '#ff5d5d', rocket: '#f4f4f8', clocktower: '#e9dcc4', glasswall: '#cfeaf7', snowglobe: '#8a5534', table: '#a9683c', chair: '#8a5534', radio: '#b5533c', tv: '#6b4a3a', box: '#c99a62',
+  button: '#e5342e', car: '#4f9e94', mailbox: '#d8453b', sign: '#e8c98c', food: '#c97b2f', door: '#7f9fae', plant: '#4f8a5b',
+};
+
+/** The props a scene adds, as the places describe theirs. */
+export const placed = (list: SceneProp[], place: Place, seed: string): Prop[] =>
+  list.map((p, i) => ({
+    type: p.type,
+    x: p.at[0],
+    z: p.at[1],
+    scale: p.scale,
+    turn: (p.turn * Math.PI) / 180,
+    color: p.color ?? usual[p.type] ?? '#ffffff',
+    seed: `${seed}-extra-${i}`,
+    ...(p.up ? {y: heightAt(place, p.at[0], p.at[1]) + p.up} : {}),
+  }));
 
 export const tinted = (color: string, look: Look) => mix(color, look.tint, look.tintAmount);

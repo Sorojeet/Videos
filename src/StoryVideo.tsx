@@ -2,42 +2,46 @@ import {Audio} from '@remotion/media';
 import {useMemo} from 'react';
 import {AbsoluteFill, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {activeLine, mouthAt, voiced, type SpokenLine, type SpokenScene} from './core/voice';
-import {cameraAt} from './core/camera';
+import {cameraAt, inTheWay} from './core/camera';
 import {lerp, smooth} from './core/math';
 import {joltAt, lightsAt, messageTimes} from './core/drama';
-import {lookOf, propsFor} from './core/places';
+import {lookOf, placed, propsFor} from './core/places';
 import {actorAt} from './core/pose';
 import type {Cast, Story} from './core/schema';
 import {World2D} from './engine2d/World2D';
 import {World3D} from './engine3d/World3D';
+import {Atmosphere, Falling} from './overlay/Atmosphere';
 import {Lighting, Vignette} from './overlay/Lighting';
 import {PhoneScreen} from './overlay/PhoneScreen';
 import {Sky} from './overlay/Sky';
-import {Caption, Title, Wipe} from './overlay/Text';
+import {Caption, OneWord, Title, Wipe} from './overlay/Text';
 import './overlay/fonts';
 import {styles} from './styles';
 import type {Style} from './styles/types';
 
-export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style; seed: string; offset?: number}> = ({scene, cast, style, seed, offset = 0}) => {
+export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style; seed: string; offset?: number; captions?: Story['captions']}> = ({scene, cast, style, seed, offset = 0, captions = 'lines'}) => {
   const frame = useCurrentFrame() + offset;
   const {fps, width, height} = useVideoConfig();
   const seconds = frame / fps;
   const rate = Math.min(style.posesPerSecond, fps);
   const t = Math.floor(seconds * rate + 1e-6) / rate;
-  const props = useMemo(() => propsFor(scene.place, seed), [scene.place, seed]);
-  const look = useMemo(() => lookOf(scene.place, scene.time), [scene.place, scene.time]);
+  const props = useMemo(() => {
+    const blocking = inTheWay(scene, width / height, cast);
+    return [...propsFor(scene.place, seed).filter((p) => !blocking(p)), ...placed(scene.props, scene.place, seed)];
+  }, [scene, cast, seed, width, height]);
+  const look = useMemo(() => lookOf(scene.place, scene.time, scene.weather), [scene.place, scene.time, scene.weather]);
   const people = scene.actors.flatMap((actor, i) => {
     const member = cast.find((c) => c.id === actor.who);
     const state = actorAt(actor, scene, i, t);
     const mouth = mouthAt(scene.lines, actor.who, t);
     if (mouth !== undefined) state.pose = {...state.pose, mouth};
-    return member ? [{cast: member, state, blink: (t + i * 1.3) % 3.4 < 0.13}] : [];
+    return member ? [{cast: member, state, size: actor.size, up: actor.up, blink: actor.blinkAt === undefined ? (t + i * 1.3) % 3.4 < 0.13 : t >= actor.blinkAt && t < actor.blinkAt + 0.3}] : [];
   });
   const lights = lightsAt(scene, t);
   const jolt = joltAt(scene, t);
   const night = scene.time === 'night' || scene.place === 'moon';
-  const mood = {night, lamp: night && lights.room > 0.5, hall: lights.hall > 0.5, jolt, visitor: scene.visitor};
-  const shot = cameraAt(scene, t, width / height);
+  const mood = {night, lamp: night && lights.room > 0.5, hall: lights.hall > 0.5, jolt, visitor: scene.visitor, snow: scene.weather === 'snowy' || scene.weather === 'snowing', t};
+  const shot = cameraAt(scene, t, width / height, cast);
   // Heavy knocks shake the frame a little.
   shot.target = [shot.target[0], shot.target[1] + jolt * 0.012, shot.target[2]];
   // The camera steps with the poses, or a followed character would jitter against it.
@@ -46,20 +50,22 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
   const line = scene.caption ? undefined : activeLine(scene, seconds);
   const said = line ? (line.subtitle ?? line.text) : '';
   const picture = scene.black ? null : (
-    <>
+    <Atmosphere scene={scene} t={seconds}>
       <Sky style={style} look={look} t={t} fireworks={scene.sky === 'fireworks'} />
       {style.engine === '3d' ? <World3D style={style} {...world} /> : <World2D style={style} {...world} />}
       <Lighting scene={scene} shot={shot} people={people} lights={lights} t={t} />
       {scene.phone ? <PhoneScreen look={style.text} phone={scene.phone} times={messageTimes(scene)} t={seconds} /> : null}
+      <Falling weather={scene.weather} t={t} />
       {style.vignette ? <Vignette amount={style.vignette} /> : null}
-    </>
+    </Atmosphere>
   );
   return (
     <AbsoluteFill style={scene.black ? {background: '#000'} : undefined}>
       {picture}
       {scene.title ? <Title look={style.text} text={scene.title} frame={frame} frames={frames} /> : null}
       {scene.caption ? <Caption look={style.text} text={scene.caption} frame={frame} frames={frames} /> : null}
-      {line && said ? <Caption key={line.start} look={style.text} text={said} words={said === line.text ? line.words : undefined} frame={frame - line.start * fps} frames={(line.until - line.start) * fps} /> : null}
+      {line && said && captions === 'words' ? <OneWord look={style.text} text={said} words={said === line.text ? line.words : undefined} frame={frame - line.start * fps} frames={frames} seconds={line.end - line.start} /> : null}
+      {line && said && captions === 'lines' ? <Caption key={line.start} look={style.text} text={said} words={said === line.text ? line.words : undefined} frame={frame - line.start * fps} frames={(line.until - line.start) * fps} /> : null}
     </AbsoluteFill>
   );
 };
@@ -124,8 +130,8 @@ export const StoryVideo: React.FC<Story> = (props) => {
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
       {story.scenes.map((scene, i) => (
-        <Sequence key={i} name={`Scene ${i + 1}: ${scene.place}`} from={starts[i].start} durationInFrames={starts[i].frames}>
-          <SceneView scene={scene} cast={story.cast} style={style} seed={story.seed} />
+        <Sequence key={i} name={`Scene ${i + 1}: ${scene.place}`} from={starts[i].start} durationInFrames={starts[i].frames} premountFor={20}>
+          <SceneView scene={scene} cast={story.cast} style={style} seed={story.seed} captions={story.captions} />
           <Speech lines={scene.lines} />
           <Effects scene={scene} />
         </Sequence>

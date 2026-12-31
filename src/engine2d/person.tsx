@@ -105,6 +105,20 @@ export const drawPerson = (cast: Cast, body: Body, state: ActorState, cameraYaw:
     <g key="torso" transform={`translate(${low.x} ${low.y}) rotate(${angle})`}>
       <rect x={-width / 2} y={-th} width={width} height={th * 1.06} rx={0.13} fill={pen.fill(cast.top)} {...ink} />
       <path d={`M${-width / 2} ${-th * 0.16}H${width / 2}V${-0.02}Q${width / 2} ${th * 0.08} ${width / 2 - 0.1} ${th * 0.08}H${-width / 2 + 0.1}Q${-width / 2} ${th * 0.08} ${-width / 2} -0.02Z`} fill={pen.solid(robot ? metal : cast.bottom)} {...ink} />
+      {!robot && front > 0.3 && cast.outfit === 'hoodie' ? (
+        <>
+          <rect x={-width * 0.44} y={-th * 1.05} width={width * 0.88} height={th * 0.16} rx={th * 0.08} fill={pen.solid(shade(cast.top, -0.12))} />
+          <rect x={-width * 0.28 + side * 0.06} y={-th * 0.46} width={width * 0.56} height={th * 0.24} rx={0.04} fill={pen.solid(shade(cast.top, -0.12))} />
+          {[-1, 1].map((s) => <path key={s} d={`M${s * width * 0.12 + side * 0.06} ${-th * 0.9}v${th * 0.28}`} stroke={pen.solid('#ffffff')} strokeWidth={0.028} strokeLinecap="round" />)}
+        </>
+      ) : null}
+      {!robot && front > 0.3 && cast.outfit === 'coat' ? (
+        <>
+          <path d={`M${side * 0.06 - width * 0.17} ${-th}h${width * 0.34}L${side * 0.06} ${-th * 0.48}Z`} fill={pen.solid('#f7f4ec')} />
+          <path d={`M${side * 0.06} ${-th * 0.48}V${th * 0.06}`} stroke={pen.solid(shade(cast.top, -0.3))} strokeWidth={0.015} />
+          {[0.36, 0.2].map((y) => <circle key={y} cx={side * 0.06 + 0.04} cy={-th * y} r={0.02} fill={pen.solid(shade(cast.top, -0.45))} />)}
+        </>
+      ) : null}
       {robot && front > 0 ? <rect x={-width * 0.25 + side * 0.06} y={-th * 0.78} width={width * 0.5} height={th * 0.3} rx={0.03} fill="#ffe27a" /> : null}
     </g>
   );
@@ -116,10 +130,13 @@ export const drawPerson = (cast: Cast, body: Body, state: ActorState, cameraYaw:
   const slide = side * r * 0.5;
   const eyeInk = robot ? '#9dfcff' : '#23202b';
   const squeeze = 1 - Math.abs(side) * 0.25;
-  const hair = robot ? 'none' : cast.hairStyle;
+  const hair = robot ? 'none' : cast.hairStyle === 'bun' ? 'long' : cast.hairStyle;
   const hairFill = pen.fill(cast.hair);
   const R = r * 1.07;
-  const {feel} = pose;
+  const shocked = pose.feel === 'shocked';
+  // Shock and sorrow use the raised brows of fear.
+  const feel = shocked || pose.feel === 'sad' ? 'scared' : pose.feel;
+  const mouth = shocked ? Math.max(0.6, pose.mouth) : pose.mouth;
   const [lipEnd, lipMiddle] = feel === 'scared' ? [0.5, 0.36] : feel === 'calm' ? [0.44, 0.47] : [0.34, 0.56];
   const headPlace = `translate(${centre.x} ${centre.y}) rotate(${headTilt})`;
   // Long hair hangs behind the body, unless the character has their back to us.
@@ -155,14 +172,15 @@ export const drawPerson = (cast: Cast, body: Body, state: ActorState, cameraYaw:
                 {feel === 'scared' || feel === 'sinister' ? (
                   <path d={`M${x - r * 0.17} ${r * (-0.32 - brow)}L${x + r * 0.17} ${r * (-0.32 + brow)}`} stroke={robot ? eyeInk : pen.solid(shade(cast.hair, -0.3))} strokeWidth={r * 0.075} strokeLinecap="round" />
                 ) : null}
+                {!robot && pose.feel === 'sad' ? <ellipse cx={x + s * r * 0.05} cy={r * 0.36} rx={r * 0.06} ry={r * 0.16} fill={pen.solid('#8fd4f4')} /> : null}
                 {!robot && feel === 'happy' ? <ellipse cx={s * r * 0.6 * squeeze + slide} cy={r * 0.3} rx={r * 0.15} ry={r * 0.09} fill={pen.solid(mix(cast.skin, '#ff5a5a', 0.4))} /> : null}
               </g>
             );
           })}
           {feel === 'sinister' ? (
-            <path d={`M${slide - r * 0.46} ${r * 0.26}Q${slide} ${r * 0.52} ${slide + r * 0.46} ${r * 0.26}Q${slide} ${r * (0.62 + pose.mouth * 0.5)} ${slide - r * 0.46} ${r * 0.26}Z`} fill={robot ? eyeInk : '#2a0d12'} stroke={eyeInk} strokeWidth={r * 0.05} strokeLinejoin="round" />
-          ) : pose.mouth > 0.25 ? (
-            <ellipse cx={slide} cy={r * 0.42} rx={r * (feel === 'happy' ? 0.21 : 0.15)} ry={r * (0.05 + pose.mouth * 0.17)} fill={robot ? eyeInk : '#7a2430'} />
+            <path d={`M${slide - r * 0.46} ${r * 0.26}Q${slide} ${r * 0.52} ${slide + r * 0.46} ${r * 0.26}Q${slide} ${r * (0.62 + mouth * 0.5)} ${slide - r * 0.46} ${r * 0.26}Z`} fill={robot ? eyeInk : '#2a0d12'} stroke={eyeInk} strokeWidth={r * 0.05} strokeLinejoin="round" />
+          ) : mouth > 0.25 ? (
+            <ellipse cx={slide} cy={r * 0.42} rx={r * (feel === 'happy' ? 0.21 : 0.15)} ry={r * (0.05 + mouth * 0.17)} fill={robot ? eyeInk : '#7a2430'} />
           ) : (
             <path d={`M${slide - r * 0.2} ${r * lipEnd}Q${slide} ${r * lipMiddle} ${slide + r * 0.2} ${r * lipEnd}`} fill="none" stroke={eyeInk} strokeWidth={r * 0.075} strokeLinecap="round" />
           )}
@@ -175,6 +193,8 @@ export const drawPerson = (cast: Cast, body: Body, state: ActorState, cameraYaw:
           <circle r={R} fill={hairFill} {...ink} />
         )
       ) : null}
+      {hair === 'messy' ? [-0.6, -0.25, 0.15, 0.5].map((k) => <path key={k} d={`M${k * r - r * 0.2} ${-r * 0.92}L${k * r * 1.25} ${-r * 1.38}L${k * r + r * 0.22} ${-r * 0.88}Z`} fill={pen.solid(cast.hair)} {...ink} />) : null}
+      {cast.hairStyle === 'bun' && !robot ? <circle cy={-r * 1.28} r={r * 0.36} fill={hairFill} {...ink} /> : null}
       {hair === 'cap' && facing ? <rect x={slide * 1.5 - r * 0.72} y={-r * 0.62} width={r * 1.44} height={r * 0.2} rx={r * 0.1} fill={pen.solid(shade(cast.hair, -0.2))} {...ink} /> : null}
     </g>
   );

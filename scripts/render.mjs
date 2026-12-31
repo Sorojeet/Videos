@@ -2,7 +2,7 @@
 import {spawnSync} from 'node:child_process';
 import {existsSync, readdirSync, readFileSync} from 'node:fs';
 
-const STYLES = ['lowpoly', 'blocky', 'clay', 'toon', 'pixel', 'flat', 'paper', 'sketch', 'noir'];
+const STYLES = ['lowpoly', 'blocky', 'clay', 'toon', 'pixel', 'flat', 'paper', 'sketch', 'noir', 'toybox'];
 const FORMATS = ['landscape', 'portrait', 'square'];
 const args = process.argv.slice(2);
 const name = args.find((a) => !a.startsWith('--'));

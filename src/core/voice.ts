@@ -21,18 +21,19 @@ const keyOf = (voice: string, pace: number, text: string, effect: string) => `2|
 export const voiced = (story: Story): Omit<Story, 'scenes'> & {scenes: SpokenScene[]} => ({
   ...story,
   scenes: story.scenes.map((scene) => {
-    let next = 0.15;
+    const quick = story.cuts === 'quick';
+    let next = quick ? 0 : 0.15;
     const lines = scene.says.map((line): SpokenLine => {
       const speaker = story.cast.find((c) => c.id === line.who);
       const key = keyOf(speaker?.voice ?? story.narrator, speaker?.pace ?? 1, line.text, line.effect);
       const found = (recordings as Record<string, Recording>)[key];
-      const start = line.at ?? next + line.pause;
+      const start = line.at ?? next + line.pause * (quick ? 0.35 : 1);
       // Not recorded yet: hold roughly the right amount of time, in silence.
       const end = start + (found?.seconds ?? line.text.split(/\s+/).length * 0.36 + 0.3);
       next = end;
       return {who: line.who, text: line.text, subtitle: line.subtitle, start, end, file: found?.file, words: found?.words, mouth: found?.mouth};
     });
-    return {...scene, lines, seconds: Math.max(scene.seconds, ...lines.map((l) => l.end + 0.6))};
+    return {...scene, lines, seconds: Math.max(scene.seconds, ...lines.map((l) => l.end + (quick ? 0.05 : 0.6)))};
   }),
 });
 
