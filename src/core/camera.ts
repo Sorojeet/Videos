@@ -92,7 +92,7 @@ export const cameraAt = (scene: Scene, t: number, aspect: number, cast: Cast[] =
   if (move === 'push') distance *= near ? lerp(1.12, 0.94, p) : lerp(1.2, 0.85, p);
   if (move === 'pull') distance *= near ? lerp(0.92, 1.3, p) : lerp(0.8, 1.35, p);
   if (move === 'orbit') yaw += lerp(-0.42, 0.42, p);
-  if (move === 'pan') cx += lerp(-1, 1, p) * (framing ? distance * 0.12 : 2.2);
+  if (move === 'pan') cx += lerp(-1, 1, p) * (framing ? distance * (spots.length > 1 ? 0.045 : 0.12) : 2.2);
   if (move === 'rise') h = framing ? height + lerp(-0.3, 0.6, p) * distance * 0.3 : lerp(height * 0.4, height * 1.9, p);
   if (move === 'arc') {
     yaw += way * lerp(-0.24, 0.2, p);
@@ -106,9 +106,14 @@ export const cameraAt = (scene: Scene, t: number, aspect: number, cast: Cast[] =
   }
   if (move === 'whip') {
     yaw -= way * 0.75 * (1 - land(t / 0.36));
-    distance *= lerp(1.04, 0.95, p);
+    // It keeps drifting round after it lands, so the shot never goes dead.
+    yaw += way * 0.2 * p;
+    distance *= lerp(1.06, 0.88, p);
   }
-  if (move === 'crash') distance *= lerp(near ? 1.5 : 1.7, 1, land(t / 0.4)) * lerp(1, 0.95, p);
+  if (move === 'crash') {
+    yaw += way * 0.12 * p;
+    distance *= lerp(near ? 1.5 : 1.7, 1, land(t / 0.4)) * lerp(1.04, 0.86, p);
+  }
   if (move === 'vertigo') {
     // The subject stays the same size while the world behind stretches away.
     fov = lerp(lens * 0.72, Math.min(68, lens * 1.75), p);
@@ -128,7 +133,7 @@ export const cameraAt = (scene: Scene, t: number, aspect: number, cast: Cast[] =
   }
 
   // Slides along beside the subject, so near things pass faster than far ones.
-  const slide = move === 'truck' ? way * lerp(-0.2, 0.13, p) * seen * Math.min(1, aspect) : 0;
+  const slide = move === 'truck' ? (at ? 0.4 : 1) * way * lerp(-0.2, 0.13, p) * seen * Math.min(1, aspect) : 0;
   // Nobody holds a camera perfectly still.
   const sway = (o: number, speed: number) => (noise(t * speed + o * 7.3, o, scene.seconds) - 0.5) * 2 * drift;
   yaw += sway(1, 0.9) * 0.022;

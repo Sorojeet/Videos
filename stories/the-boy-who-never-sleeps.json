@@ -1130,11 +1130,11 @@
       "camera": {
         "move": "push",
         "at": [
-          0.05,
+          -0.2,
           0.95,
-          -0.7
+          -0.8
         ],
-        "distance": 5.4,
+        "distance": 5.8,
         "height": 1.9,
         "angle": -14
       },

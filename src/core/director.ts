@@ -87,8 +87,11 @@ const film = (scene: Scene, i: number, before: {side: 1 | -1; move: Move; low: b
 
   const roll = shot === 'overhead' ? 0 : scene.tone === 'dread' || (alarmed && shot !== 'wide') ? -side * 6 : move === 'whip' || shot === 'low' ? -side * 3 : 0;
   const drift = scene.tone === 'dread' || alarmed ? 1.5 : tense(scene) ? 1.1 : 0.7;
+  // The clock is on the front of its tower, not in the middle. Circling the middle would lose it from the frame.
+  const clock = scene.place === 'village' && at && Math.abs(at[0]) < 1 && at[2] < -26 && at[2] > -28;
   return {
     ...camera,
+    ...(clock ? {at: [at[0], at[1], -25.4] as Camera['at'], distance: Math.max(2, camera.distance - 1.6)} : {}),
     move,
     angle: flat ? clamp(angle, -14, 14) : angle,
     pitch: camera.pitch ?? (flat ? clamp(pitch, shot === 'overhead' ? 72 : -7, shot === 'overhead' ? 72 : 9) : pitch),

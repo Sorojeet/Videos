@@ -50,9 +50,11 @@ scene: one sentence of narration (sometimes two very short ones) and one shot.
   "place": ${list(places)}. village has two rows of cottages and a clock tower. kitchen and bedroom are indoors, and the kitchen table is at [0, -0.9], so people sit or stand behind it at z -1.8 or in front at z 0.5.
   "time": ${list(times)}    "weather": ${list(weathers)} (snowy has snow on the ground but none falling)
   "tone": ${list(tones)}. Start natural, then let the colour change with the story.
-  "camera": {"shot": ${list(shotSizes)}, "move": ${list(cameraMoves)}, "focus": a cast id, "angle": degrees around, -40 to 40}
+  "camera": {"shot": ${list(shotSizes)}, "move": ${list(cameraMoves)}, "focus": a cast id, "angle": degrees around, -40 to 40, "pitch", "roll", "lens"}
+     The studio picks the side, height, lens and move of every shot by itself, to suit the feeling and to differ from the last one. So usually give only shot and focus. Ask for a move only at a big moment: crash rushes in on a shock, vertigo stretches the world behind a still face, crane opens on a new place, whip snaps to a surprise. A bang or thud sound also makes the camera jump.
+     Leave out pitch (below 0 looks up), roll (lean, in degrees) and lens (24 isolates a face, 50 exaggerates depth) unless a shot depends on them.
      shot frames whoever is in the scene, or only focus if you give it. To look at a thing instead, leave out shot and give "at": [x, height, z], "distance" in metres and "height" of the camera.
-  "actors": [{"who", "from": [x, z], "to": [x, z], "arrive": seconds, "travel": walk | run | back, "action": ${list(actions)}, "face": ${list(faces)}, "feel": ${list(feelings)}, "holds": phone, "size": 1, "up": 0, "blinkAt": seconds, "eyes": open | closed}]
+  "actors": [{"who", "from": [x, z], "to": [x, z], "arrive": seconds, "travel": walk | run | back, "action": ${list(actions)}, "face": ${list(faces)}, "turn": degrees turned from face, "feel": ${list(feelings)}, "holds": phone, "size": 1, "up": 0, "blinkAt": seconds, "eyes": open | closed}]
      Give anyone asleep "eyes": "closed".
      x runs left to right and z towards the camera. Keep people within 3 metres of [0, 0] and at least 0.9 apart. "to" with "travel" moves them. face away shows their back.
      Only use a giant with people who are already outdoors. For someone indoors, put {"type": "eyewindow", "at": [0.35, -3.14]} in the bedroom, or "at": [-1.7, -3.14] in the kitchen: a giant eye looks in through the window.

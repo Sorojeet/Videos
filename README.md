@@ -75,11 +75,25 @@ A story is one JSON file in `stories/`: a cast, then a list of scenes.
 | `travel` | `walk`, `run`, `back` (how an actor gets from `from` to `to`) |
 | `face` | `camera`, `left`, `right`, `away` |
 | `enter` (story or scene) | `wipe`, `fade`, `cut` |
-| camera `move` | `static`, `push`, `pull`, `orbit`, `pan`, `rise`, `follow` |
+| camera `move` | `static`, `push`, `pull`, `orbit`, `pan`, `rise`, `follow`, `arc`, `crane`, `truck`, `whip`, `crash`, `vertigo` |
 
 Positions are `[x, z]` in metres. `x` runs left to right, `z` runs towards the camera, and `[0, 0]` is centre stage. Keep actors within about 5 metres of the centre.
 
 `title` is large text at the top of the frame. `caption` is a line at the bottom that appears word by word.
+
+## How shots are filmed
+
+You say what a shot is of, and the studio films it. `src/core/director.ts` picks a side, a height, a lens and a move for each shot, to suit the feeling and to differ from the shot before. Frightened people are seen from above, threatening ones from below, and a `bang` or `thud` makes the camera jump.
+
+Anything you set yourself wins:
+
+- `camera.move`: any move except `push`, which counts as "you choose".
+- `camera.angle`: beyond 16 degrees either way.
+- `camera.pitch`: how far the camera looks down, in degrees. Below 0 it looks up.
+- `camera.roll`: how far it leans. `camera.lens`: 24 isolates a face, 50 exaggerates depth. `camera.drift`: how much it sways, where 1 is noticeable.
+- `camera.hold: true` films one shot exactly as written. `"camerawork": "steady"` does that for the whole story.
+
+Styles with `cinematic: true` (`blocky` and `toybox`) also get film lights, a soft background behind the subject, motion blur, contact shadows and glow. That finish is in `src/engine3d/Film.tsx`.
 
 ## Give characters a voice
 
@@ -172,7 +186,7 @@ Styles live in `src/styles/index.ts`. Add the name to `styleIds` in `src/core/sc
 
 ## Without a graphics card
 
-On a server, set `STUDIO_GL=swangle`. Expect the 3D styles to render more slowly.
+On a server, set `STUDIO_GL=swangle`. Expect the 3D styles to render slowly: about a second a frame for `blocky` and `toybox`. The video is made in parts, so if a render is cut short, run it again with `--resume`. Add `--frames=0-299` to try only a piece of it.
 
 ## Licences
 
