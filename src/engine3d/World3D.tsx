@@ -38,7 +38,7 @@ const Camera: React.FC<{shot: Shot}> = ({shot}) => {
 };
 
 /** Only these change from frame to frame, so the rest are built once. */
-const live = ['cloud', 'tv', 'snowglobe', 'door'];
+const live = ['cloud', 'tv', 'snowglobe', 'door', 'eyewindow'];
 
 const PropView = memo<{style: Style3D; place: Place; prop: Prop; mood: Mood}>(
   ({style, place, prop, mood}) => {

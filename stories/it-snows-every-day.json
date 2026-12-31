@@ -13,8 +13,7 @@
     {"id": "teacher", "height": 1, "skin": "#8f5c40", "hair": "#2a2024", "hairStyle": "bun", "outfit": "coat", "top": "#8a4f7d", "bottom": "#3c3140"},
     {"id": "neighbour", "height": 1, "skin": "#efbd95", "hair": "#d9a441", "hairStyle": "long", "top": "#d9667b", "bottom": "#4c5a80"},
     {"id": "grandpa", "height": 0.96, "skin": "#edc3a4", "hair": "#d8d8dc", "hairStyle": "short", "outfit": "coat", "top": "#4d6b8a", "bottom": "#5a4b40"},
-    {"id": "lily", "height": 0.85, "skin": "#e9b18c", "hair": "#33222b", "hairStyle": "long", "outfit": "hoodie", "top": "#f0b429", "bottom": "#50689c"},
-    {"id": "stranger", "height": 1, "skin": "#d9a27c", "hair": "#3b2a22", "hairStyle": "short", "top": "#53658f", "bottom": "#333333"}
+    {"id": "lily", "height": 0.85, "skin": "#e9b18c", "hair": "#33222b", "hairStyle": "long", "outfit": "hoodie", "top": "#f0b429", "bottom": "#50689c"}
   ],
   "scenes": [
     {"seconds": 1, "place": "village", "weather": "snowing", "camera": {"at": [0, 3.6, -9], "distance": 14, "height": 8, "move": "push"}, "says": [{"text": "In my town, it snows every single day."}], "sounds": [{"sound": "chime", "volume": 0.5}]},
@@ -45,7 +44,7 @@
     {"seconds": 1.4, "place": "bedroom", "tone": "golden", "camera": {"shot": "medium", "focus": "lily", "move": "push"}, "actors": [{"who": "lily", "from": [0.7, -0.75], "action": "wave"}], "says": [{"text": "And she waved back."}]},
     {"seconds": 1.8, "place": "bedroom", "tone": "bleak", "shake": {"at": 0.5, "power": 1.8, "seconds": 3}, "camera": {"shot": "medium", "focus": "lily", "move": "static"}, "actors": [{"who": "lily", "from": [0.7, -0.75], "feel": "scared", "action": "brace"}], "says": [{"text": "Then... her room started to shake."}], "sounds": [{"sound": "rumble", "at": 0.4}]},
     {"seconds": 1, "place": "bedroom", "tone": "dread", "weather": "snowing", "camera": {"shot": "close", "focus": "lily", "move": "push"}, "actors": [{"who": "lily", "from": [0.7, -0.75], "feel": "shocked", "action": "lookup"}], "says": [{"text": "And it began to snow."}], "sounds": [{"sound": "riser", "volume": 0.8}]},
-    {"seconds": 2.2, "place": "meadow", "time": "sunset", "weather": "snowing", "tone": "dread", "camera": {"at": [0, 5, -8], "distance": 9, "height": 0.8, "move": "push"}, "actors": [{"who": "lily", "from": [0, -1], "face": "away", "action": "lookup"}, {"who": "stranger", "from": [0, -44], "size": 22, "up": -17, "feel": "sinister"}], "sounds": [{"sound": "bang", "volume": 1}]},
+    {"seconds": 2.2, "place": "bedroom", "tone": "dread", "weather": "snowing", "camera": {"at": [0.35, 1.6, -2.6], "distance": 3.5, "height": 1.9, "move": "push"}, "props": [{"type": "eyewindow", "at": [0.35, -3.14]}], "actors": [{"who": "lily", "from": [0.05, -1.9], "face": "away", "action": "lookup"}], "sounds": [{"sound": "bang", "volume": 1}]},
     {"seconds": 1, "place": "snow", "weather": "snowy", "tone": "cold", "camera": {"shot": "close", "move": "push"}, "actors": [{"who": "nora", "feel": "scared", "action": "talk"}], "says": [{"text": "So I yelled the only thing I know."}]},
     {"seconds": 1.6, "black": true, "says": [{"text": "Hold on to something!", "pause": 0.8}], "sounds": [{"sound": "rumble", "at": 1.4}]}
   ]

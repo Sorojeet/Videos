@@ -5,7 +5,7 @@ export type PropType =
   | 'tree' | 'pine' | 'palm' | 'rock' | 'bush' | 'flower' | 'house' | 'building'
   | 'lamp' | 'cloud' | 'mountain' | 'snowman' | 'umbrella' | 'crater' | 'rocket' | 'slab'
   | 'wall' | 'window' | 'door' | 'headboard' | 'nightstand' | 'wardrobe' | 'picture' | 'plant'
-  | 'cottage' | 'clocktower' | 'glasswall' | 'snowglobe' | 'table' | 'chair' | 'radio' | 'tv' | 'box' | 'button' | 'car' | 'mailbox' | 'sign' | 'food' | 'pendant';
+  | 'cottage' | 'clocktower' | 'glasswall' | 'snowglobe' | 'table' | 'chair' | 'radio' | 'tv' | 'box' | 'button' | 'car' | 'mailbox' | 'sign' | 'food' | 'pendant' | 'eyewindow';
 
 export type Prop = {
   type: PropType;
@@ -198,7 +198,7 @@ export const propsFor = (place: Place, seed: string): Prop[] => {
 const usual: Partial<Record<PropType, string>> = {
   tree: '#4caf3f', pine: '#3f7f6a', palm: '#4fae4a', rock: '#9aa3ad', bush: '#5fb84a', flower: '#ff6fa3', house: '#f3e3c3', cottage: '#f2ede2', building: '#7d8fb3', lamp: '#4a5160', mountain: '#7f9bb8',
   snowman: '#ffffff', umbrella: '#ff5d5d', rocket: '#f4f4f8', clocktower: '#e9dcc4', glasswall: '#cfeaf7', snowglobe: '#8a5534', table: '#a9683c', chair: '#8a5534', radio: '#b5533c', tv: '#6b4a3a', box: '#c99a62',
-  button: '#e5342e', car: '#4f9e94', mailbox: '#d8453b', sign: '#e8c98c', food: '#c97b2f', door: '#7f9fae', plant: '#4f8a5b',
+  button: '#e5342e', car: '#4f9e94', mailbox: '#d8453b', sign: '#e8c98c', food: '#c97b2f', eyewindow: '#d9a27c', door: '#7f9fae', plant: '#4f8a5b',
 };
 
 /** The props a scene adds, as the places describe theirs. */

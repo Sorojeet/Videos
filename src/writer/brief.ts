@@ -54,6 +54,7 @@ scene: one sentence of narration (sometimes two very short ones) and one shot.
      shot frames whoever is in the scene, or only focus if you give it. To look at a thing instead, leave out shot and give "at": [x, height, z], "distance" in metres and "height" of the camera.
   "actors": [{"who", "from": [x, z], "to": [x, z], "arrive": seconds, "travel": walk | run | back, "action": ${list(actions)}, "face": ${list(faces)}, "feel": ${list(feelings)}, "holds": phone, "size": 1, "up": 0, "blinkAt": seconds}]
      x runs left to right and z towards the camera. Keep people within 3 metres of [0, 0] and at least 0.9 apart. "to" with "travel" moves them. face away shows their back.
+     Only use a giant with people who are already outdoors. For someone indoors, put {"type": "eyewindow", "at": [0.35, -3.14]} in the bedroom, or "at": [-1.7, -3.14] in the kitchen: a giant eye looks in through the window.
      A giant beyond the hills: "from": [0, -44], "size": 24, "up": -15, seen with camera {"at": [0, 5, -8], "distance": 9, "height": 0.8}, best in snow or meadow.
   "props": [{"type": ${list(sceneProps)}, "at": [x, z], "up": metres, "scale": 1, "turn": degrees, "color"}]
   "shake": {"at", "seconds", "power": 0.5 to 3}    "black": true for an empty black screen
@@ -62,6 +63,7 @@ scene: one sentence of narration (sometimes two very short ones) and one shot.
 
 HOW TO SHOOT IT
 - A new shot for every sentence. Never use the same shot size twice in a row. Go wide for the rule, close for faces, extreme or low for shock.
+- Keep people where they are. Someone in a room stays in that room until a shot shows them leave, or a line says they went somewhere else. Check each scene's place against the one before it for everyone in it.
 - Show the clue on screen before the words explain it. Show the reveal in the widest or the closest shot of the story.
 - Most scenes have 1 to 3 actors with a feel and an action that fit the line. Several smiling people doing the same thing are unsettling.
 - Everything must be shown with the places, props and actions listed here. Choose a story that they can show.

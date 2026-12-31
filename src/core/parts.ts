@@ -307,6 +307,30 @@ export const partsOf = (prop: Prop, foliage: Foliage, {night, lamp, hall, jolt, 
         ...face(1.02, 1),
       ];
     }
+    case 'eyewindow': {
+      // A window with a giant's eye pressed up to the glass. It covers a room's own window.
+      const frame = '#d8d3cc';
+      const cloth = '#5a4a72';
+      const shut = t % 2.6 > 1.5 && t % 2.6 < 1.68;
+      const look = Math.sin(t * 1.1) * 0.05;
+      return [
+        part('box', [1.02, 1.42, 0.04], [0, 2, 0.06], frame),
+        part('box', [0.9, 1.3, 0.04], [0, 2, 0.075], c),
+        ...(shut
+          ? [part('box', [0.78, 0.05, 0.03], [0, 1.92, 0.11], shade(c, -0.55))]
+          : [
+              part('ball', [0.86, 0.76, 0.05], [0, 1.96, 0.085], shade(c, -0.5)),
+              part('ball', [0.8, 0.7, 0.05], [0, 1.96, 0.1], '#ffffff'),
+              part('ball', [0.46, 0.46, 0.05], [look, 1.94, 0.115], '#6b4a35'),
+              part('ball', [0.26, 0.26, 0.05], [look, 1.94, 0.13], '#15100f'),
+              part('ball', [0.09, 0.09, 0.04], [look + 0.09, 2.04, 0.145], '#ffffff', {glow: true}),
+            ]),
+        part('box', [0.84, 0.13, 0.04], [0, 2.5, 0.1], shade(c, -0.7), {roll: -0.12}),
+        part('box', [0.05, 1.3, 0.03], [0, 2, 0.175], frame),
+        part('box', [0.9, 0.05, 0.03], [0, 2, 0.175], frame),
+        ...[-1, 1].flatMap((k) => [part('box', [0.24, 1.85, 0.1], [k * 0.62, 1.92, 0.16], cloth), part('box', [0.1, 1.85, 0.1], [k * 0.56, 1.92, 0.18], shade(cloth, 0.12))]),
+      ];
+    }
     case 'glasswall':
       return [
         part('box', [9, 9, 0.06], [0, 4.5, 0], c, {clear: 0.3}),

@@ -14,7 +14,7 @@ export const outfits = ['plain', 'hoodie', 'coat'] as const;
 /** Props a scene can add to its place. */
 export const sceneProps = [
   'tree', 'pine', 'palm', 'rock', 'bush', 'flower', 'house', 'cottage', 'building', 'lamp', 'mountain', 'snowman', 'umbrella', 'rocket',
-  'clocktower', 'glasswall', 'snowglobe', 'table', 'chair', 'radio', 'tv', 'box', 'button', 'car', 'mailbox', 'sign', 'food', 'door', 'plant',
+  'clocktower', 'glasswall', 'snowglobe', 'table', 'chair', 'radio', 'tv', 'box', 'button', 'car', 'mailbox', 'sign', 'food', 'door', 'plant', 'eyewindow',
 ] as const;
 export const cameraMoves = ['static', 'push', 'pull', 'orbit', 'pan', 'rise', 'follow'] as const;
 export const faces = ['camera', 'left', 'right', 'away'] as const;
