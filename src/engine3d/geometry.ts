@@ -53,7 +53,7 @@ const build = (kind: Kind, shape: Shape, [w, h, d]: number[]): THREE.BufferGeome
   // Extra segments so that clay has points to rumple.
   const g = {
     ball: () => new THREE.SphereGeometry(0.5, 28, 20).scale(w, h, d),
-    box: () => new RoundedBoxGeometry(w, h, d, 5, least * (kind === 'lumpy' ? 0.32 : 0.16)),
+    box: () => new RoundedBoxGeometry(w, h, d, kind === 'lumpy' ? 5 : 3, least * (kind === 'lumpy' ? 0.32 : 0.16)),
     limb: () => new THREE.CapsuleGeometry(w / 2, Math.max(0.001, h - w), 6, 16, 4).scale(1, 1, d / w),
     cone: () => lathe([[0, -0.5], [0.46, -0.5], [0.5, -0.45], [0.47, -0.38], [0.07, 0.44], [0.035, 0.49], [0, 0.5]]).scale(w, h, d),
     cylinder: () => lathe([[0, -0.5], [0.45, -0.5], [0.5, -0.46], [0.5, 0], [0.5, 0.46], [0.45, 0.5], [0, 0.5]]).scale(w, h, d),
@@ -64,7 +64,9 @@ const build = (kind: Kind, shape: Shape, [w, h, d]: number[]): THREE.BufferGeome
   return rumple(mergeVertices(g, 1e-4), Math.min(0.12, least * 0.07), 2.2 / Math.max(least, 0.12));
 };
 
-export const geometryFor = (kind: Kind, shape: Shape, size: [number, number, number]) => {
+/** `plain` skips the rounded edges, for boxes too far away or too thin to show them. They take hundreds of times longer to draw. */
+export const geometryFor = (kind: Kind, shape: Shape, size: [number, number, number], plain = false): THREE.BufferGeometry => {
+  if (plain && kind !== 'lumpy' && (shape === 'box' || (kind === 'cubes' && shape !== 'smile' && shape !== 'gable'))) return geometryFor('facets', 'box', size);
   const key = `${kind}|${shape}|${size.map((v) => v.toFixed(3)).join()}`;
   let g = cache.get(key);
   if (!g) cache.set(key, (g = build(kind, shape, size)));

@@ -33,17 +33,17 @@ export type Rig = {
 
 const day: Rig = {
   key: {color: '#ffedc8', power: 2.45},
-  fill: {color: '#9cc4ff', power: 0.34},
+  fill: {color: '#9cc4ff', power: 0.26},
   rim: {color: '#fff6e0', power: 3.4},
   kicker: {color: '#ffcf8c', power: 2},
   top: {color: '#ffffff', power: 0.22},
   bounce: {color: '#ffe9cf', power: 0.2},
   eye: {color: '#fff6ea', power: 0.14},
-  sky: {color: '#b4d6ff', power: 0.34},
+  sky: {color: '#b4d6ff', power: 0.27},
   fog: {color: '#d5ebf8', near: 14, far: 85, mist: 0.32},
-  beams: {color: '#fff1c9', power: 0.3},
+  beams: {color: '#fff1c9', power: 0.16},
   bloom: 0.24,
-  exposure: 0.8,
+  exposure: 0.76,
 };
 const sunset: Rig = {
   ...day,
@@ -65,7 +65,7 @@ const night: Rig = {
   kicker: {color: '#ffb765', power: 0.9},
   top: {color: '#a9c4ff', power: 0.5},
   bounce: {color: '#4a5fa8', power: 0.25},
-  eye: {color: '#e4ecff', power: 0.45},
+  eye: {color: '#fbeee4', power: 0.75},
   sky: {color: '#4a62b0', power: 0.4},
   fog: {color: '#33508f', near: 9, far: 60, mist: 0.6},
   beams: {color: '#9dbcff', power: 0.22},
@@ -79,6 +79,7 @@ const indoors = (rig: Rig, time: Time): Rig => ({
   fill: {...rig.fill, power: 0.3},
   rim: {color: time === 'night' ? '#7fa6ff' : '#e8f2ff', power: 2.9},
   kicker: {color: '#ffbb78', power: 1.9},
+  eye: time === 'night' ? {color: '#ffd9b8', power: 1.05} : rig.eye,
   sky: {...rig.sky, power: 0.3},
   bounce: {color: '#ffb27d', power: 0.25},
   fog: {...rig.fog, near: 40, far: 140, mist: 0},
@@ -111,7 +112,7 @@ const toned: Record<Tone, (r: Rig, inside: boolean) => Rig> = {
     bloom: r.bloom * 0.7,
   }),
   cold: (r) => change(r, {
-    key: times(r.key, 0.75, '#cfe0ff'),
+    key: times(r.key, 0.85, '#e6e4f2'),
     fill: times(r.fill, 1.2, '#6f96ea'),
     rim: times(r.rim, 1.5, '#a9d8ff'),
     kicker: times(r.kicker, 0.9, '#7fb2ff'),
@@ -121,7 +122,7 @@ const toned: Record<Tone, (r: Rig, inside: boolean) => Rig> = {
     bloom: r.bloom + 0.08,
   }),
   dread: (r) => change(r, {
-    key: times(r.key, 0.5, '#a9bcf4'),
+    key: times(r.key, 0.72, '#b9c6f4'),
     fill: times(r.fill, 0.8, '#5a4a9c'),
     rim: times(r.rim, 1.7, '#7fb8ff'),
     kicker: times(r.kicker, 1.7, '#ff6a55'),

@@ -7,10 +7,10 @@ import {materialFor, outlineFor} from './materials';
 
 export const StyleContext = createContext<Style3D | null>(null);
 
-export const Part: React.FC<PartSpec & {tip?: number; far?: boolean}> = ({shape, size, at, color, roll = 0, tip = 0, glow, clear, far}) => {
+export const Part: React.FC<PartSpec & {tip?: number; far?: boolean; plain?: boolean}> = ({shape, size, at, color, roll = 0, tip = 0, glow, clear, far, plain}) => {
   const style = useContext(StyleContext);
   if (!style) throw new Error('Part needs a StyleContext');
-  const geometry = geometryFor(style.geometry, shape, size);
+  const geometry = geometryFor(style.geometry, shape, size, plain);
   const tiny = Math.max(...size) < 0.17 || shape === 'smile' || clear !== undefined;
   return (
     <group position={at} rotation={[tip, 0, roll]}>

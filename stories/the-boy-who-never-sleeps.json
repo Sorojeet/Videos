@@ -97,8 +97,8 @@
         "move": "push",
         "at": [
           0,
-          2.6,
-          -6
+          1.75,
+          -5
         ],
         "distance": 8,
         "height": 3.2,
@@ -1326,7 +1326,7 @@
       ],
       "camera": {
         "move": "pull",
-        "shot": "wide",
+        "shot": "full",
         "distance": 8,
         "height": 2,
         "angle": 0

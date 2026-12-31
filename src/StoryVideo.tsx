@@ -3,6 +3,7 @@ import {useMemo} from 'react';
 import {AbsoluteFill, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {activeLine, mouthAt, voiced, type SpokenLine, type SpokenScene} from './core/voice';
 import {cameraAt, inTheWay} from './core/camera';
+import {directed} from './core/director';
 import {lerp, smooth} from './core/math';
 import {clockAt, joltAt, lightsAt, messageTimes} from './core/drama';
 import {litGround, rigFor} from './core/lighting';
@@ -28,9 +29,9 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
   const rate = Math.min(style.posesPerSecond, fps);
   const t = Math.floor(seconds * rate + 1e-6) / rate;
   const props = useMemo(() => {
-    const blocking = inTheWay(scene, width / height, cast);
+    const blocking = inTheWay(scene, width / height, cast, style.body);
     return [...propsFor(scene.place, seed).filter((p) => !blocking(p)), ...placed(scene.props, scene.place, seed)];
-  }, [scene, cast, seed, width, height]);
+  }, [scene, cast, seed, style, width, height]);
   const look = useMemo(() => {
     const plain = lookOf(scene.place, scene.time, scene.weather);
     if (!style.cinematic) return plain;
@@ -49,19 +50,20 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
   const jolt = joltAt(scene, t);
   const night = scene.time === 'night' || scene.place === 'moon';
   const mood = {night, lamp: night && lights.room > 0.5, hall: lights.hall > 0.5, jolt, visitor: scene.visitor, snow: scene.weather === 'snowy' || scene.weather === 'snowing', clock: clockAt(scene, t), t};
-  const shot = cameraAt(scene, t, width / height, cast);
+  const shot = cameraAt(scene, t, width / height, cast, style.body);
+  const before = cameraAt(scene, Math.max(0, t - 1 / fps), width / height, cast, style.body);
   // Heavy knocks shake the frame a little.
   shot.target = [shot.target[0], shot.target[1] + jolt * 0.012, shot.target[2]];
   // The camera steps with the poses, or a followed character would jitter against it.
-  const world = {place: scene.place, look, props, people, mood, t, shot, rig, angle: scene.camera.angle};
+  const world = {place: scene.place, look, props, people, mood, t, shot, before, lights, rig, angle: scene.camera.angle};
   const frames = Math.round(scene.seconds * fps);
   const line = scene.caption ? undefined : activeLine(scene, seconds);
   const said = line ? (line.subtitle ?? line.text) : '';
   const picture = scene.black ? null : (
     <Atmosphere scene={scene} t={seconds} lit={Boolean(rig)}>
-      <Sky style={style} rig={rig} look={look} t={t} fireworks={scene.sky === 'fireworks'} />
+      <Sky shot={shot} style={style} rig={rig} look={look} t={t} fireworks={scene.sky === 'fireworks'} />
       {style.engine === '3d' ? <World3D style={style} {...world} /> : <World2D style={style} {...world} />}
-      <Lighting scene={scene} shot={shot} people={people} lights={lights} t={t} />
+      {rig ? null : <Lighting scene={scene} shot={shot} people={people} lights={lights} t={t} />}
       {scene.phone ? <PhoneScreen look={style.text} phone={scene.phone} times={messageTimes(scene)} t={seconds} /> : null}
       {rig && !isIndoors(scene.place) ? <Sunbeams rig={rig} t={t} /> : null}
       <Falling weather={scene.weather} t={t} />
@@ -136,9 +138,10 @@ export const StoryVideo: React.FC<Story> = (props) => {
   const style = styles[story.style];
   const wipe = Math.round(fps * 0.5);
   const starts = sceneStarts(story, fps);
+  const scenes = useMemo(() => directed(story, style.engine === '2d'), [story, style]);
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
-      {story.scenes.map((scene, i) => (
+      {scenes.map((scene, i) => (
         <Sequence key={i} name={`Scene ${i + 1}: ${scene.place}`} from={starts[i].start} durationInFrames={starts[i].frames} premountFor={20}>
           <SceneView scene={scene} cast={story.cast} style={style} seed={story.seed} captions={story.captions} />
           <Speech lines={scene.lines} />

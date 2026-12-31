@@ -25,8 +25,8 @@ const lightGrades: typeof grades = {
   natural: {filter: 'contrast(1.03) saturate(1.05)'},
   golden: {filter: 'contrast(1.04) saturate(1.1)', wash: 'linear-gradient(205deg, rgba(255,190,96,.5), rgba(255,150,90,.12))', blend: 'soft-light'},
   bleak: {filter: 'saturate(0.62) contrast(1.02)'},
-  cold: {filter: 'saturate(0.88) contrast(1.05)', wash: 'linear-gradient(180deg, rgba(120,165,240,.42), rgba(90,120,210,.3))', blend: 'multiply'},
-  dread: {filter: 'saturate(0.85) contrast(1.1)', wash: 'linear-gradient(180deg, rgba(88,96,170,.45), rgba(130,70,120,.3))', blend: 'multiply'},
+  cold: {filter: 'saturate(1.02) contrast(1.04)', wash: 'linear-gradient(180deg, rgba(110,150,240,.22), rgba(90,120,210,.08))', blend: 'multiply'},
+  dread: {filter: 'saturate(1) contrast(1.07)', wash: 'linear-gradient(180deg, rgba(88,96,190,.3), rgba(130,70,120,.1))', blend: 'multiply'},
 };
 
 /** Moves and colours the picture, and leaves the words over it alone. */

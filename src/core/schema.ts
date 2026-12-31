@@ -16,7 +16,8 @@ export const sceneProps = [
   'tree', 'pine', 'palm', 'rock', 'bush', 'flower', 'house', 'cottage', 'building', 'lamp', 'mountain', 'snowman', 'umbrella', 'rocket',
   'clocktower', 'glasswall', 'snowglobe', 'table', 'chair', 'radio', 'tv', 'box', 'button', 'car', 'mailbox', 'sign', 'food', 'door', 'plant', 'eyewindow',
 ] as const;
-export const cameraMoves = ['static', 'push', 'pull', 'orbit', 'pan', 'rise', 'follow'] as const;
+/** arc: swings round while closing in. crane: sweeps down from above. truck: slides past. whip: snaps round to the subject. crash: rushes in. vertigo: the background stretches away behind a still face. */
+export const cameraMoves = ['static', 'push', 'pull', 'orbit', 'pan', 'rise', 'follow', 'arc', 'crane', 'truck', 'whip', 'crash', 'vertigo'] as const;
 export const faces = ['camera', 'left', 'right', 'away'] as const;
 export const feelings = ['happy', 'calm', 'scared', 'sinister', 'shocked', 'sad'] as const;
 export const voiceEffects = ['none', 'door', 'phone', 'echo'] as const;
@@ -82,6 +83,8 @@ export const actorSchema = z.object({
   arrive: z.number().positive().optional(),
   action: z.enum(actions).default('idle'),
   face: z.enum(faces).default('camera'),
+  /** Degrees turned from `face`, positive to the right of the picture. */
+  turn: z.number().min(-180).max(180).optional(),
   feel: z.enum(feelings).default('happy'),
   /** closed: asleep, or not looking. */
   eyes: z.enum(['open', 'closed']).default('open'),
@@ -156,6 +159,16 @@ export const sceneSchema = z.object({
       height: z.number().min(0.1).max(60).default(2),
       /** Degrees around the subject. 0 is straight on. */
       angle: z.number().min(-180).max(180).default(0),
+      /** Degrees the camera looks down on the subject. Below 0 it looks up at them. Replaces `height`. */
+      pitch: z.number().min(-40).max(85).optional(),
+      /** Degrees the camera leans to one side, for unease. */
+      roll: z.number().min(-30).max(30).optional(),
+      /** Degrees the lens sees from top to bottom: 24 flattens and isolates a face, 50 exaggerates depth. The subject stays the same size. */
+      lens: z.number().min(15).max(75).optional(),
+      /** How much the camera sways as if held by hand. 1 is noticeable. */
+      drift: z.number().min(0).max(4).optional(),
+      /** Film this shot exactly as written, with no choices made by the studio. */
+      hold: z.boolean().default(false),
     })
     .prefault({}),
   actors: z.array(actorSchema).default([]),
@@ -176,6 +189,8 @@ export const storySchema = z
     enter: z.enum(enters).default('wipe'),
     /** lines: a subtitle that fills in. words: one big word at a time, as it is spoken. */
     captions: z.enum(['lines', 'words']).default('lines'),
+    /** dynamic: the studio picks a side, height, lens and move for every shot. steady: shots are filmed exactly as written. */
+    camerawork: z.enum(['dynamic', 'steady']).default('dynamic'),
     /** quick: scenes end as soon as their words do, for a story told in fast cuts. */
     cuts: z.enum(['roomy', 'quick']).default('roomy'),
     narrator: z.enum(voiceList.all as [string, ...string[]]).default(voiceList.narrator),

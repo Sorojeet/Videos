@@ -1,10 +1,11 @@
 import {AbsoluteFill, useVideoConfig} from 'remotion';
 import {clamp, mix, saturate, seeded} from '../core/math';
+import type {Shot} from '../core/camera';
 import type {Rig} from '../core/lighting';
 import type {Look} from '../core/places';
 import type {Style} from '../styles/types';
 
-export const Sky: React.FC<{style: Style; rig?: Rig; look: Look; t: number; fireworks?: boolean}> = ({style, rig, look, t, fireworks}) => {
+export const Sky: React.FC<{shot: Shot; style: Style; rig?: Rig; look: Look; t: number; fireworks?: boolean}> = ({shot, style, rig, look, t, fireworks}) => {
   const {width, height} = useVideoConfig();
   const px = style.engine === '3d' ? (style.pixelSize ?? 0) : 0;
   const cel = style.engine === '3d' && style.material === 'cel';
@@ -14,13 +15,18 @@ export const Sky: React.FC<{style: Style; rig?: Rig; look: Look; t: number; fire
   const haze = rig?.fog.color;
   const c = (v: string) => mix(saturate(v, style.saturation), '#ffffff', wash);
   // The horizon sits a little below the middle, so the gradient ends there.
-  const low = height * 0.62;
+  // It follows the camera up and down, and the sun follows it from side to side.
+  const [dx, dy, dz] = shot.target.map((v, i) => v - shot.position[i]);
+  const focal = height / 2 / Math.tan((shot.fov * Math.PI) / 360);
+  const horizon = height / 2 + (focal * dy) / Math.max(0.01, Math.hypot(dx, dz));
+  const low = Math.min(height * 1.6, Math.max(height * 0.25, horizon + height * 0.06));
+  const across = -Math.atan2(dx, -dz) * focal * 0.6;
   const r = seeded('stars');
-  const sun = {x: width * 0.8, y: height * 0.17, r: Math.min(width, height) * 0.07};
+  const sun = {x: width * 0.8 + across, y: low - height * 0.45, r: Math.min(width, height) * 0.07};
   const square = style.foliage === 'cubes';
   const snap = (v: number) => (px ? Math.round(v / px) * px : v);
   return (
-    <AbsoluteFill style={{background: haze ?? c(look.skyLow)}}>
+    <AbsoluteFill style={{rotate: `${shot.roll}deg`, scale: `${1 + Math.abs(shot.roll) * 0.022}`, background: haze ?? c(look.skyLow)}}>
       <svg width={width} height={height} shapeRendering={px ? 'crispEdges' : 'auto'}>
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">

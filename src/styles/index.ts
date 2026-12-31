@@ -34,8 +34,10 @@ export const styles: Record<StyleId, Style> = {
     ground: 'tiles',
     posesPerSecond: 60,
     foliage: 'cubes',
-    saturation: 1.2,
-    body: {head: 0.62, headShape: 'box', torso: [0.92, 0.92, 0.46], arm: 0.92, armWidth: 0.44, leg: 0.9, legWidth: 0.45, stiff: true, scale: 0.76},
+    saturation: 1.12,
+    vignette: 0.3,
+    cinematic: true,
+    body: {face: 'printed', head: 0.62, headShape: 'box', torso: [0.92, 0.92, 0.46], arm: 0.92, armWidth: 0.44, leg: 0.9, legWidth: 0.45, stiff: true, scale: 0.76},
     text: {font: 'Luckiest Guy', color: '#ffffff', edge: '#20242e', panel: '#20242ee6', radius: 6, accent: '#ffcf33', uppercase: true, drop: 0.16},
   },
   clay: {

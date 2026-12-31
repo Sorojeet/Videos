@@ -28,7 +28,7 @@ const queue = wanted.map((scene, k) => ({scene, k}));
 const work = async () => {
   for (let job = queue.shift(); job; job = queue.shift()) {
     const {start, frames} = starts[job.scene];
-    await renderStill({serveUrl, composition, inputProps: composition.props, puppeteerInstance: browser, chromiumOptions, scale: 0.25, frame: start + Math.floor(frames * 0.62), output: `${dir}/${String(job.k).padStart(3, '0')}.png`});
+    await renderStill({serveUrl, composition, inputProps: composition.props, puppeteerInstance: browser, chromiumOptions, scale: Number(option("scale") ?? 0.25), frame: start + Math.floor(frames * 0.62), output: `${dir}/${String(job.k).padStart(3, '0')}.png`});
   }
 };
 await Promise.all([work(), work(), work(), work()]);

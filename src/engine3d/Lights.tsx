@@ -1,8 +1,10 @@
 import {useMemo} from 'react';
 import * as THREE from 'three';
 import type {Shot} from '../core/camera';
+import type {Lights as LightLevels} from '../core/drama';
 import type {Rig} from '../core/lighting';
-import {heightAt, isIndoors, WINDOW} from '../core/places';
+import {BACK_WALL, DOOR_X, heightAt, isIndoors, LAMP, WINDOW} from '../core/places';
+import {mix} from '../core/math';
 import type {Place} from '../core/schema';
 
 const paint = (size: [number, number], draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) => {
@@ -68,6 +70,32 @@ const surroundings = (rig: Rig) => {
   return texture;
 };
 
+/**
+ * The soft lights have no shadows or highlights worth drawing, so they are added up once into a light probe.
+ * That looks the same as separate lights and draws about twice as fast.
+ */
+const softLight = (rig: Rig, turn: number) => {
+  const probe = new THREE.LightProbe();
+  const color = new THREE.Color();
+  const basis = new Array<number>(9);
+  const add = (lamp: Rig['key'], [x, y, z]: [number, number, number], power = 1) => {
+    const from = new THREE.Vector3(x * Math.cos(turn) + z * Math.sin(turn), y, -x * Math.sin(turn) + z * Math.cos(turn)).normalize();
+    THREE.SphericalHarmonics3.getBasisAt(from, basis);
+    color.set(lamp.color).multiplyScalar(lamp.power * power);
+    probe.sh.coefficients.forEach((c, i) => c.add(new THREE.Vector3(color.r, color.g, color.b).multiplyScalar(basis[i])));
+  };
+  add(rig.fill, [-11, 5, 9]);
+  add(rig.top, [0, 16, -4]);
+  add(rig.bounce, [2, -6, 8]);
+  add(rig.eye, [0, 2, 9]);
+  // The sky from above and the ground from below, each spread over four directions.
+  for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+    add(rig.sky, [x, 1, z], 0.42);
+    add(rig.bounce, [x, -1, z], 0.42);
+  }
+  return probe;
+};
+
 const Directional: React.FC<{lamp: Rig['key']; from: [number, number, number]; at: [number, number]; turn: number; shadow?: boolean}> = ({lamp, from: [x, y, z], at: [tx, tz], turn, shadow}) => (
   <directionalLight
     // Turns with the camera's angle, so every shot is lit from the same sides, and moves with it to keep the shadows sharp.
@@ -92,25 +120,38 @@ const Directional: React.FC<{lamp: Rig['key']; from: [number, number, number]; a
   />
 );
 
+const unlit = (rig: Rig, room: number): Rig => {
+  const dim = (lamp: Rig['key'], power: number, color = lamp.color) => ({color, power: lamp.power * power});
+  return {
+    ...rig,
+    key: dim(rig.key, 0.34 + 0.4 * room, mix('#7f9cf0', rig.key.color, 0.3 + 0.4 * room)),
+    fill: dim(rig.fill, 0.7 + 0.3 * room),
+    kicker: dim(rig.kicker, 0.15 + 0.85 * room),
+    sky: dim(rig.sky, 0.6 + 0.4 * room),
+    bounce: dim(rig.bounce, 0.4 + 0.6 * room),
+  };
+};
+
 /** The whole lighting crew: key, fill, rim, kicker, top, bounce and eye light, with fog, mist and window beams. */
-export const Lights: React.FC<{rig: Rig; shot: Shot; turn: number; place: Place; t: number; blocked: boolean}> = ({rig, shot, turn, place, t, blocked}) => {
-  const reflections = useMemo(() => surroundings(rig), [rig]);
-  const at: [number, number] = [shot.target[0], shot.target[2]];
+export const Lights: React.FC<{rig: Rig; shot: Shot; turn: number; place: Place; t: number; blocked: boolean; lights: LightLevels; night: boolean}> = ({rig: full, shot, turn, place, t, blocked, lights, night}) => {
   const inside = isIndoors(place);
+  const {room, hall} = lights;
+  // In a room at night the lamp is the key. When it goes out, only moonlight is left.
+  const rig = useMemo(() => (inside && night ? unlit(full, room) : full), [full, inside, night, room]);
+  const reflections = useMemo(() => surroundings(rig), [rig]);
+  const soft = useMemo(() => softLight(rig, turn), [rig, turn]);
+  const at: [number, number] = [shot.target[0], shot.target[2]];
   const windowX = place === 'kitchen' ? -1.7 : WINDOW[0];
   return (
     <>
       <primitive attach="environment" object={reflections} />
       <fog attach="fog" args={[rig.fog.color, rig.fog.near, rig.fog.far]} />
-      <hemisphereLight args={[rig.sky.color, rig.bounce.color, rig.sky.power + rig.bounce.power]} />
-      <Directional lamp={rig.key} from={[12, 11, 8]} at={at} turn={turn} shadow />
-      <Directional lamp={rig.fill} from={[-11, 5, 9]} at={at} turn={turn} />
+      <primitive object={soft} />
+      <Directional lamp={rig.key} from={[13, 10, 5]} at={at} turn={turn} shadow />
       <Directional lamp={rig.rim} from={[-13, 4, -5]} at={at} turn={turn} />
       <Directional lamp={rig.kicker} from={[13, 2.6, -4]} at={at} turn={turn} />
-      <Directional lamp={rig.top} from={[0, 16, -4]} at={at} turn={turn} />
-      <Directional lamp={rig.bounce} from={[2, -6, 8]} at={at} turn={turn} />
-      <Directional lamp={rig.eye} from={[shot.position[0] - at[0], shot.position[1], shot.position[2] - at[1]]} at={at} turn={0} />
-      {inside ? <Practical place={place} rig={rig} /> : null}
+      {inside ? <Practical place={place} power={full.key.power * (night ? room : 1)} night={night} /> : null}
+      {place === 'bedroom' && night && hall > 0 ? <pointLight position={[DOOR_X, 0.12, BACK_WALL + 0.5]} color="#ff9d4a" intensity={hall * 2.4} distance={3.4} decay={1.7} /> : null}
       {inside && !blocked
         ? [-0.24, 0.24].map((k, i) => (
             // Slanted sheets of light, from the two halves of the window down to the floor.
@@ -133,12 +174,11 @@ export const Lights: React.FC<{rig: Rig; shot: Shot; turn: number; place: Place;
 };
 
 /** The lamp you can see in the room really lights it. */
-const Practical: React.FC<{place: Place; rig: Rig}> = ({place, rig}) => {
-  const power = rig.key.power;
+const Practical: React.FC<{place: Place; power: number; night: boolean}> = ({place, power, night}) => {
   return place === 'kitchen' ? (
     <pointLight position={[0, 2.5, -0.9]} color="#ffcf8f" intensity={power * 2.2} distance={7} decay={1.8} />
   ) : (
-    <pointLight position={[-0.3, 1.3, -2.3]} color="#ffb56b" intensity={power * 1.5} distance={5} decay={1.8} />
+    <pointLight position={[LAMP[0], LAMP[1] + 0.1, LAMP[2] + 0.35]} color="#ffa552" intensity={power * (night ? 4.2 : 1.5)} distance={7} decay={1.7} />
   );
 };
 

@@ -26,10 +26,14 @@ const poses: Record<Action, (t: number) => Pose> = {
   idle: (t) => ({
     ...rest,
     lift: 0,
+    // Breathing, and weight that shifts from one foot to the other.
+    lean: sin(t * 2.1) * 0.014,
+    sway: sin(t * 0.9) * 0.028,
+    twist: sin(t * 0.7 + 1) * 0.07,
     nod: sin(t * 1.7) * 0.04,
-    tilt: sin(t * 1.1) * 0.05,
-    armL: limb(sin(t * 1.7) * 0.05, 0.14, 0.15),
-    armR: limb(-sin(t * 1.7) * 0.05, 0.14, 0.15),
+    tilt: sin(t * 1.1) * 0.05 - sin(t * 0.9) * 0.02,
+    armL: limb(sin(t * 1.7) * 0.07 + 0.04, 0.14 + sin(t * 2.1) * 0.02, 0.2),
+    armR: limb(-sin(t * 1.7) * 0.07 + 0.04, 0.14 + sin(t * 2.1) * 0.02, 0.2),
   }),
   walk: (t) => stride(t * 2 * PI * 0.95, 0.55, 0.06, 0.05),
   run: (t) => stride(t * 2 * PI * 1.5, 0.95, 0.2, 0.16),
@@ -192,8 +196,24 @@ const NATURAL_SPEED = {walk: 1.3, run: 3.2, back: 1};
 
 const yawOf = {camera: 0, right: PI / 2, left: -PI / 2, away: PI};
 
+/** How a feeling sits in the body. `t` is the time since the scene began. */
+const felt = (feel: Feeling, pose: Pose, t: number): Pose => {
+  if (feel === 'sad') return {...pose, lean: pose.lean + 0.07, nod: pose.nod + 0.2};
+  if (feel === 'scared') return {...pose, lean: pose.lean - 0.05, nod: pose.nod + 0.05, tilt: pose.tilt + sin(t * 23) * 0.008};
+  if (feel === 'sinister') return {...pose, nod: pose.nod + 0.12, tilt: pose.tilt + 0.1 * ease(t / 1.5)};
+  if (feel === 'shocked') {
+    // Recoils, then rings like a spring as it settles.
+    const start = Math.exp(-t * 3.2) * cos(t * 10);
+    const flung = 0.45 * ease(t / 0.12) * Math.exp(-t * 1.6);
+    const up = (l: Limb) => ({...l, spread: l.spread + flung});
+    return {...pose, lean: pose.lean - 0.06 - 0.16 * start, nod: pose.nod - 0.1 * start, armL: up(pose.armL), armR: up(pose.armR)};
+  }
+  return pose;
+};
+
 /** Adds the actor's mood, and the arm that holds a phone up to read. */
-const holding = (actor: Actor, pose: Pose, t: number): Pose => {
+const holding = (actor: Actor, plain: Pose, t: number): Pose => {
+  const pose = felt(actor.feel, plain, t);
   const out = {...pose, feel: actor.feel, phone: actor.holds === 'phone'};
   if (!out.phone) return out;
   const shake = actor.action === 'tremble' ? sin(t * 43) * 0.05 : 0;
@@ -208,7 +228,7 @@ export const actorAt = (actor: Actor, scene: Scene, index: number, t: number): A
   const own = t + index * 0.37;
   const [x0, z0] = actor.from;
   const act = holding(actor, poses[actor.action](own), own);
-  const yaw = yawOf[actor.face];
+  const yaw = yawOf[actor.face] + ((actor.turn ?? 0) * PI) / 180;
   if (!actor.to) return {x: x0, z: z0, yaw, pose: act};
   const [x1, z1] = actor.to;
   const arrive = actor.arrive ?? scene.seconds;

@@ -16,32 +16,32 @@ export const groundHeight = (style: Style3D, place: Place, x: number, z: number)
 };
 
 const Tiles: React.FC<{style: Style3D; place: Place; look: Look}> = ({style, place, look}) => {
-  const mesh = useMemo(() => {
+  const meshes = useMemo(() => {
     const cols = 78;
     const rows = 52;
-    const m = new THREE.InstancedMesh(
-      geometryFor('cubes', 'box', [TILE, 3, TILE]),
-      materialFor(style, '#ffffff'),
-      cols * rows,
-    );
+    const spots = Array.from({length: cols * rows}, (_, k) => {
+      const [i, j] = [Math.floor(k / rows), k % rows];
+      return {i, j, x: (i - cols / 2) * TILE, z: (10 - j) * TILE};
+    });
     const at = new THREE.Matrix4();
     const color = new THREE.Color();
-    for (let i = 0; i < cols; i++) {
-      for (let j = 0; j < rows; j++) {
-        const x = (i - cols / 2) * TILE;
-        const z = (10 - j) * TILE;
+    // Rounded edges only show near the stage.
+    const near = ({x, z}: {x: number; z: number}) => Math.abs(x) < 9 && z > -10;
+    return [true, false].map((close) => {
+      const mine = spots.filter((s) => near(s) === close);
+      const m = new THREE.InstancedMesh(geometryFor('cubes', 'box', [TILE, 3, TILE], !close), materialFor(style, '#ffffff'), mine.length);
+      mine.forEach(({i, j, x, z}, k) => {
         at.setPosition(x, groundHeight(style, place, x, z) - 1.5, z);
-        m.setMatrixAt(i * rows + j, at);
+        m.setMatrixAt(k, at);
         const check = (i + j) % 2 ? 0.75 : 0.25;
-        color.set(saturate(mix(look.ground, look.ground2, check), style.saturation));
-        m.setColorAt(i * rows + j, color);
-      }
-    }
-    m.receiveShadow = true;
-    m.frustumCulled = false;
-    return m;
+        m.setColorAt(k, color.set(saturate(mix(look.ground, look.ground2, check), style.saturation)));
+      });
+      m.receiveShadow = true;
+      m.frustumCulled = false;
+      return m;
+    });
   }, [style, place, look.ground, look.ground2]);
-  return <primitive object={mesh} />;
+  return meshes.map((mesh, i) => <primitive key={i} object={mesh} />);
 };
 
 const Sheet: React.FC<{style: Style3D; place: Place; look: Look}> = ({style, place, look}) => {

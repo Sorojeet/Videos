@@ -12,10 +12,12 @@ export const ToyHead: React.FC<{cast: Cast; body: Body; mouth: number; feel: Fee
   const long = style === 'long' || style === 'bun';
   const map = faceTexture({feel, mouth, blink, hair: shade(hair, -0.3), lashes: long});
   const light = shade(hair, 0.08);
+  // Square locks hide more than round ones, so they stop short of the eyes.
+  const cut = body.head < 0.7 ? 0.74 : 1;
   // Locks along the front, each one its own length. Messy hair hangs lower and leans about.
   const locks = Array.from({length: 7}, (_, i) => {
     const x = (i / 6 - 0.5) * h * 0.98;
-    const drop = style === 'messy' ? [0.34, 0.42, 0.33, 0.44, 0.35, 0.43, 0.36][i] : long ? [0.42, 0.33, 0.25, 0.2, 0.25, 0.33, 0.42][i] : [0.3, 0.24, 0.27, 0.23, 0.27, 0.24, 0.3][i];
+    const drop = style === 'messy' ? [0.34, 0.42, 0.33, 0.44, 0.35, 0.43, 0.36][i] * cut : long ? [0.42, 0.33, 0.25, 0.2, 0.25, 0.33, 0.42][i] * cut : [0.3, 0.24, 0.27, 0.23, 0.27, 0.24, 0.3][i] * cut;
     return <Part key={i} shape="limb" size={[h * 0.21, h * drop, h * 0.19]} at={[x, h * (1.03 - drop / 2), r * 0.95]} color={i % 2 ? light : hair} roll={style === 'messy' ? (i % 2 ? 0.22 : -0.16) : (x / h) * -0.25} />;
   });
   const cap = (
@@ -29,9 +31,9 @@ export const ToyHead: React.FC<{cast: Cast; body: Body; mouth: number; feel: Fee
   return (
     <>
       <Part shape="box" size={[h, h * 0.98, h * 0.94]} at={[0, r, 0]} color={cast.skin} />
-      <mesh position={[0, r * 0.93, h * 0.474]}>
+      <mesh position={[0, r * 0.93, h * 0.482]}>
         <planeGeometry args={[h * 0.86, h * 0.86]} />
-        <meshStandardMaterial map={map} transparent roughness={0.5} polygonOffset polygonOffsetFactor={-2} />
+        <meshStandardMaterial map={map} transparent roughness={0.75} envMapIntensity={0.25} polygonOffset polygonOffsetFactor={-2} />
       </mesh>
       {style === 'none' ? null : style === 'cap' ? (
         <>
