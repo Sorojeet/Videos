@@ -3,9 +3,8 @@
 Story JSON in `stories/` + a style from `src/styles/index.ts` = a video. See README.md for every setting.
 
 - To make a video, write or edit a story file. Don't add code for one video.
-- `src/starter.json` is what `npm run new` copies, and what the style reel shows. `src/writer/example.json` is the story writer's sample. The tools need both.
-- Before you write a story, read `src/writer/brief.ts`. It explains the story shape and the shot settings. Never reuse the plot or characters of a video someone sends as a reference.
-- The story writer page is `src/writer`. It is published at https://claude.ai/artifact/EfVHqAbZBETiURdvYtSoJQ. After a change to the engine, the schema or the brief, run `npm run writer` and publish `out/writer` to the same artifact. Saved stories are in its database, in the `stories` collection, with the story file as text in `story`.
+- `src/starter.json` is what `npm run new` copies, and what the style reel shows. The tools need it.
+- Before you write a story, read `STORIES.md`. It explains the story shape and the shot settings. Never reuse the plot or characters of a video someone sends as a reference.
 - Any new place, prop, action or character must work in both engines: `src/engine3d` and `src/engine2d`. Props are shared part lists in `src/core/parts.ts`, and poses are shared in `src/core/pose.ts`, so adding to those covers both.
 - Everything must depend only on the time passed in. Never use `Math.random`, `Date` or `useFrame`, because frames render out of order. Use `seeded` from `src/core/math.ts`.
 - Styles with `cinematic: true` take their lights, fog and glow from `src/core/lighting.ts`. Change them there. `Film.tsx` holds the one allowed `useFrame`: it takes over drawing and never reads the clock.
