@@ -1,18 +1,89 @@
-# Writing a story
+# Making a film
 
 Read this before writing a story file. README.md has the other settings.
 
-## How these stories work
+Every video is made in the eight steps below, in this order. Sorojeet chose this method on 1 January 2027, from pages 1 to 10 of a guide to one-minute films, and asked for it to be dynamic. So the steps stay the same, but everything inside them is decided afresh for each story: length, number of shots, sizes, moves, pace, look and cast. Two films in a row should not feel alike.
 
-A narrator, usually a child, tells a complete short story in the first person, calmly, one clear picture at a time. It is built backwards from its last line.
-1. The first sentence states one strange rule about the place, as a plain fact. No greeting, no build-up. ("In my town, it snows every single day.")
-2. Two or three short details follow. They sound like colour, but at least two are fair clues to the ending.
-3. The narrator says who they are in about seven words, then what makes them different from everyone else.
-4. They test the rule. Each try goes wrong in a more physical way: something seen, then touched, then impossible to explain.
-5. A limit appears: a time, a countdown, a sound, something getting closer.
-6. The turn. One line shows what is really going on, and it must explain the earlier clues, so that a second viewing feels different. Repeat an earlier clue with its real meaning ("The ground doesn't shake. Somebody shakes it.").
-7. The narrator does one small, brave or human thing.
-8. The last line repeats words from the opening, and now they mean something else. Stop there. No moral, no explanation.
+A story told by a narrator is a second format, for when Sorojeet asks for narration. It has its own section below.
+
+Write steps 1 to 5 in `stories/<name>.md`, next to the story file, before you write any JSON. Keep the two in step when either changes.
+
+## The eight steps
+
+### 1. Story: one person, one place, one change
+
+- Pick something tiny enough for the time. "Two kingdoms at war" is too big. One letter that was never sent is right.
+- Say it in one sentence: **who**, **does what**, and **the surprise**. If one sentence can't hold it, the film can't either, so make the story smaller.
+- If Sorojeet gives an idea, write the sentence and carry on. If there is no clear idea yet, ask five questions about it, one at a time, then offer ten one-sentence versions, each with a person, an action and a surprise.
+- Use a second person or place only when the surprise needs it.
+- Invent the story. The guide's own film, about a lighthouse keeper, is an example and not ours to remake.
+
+### 2. Script: one page at most
+
+One page is about one minute. Write a heading for each place (`EXT. MOON - NIGHT`), then what happens there.
+
+- Write only what we can see or hear.
+- Cut every line that explains a feeling. "He feels lonely" can't be filmed. "He sets out two cups" can.
+- Keep one line of speech, or none. A character says it, not a narrator.
+- Check that the places, props and actions listed in "The story file" can show every line. If they can't, change the line.
+
+### 3. Shot list: one row for each shot
+
+| # | What we see | Size | Move | Seconds |
+| --- | --- | --- | --- | --- |
+| 1 | A robot finds a door standing alone on the moon | wide | push | 5 |
+
+- One action a shot. Two actions are two shots.
+- The size answers a question. `wide`: where are we? Use it to open and to end. `medium`: what are they doing? Use it for most of the action. `close`: what do they feel? Save it for the big moment.
+- Let the sizes follow the feeling. Starting wide, getting closer as hope or fear grows, then going wide again is one good shape, not a rule.
+- One move a shot, never two, and each move means something. `push`: the feeling grows. `pull`: we see how alone they are. `follow`: we go with them. `static`: we have to look.
+- Those four carry most films. In a lively one, also use `whip`, `crash`, `crane`, `arc`, `truck` or `vertigo`, each at a moment that earns it.
+
+Let the story set the pace. These are starting points, not limits:
+
+| The story is | Shots a minute | Length of a shot | `camerawork` |
+| --- | --- | --- | --- |
+| quiet or sad | 7 to 9 | 5 to 9 seconds | `gentle` |
+| warm, curious or tense | 9 to 14 | 3 to 7 seconds | `dynamic` |
+| funny, or a chase | 14 to 24 | 1.5 to 5 seconds | `dynamic` |
+
+Start from `dynamic`, and use `gentle` only for a film that is quiet all the way through. Vary the lengths inside a film too: shorter as it builds, then one long still shot for the surprise.
+
+A minute is the usual length. A smaller idea can be shorter. For a bigger one, make up to three parts, each with its own sentence and its own surprise.
+
+### 4. Look: chosen once
+
+- Choose the style, time, weather, tone, music and about six colours together, to suit the feeling. The same shot in cold fog is a ghost story, and at red sunset it is an adventure.
+- Write the look as one sentence in the plan, and use it in every shot. Change it only if that change is the surprise.
+- Pick it for this story. Don't reuse the last film's look out of habit.
+
+### 5. Character: one design, locked
+
+- Write four facts that anyone would recognise them by, such as hair, coat, colours and height. Use only what `cast` offers.
+- Put them in `cast` once. For a story in parts, copy that entry without changing it.
+- Look at them from the front, the side and the back before filming: three shots with `face` set to `camera`, `left` and `away`.
+
+### 6. Clips: a still first, then movement
+
+- Write the story file, then run `npm run sheet -- <name>` and check every still against its row in the shot list. Fix the stills before rendering any video.
+- Then check the movement: `npm run sheet -- <name> --moments=4`.
+
+### 7. Sound: voice, effects, music
+
+Use the sound settings below, at their usual volumes.
+
+### 8. Cut: shorter than you think
+
+Watch it through, and take out any shot or second the story works without.
+
+The guide's pages on steps 6 to 8 (11 to 20) haven't arrived. Only their titles come from the guide. The rest is how the studio already works, so add to these steps when the pages come.
+
+## The shot list as settings
+
+- Give each row its own scene. Set `seconds` to the length in the list, `camera.shot` to the size and `camera.move` to the move. Use `"enter": "cut"` for the story.
+- The studio treats `push` as "you choose". To be sure of a push, add `"hold": true` to that camera, and set its `angle` yourself. Every other move is used as written.
+- The studio still picks the side, height and lens of each shot, unless it has `hold`.
+- Give the one spoken line a `who`, and use one of the voices that can act.
 
 ## How it makes people feel it
 
@@ -22,30 +93,21 @@ A narrator, usually a child, tells a complete short story in the first person, c
 - After a line that hurts or frightens, hold on the face and say nothing.
 - Every picture must show exactly what its words say. If the line says she put a finger to her lips, that person is in the shot doing it, with "action": "hush". If no action or prop can show a line, write a different line.
 
-## How the lines sound
-
-- Spoken by a real person: contractions, plain words, 3 to 11 words a sentence. Fragments are good.
-- Concrete things only: a plastic chicken, four o'clock, forty doors. Never "something felt wrong" or "little did I know".
-- Don't describe what the picture already shows. Let the picture carry the shock, and keep the line flat.
-- Use "..." just before a surprise, at most five times in a story.
-- Write numbers as words. Don't use emoji, brackets or stage directions in lines.
-- Invent everything. No brands, no real people, and no characters or plots from films, games, books or videos.
-
 ## The story file
 
 Lists named in `code` are in `src/core/schema.ts`. Leave out any field you don't need.
-- narrator: the voice. These can act: kid_boy, kid_girl, act_woman, act_man. Always use one that fits the narrator's age.
+- narrator: the voice, for narrated stories. These can act: kid_boy, kid_girl, act_woman, act_man. Always use one that fits the narrator's age.
 - cast item: {"id", "kind": person | robot, "height": 1 is an adult and 0.78 a child, "skin", "hair", "top", "bottom": hex colours like "#2f9c95", "hairStyle": one of `hairStyles`, "outfit": one of `outfits`, "voice": like narrator}
   - At most 7. Give the narrator the brightest top, and everyone clearly different colours.
-- scene: one sentence of narration (sometimes two very short ones) and one shot.
-  - "seconds": use 1. A scene grows to fit its words. Give a silent scene 1.5 to 2.5.
-  - "linger": quiet seconds held after the words, 0.2 to 1.5. Use 0.3 for most shots, and 0.8 or more after a line that has to sink in.
+- scene: one shot. In a narrated story, also one sentence of narration (sometimes two very short ones).
+  - "seconds": the length in the shot list. In a narrated story use 1, because a scene grows to fit its words, and give a silent scene 1.5 to 2.5.
+  - "linger": quiet seconds held after the words, 0.2 to 1.5. In a narrated story, use 0.3 for most shots, and 0.8 or more after a line that has to sink in.
   - "place": one of `places`. village has two rows of cottages and a clock tower. kitchen and bedroom are indoors, and the kitchen table is at [0, -0.9], so people sit or stand behind it at z -1.8 or in front at z 0.5.
   - "time": one of `times`
   - "weather": one of `weathers` (snowy has snow on the ground but none falling)
-  - "tone": one of `tones`. Start natural, then let the colour change with the story.
+  - "tone": one of `tones`. It is part of the look, so keep it. In a narrated story it can start natural and change with the story.
   - "camera": {"shot": one of `shotSizes`, "move": one of `cameraMoves`, "focus": a cast id, "angle": degrees around, -40 to 40, "pitch", "roll", "lens"}
-    - The studio picks the side, height, lens and move of every shot by itself, to suit the feeling and to differ from the last one. So usually give only shot and focus. Ask for a move only at a big moment: crash rushes in on a shock, vertigo stretches the world behind a still face, crane opens on a new place, whip snaps to a surprise. A bang or thud sound also makes the camera jump.
+    - The studio picks the side, height, lens and move of every shot by itself, to suit the feeling and to differ from the last one. In a film, give the size and move from the shot list. In a narrated story, usually give only shot and focus, and ask for a move only at a big moment: crash rushes in on a shock, vertigo stretches the world behind a still face, crane opens on a new place, whip snaps to a surprise. A bang or thud sound also makes the camera jump.
     - Leave out pitch (below 0 looks up), roll (lean, in degrees) and lens (24 isolates a face, 50 exaggerates depth) unless a shot depends on them.
     - shot frames whoever is in the scene, or only focus if you give it. To look at a thing instead, leave out shot and give "at": [x, height, z], "distance" in metres and "height" of the camera.
   - "actors": [{"who", "from": [x, z], "to": [x, z], "arrive": seconds, "travel": walk | run | back, "action": one of `actions`, "face": one of `faces`, "turn": degrees turned from face, "feel": one of `feelings`, "holds": phone, "size": 1, "up": 0, "blinkAt": seconds, "eyes": open | closed}]
@@ -66,14 +128,37 @@ Lists named in `code` are in `src/core/schema.ts`. Leave out any field you don't
   - "title": big words at the top, for the name of a part. A new line starts a new row.
   - "black": true for an empty black screen
   - "sounds": [{"sound": one of `soundIds`, "at": seconds, "volume": 0 to 1}]. At most one in three scenes. riser goes just before a reveal, bang or thud on it. Always give a sound its usual volume, so every video has the same balance: the `usual` in `src/core/sounds.json`.
-  - "says": [{"text": the narration, "feel": one of `deliveries`}]. feel is how the line is acted, so change it as the story turns: hushed for secrets and dread, shocked for a surprise, whisper for at most two very short lines. When two sentences feel different, make them two lines. Add "who": a cast id only when that person speaks out loud themselves, which should be rare.
+  - "says": [{"text": the spoken line, "feel": one of `deliveries`}]. feel is how the line is acted, so change it as the story turns: hushed for secrets and dread, shocked for a surprise, whisper for at most two very short lines. When two sentences feel different, make them two lines. Add "who": a cast id when that person speaks. Without it, the narrator does.
 
 ## How to shoot it
 
-- A new shot for every sentence. Never use the same shot size twice in a row. Go wide for the rule, close for faces, extreme or low for shock.
+- In a narrated story, take a new shot for every sentence, and never use the same shot size twice in a row. Go wide for the rule, close for faces, extreme or low for shock.
 - Keep people where they are. Someone in a room stays in that room until a shot shows them leave, or a line says they went somewhere else. Check each scene's place against the one before it for everyone in it.
 - One action per shot. "I ran home and shook Dad awake" is two shots. If the picture already shows it, cut the words.
-- Show the clue on screen before the words explain it. Show the reveal in the widest or the closest shot of the story.
+- Show the clue on screen before anything explains it. Show the reveal in the widest or the closest shot of the story.
 - Most scenes have 1 to 3 actors with a feel and an action that fit the line. Several smiling people doing the same thing are unsettling.
 - Everything must be shown with the places, props and actions listed here. Choose a story that they can show.
 - Put a silent or nearly silent scene right after the biggest reveal.
+
+## When Sorojeet asks for a narrated story
+
+The eight steps still apply, with two changes. The script is the narration, in the shape below, instead of one spoken line. The shot list has one row for each sentence, and the words set the length of each shot.
+
+A narrator, usually a child, tells a complete short story in the first person, calmly, one clear picture at a time. It is built backwards from its last line.
+1. The first sentence states one strange rule about the place, as a plain fact. No greeting, no build-up. ("In my town, it snows every single day.")
+2. Two or three short details follow. They sound like colour, but at least two are fair clues to the ending.
+3. The narrator says who they are in about seven words, then what makes them different from everyone else.
+4. They test the rule. Each try goes wrong in a more physical way: something seen, then touched, then impossible to explain.
+5. A limit appears: a time, a countdown, a sound, something getting closer.
+6. The turn. One line shows what is really going on, and it must explain the earlier clues, so that a second viewing feels different. Repeat an earlier clue with its real meaning ("The ground doesn't shake. Somebody shakes it.").
+7. The narrator does one small, brave or human thing.
+8. The last line repeats words from the opening, and now they mean something else. Stop there. No moral, no explanation.
+
+## How the lines sound
+
+- Spoken by a real person: contractions, plain words, 3 to 11 words a sentence. Fragments are good.
+- Concrete things only: a plastic chicken, four o'clock, forty doors. Never "something felt wrong" or "little did I know".
+- Don't describe what the picture already shows. Let the picture carry the shock, and keep the line flat.
+- Use "..." just before a surprise, at most five times in a story.
+- Write numbers as words. Don't use emoji, brackets or stage directions in lines.
+- Invent everything. No brands, no real people, and no characters or plots from films, games, books or videos.

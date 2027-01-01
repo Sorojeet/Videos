@@ -4,7 +4,7 @@ Story JSON in `stories/` + a style from `src/styles/index.ts` = a video. See REA
 
 - To make a video, write or edit a story file. Don't add code for one video.
 - `src/starter.json` is what `npm run new` copies, and what the style reel shows. The tools need it.
-- Before you write a story, read `STORIES.md`. It explains the story shape and the shot settings. Never reuse the plot or characters of a video someone sends as a reference.
+- Make every video with the eight steps in `STORIES.md`, in order: story, script, shot list, look, character, clips, sound, cut. Write the first five in `stories/<name>.md` before the JSON. Sorojeet chose this method and wants it dynamic: decide the length, shots, moves, pace and look afresh for each story, and never fill in the same template twice. Never reuse the plot or characters of a video someone sends as a reference.
 - Any new place, prop, action or character must work in both engines: `src/engine3d` and `src/engine2d`. Props are shared part lists in `src/core/parts.ts`, and poses are shared in `src/core/pose.ts`, so adding to those covers both.
 - Everything must depend only on the time passed in. Never use `Math.random`, `Date` or `useFrame`, because frames render out of order. Use `seeded` from `src/core/math.ts`.
 - Styles with `cinematic: true` take their lights, fog and glow from `src/core/lighting.ts`. Change them there. `Film.tsx` holds the one allowed `useFrame`: it takes over drawing and never reads the clock.
@@ -14,9 +14,9 @@ Story JSON in `stories/` + a style from `src/styles/index.ts` = a video. See REA
 - Sorojeet wants dialogue and sound to be consistent from line to line and part to part. Sorojeet also wants the voice to sound natural, with no stops between words, and full of emotion. Keep one set of clips for each voice, set feelings apart in `scripts/acting.mjs`, give sounds their `usual` volume from `src/core/sounds.json`, and let `scripts/master.mjs` set the overall loudness. After recording, compare the pitch, loudness and longest stop of every line, and have a listening model write down each line to check its words.
 - Sound names and knock times live in `src/core/sounds.json`, which `scripts/make-sounds.mjs` and the shaking door both read. After changing it, run that script.
 - What people do must match the words. Seats and beds are found by `settled` in `src/core/places.ts`, and a hand that must land on an exact spot uses `touch` in `src/core/pose.ts`.
-- Sorojeet wants calm, detailed stories: about 50 seconds a part, at most three parts or a series, `narratorPace` 0.86, and `linger` after lines that matter.
-- For a calm part, set `camerawork` to `gentle`, show one action per shot, and cut any words the picture already says. Also use `"captions": "words"`, `"cuts": "quick"`, and a `linger` of 0.3 to 1.5 on each shot.
-- Camera choices belong in `src/core/director.ts`, not in stories.
+- When Sorojeet asks for a calm, narrated story: about 50 seconds a part, at most three parts or a series, `narratorPace` 0.86, and `linger` after lines that matter.
+- For a calm narrated part, set `camerawork` to `gentle`, show one action per shot, and cut any words the picture already says. Also use `"captions": "words"`, `"cuts": "quick"`, and a `linger` of 0.3 to 1.5 on each shot.
+- A story names the size and move of each shot. How those are filmed (side, height, lens) belongs in `src/core/director.ts`.
 - `blocky` is original. Don't add Roblox logos, characters or assets.
 
 Check work with `npm run check`, then look at frames: `npm run sheet -- <story>` for one frame of every scene, or `npx remotion still <story> out/frame.png --frame=60 --scale=0.5`.
