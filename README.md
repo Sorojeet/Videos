@@ -132,7 +132,7 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 
 ## Tell a story in fast cuts
 
-`src/writer/example.json`, the story writer's sample, is a one-minute narrated story in 31 shots. These settings make that format, and they work in every style.
+These settings make a one-minute narrated story with a new shot for every sentence, and they work in every style. `STORIES.md` explains how to write one.
 
 - `"captions": "words"` shows one big word at a time as it is spoken. `"cuts": "quick"` ends each scene with its words.
 - camera `shot` frames whoever is in the scene: `wide`, `full`, `medium`, `close`, `extreme`, `low` or `overhead`. It replaces `distance` and `height`, and suits a child or a giant.
@@ -162,12 +162,6 @@ These settings suit one story told in up to three videos of about 50 seconds eac
 - `"hush": true` drops the music to a murmur for a scene, so a heartbeat or a shock stands out. It comes back slowly afterwards.
 - `opens` is the second at which a door from `props` swings open, with light behind it.
 - A `title` can have several rows. Use one on the first scene for the part's name, and one on a last `black` scene for the next part.
-
-## The story writer
-
-The story writer is a page where you type an idea and Claude writes the story, casts it and stages it. It plays the result with the same code that renders the videos. `src/writer/brief.ts` holds everything it knows about writing these stories, so change that file to change how it writes.
-
-`npm run writer` builds the page into `out/writer`. It is published as an artifact on claude.ai, because that is where it can ask Claude. It can tell a story as one video, in three parts or as a series, and it remembers the earlier parts. A saved story becomes a video when its file is put in `stories/` and rendered.
 
 ## Tell a suspense story
 

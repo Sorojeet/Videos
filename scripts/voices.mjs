@@ -41,9 +41,7 @@ const only = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const redo = process.argv.find((a) => a.startsWith('--line='))?.slice(7);
 const again = process.argv.includes('--again');
 
-/** The story writer's sample is recorded too, because its page plays it. */
-const SAMPLE = 'writer-example';
-const fileOf = (id) => (id === SAMPLE ? 'src/writer/example.json' : `stories/${id}.json`);
+const fileOf = (id) => `stories/${id}.json`;
 const readLines = (id) => {
   const story = read(fileOf(id));
   return (story.scenes ?? []).flatMap((scene) =>
@@ -61,7 +59,7 @@ const readLines = (id) => {
 /** Must match keyOf in src/core/voice.ts. */
 const keyOf = ({voice, pace, text, effect, feel}) => `2|${voice}|${pace}|${text}${effect === 'none' ? '' : `|${effect}`}${feel === 'plain' ? '' : `|feel:${feel}`}`;
 
-const ids = [SAMPLE, ...readdirSync('stories').filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5))];
+const ids = readdirSync('stories').filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
 if (only && !ids.includes(only)) {
   console.error(`There is no story called "${only}". Stories: ${ids.join(', ')}`);
   process.exit(1);
