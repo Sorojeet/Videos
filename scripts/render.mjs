@@ -19,7 +19,7 @@ const fail = (message) => {
 
 const known = readdirSync('stories').filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
 const usage = `Usage: npm run render -- <story> [--style=<style>|all] [--format=<format>] [--draft]
-  stories: ${known.join(', ')}, style-reel
+  stories: ${[...known, 'style-reel'].join(', ')}
   styles:  ${STYLES.join(', ')}
   formats: ${FORMATS.join(', ')}`;
 if (!name) fail(usage);
@@ -82,7 +82,7 @@ const inParts = async (id, file, extra, range, inputProps) => {
   rmSync(dir, {recursive: true, force: true});
 };
 
-const story = JSON.parse(readFileSync(`stories/${reel ? 'demo' : name}.json`, 'utf8'));
+const story = JSON.parse(readFileSync(reel ? 'src/starter.json' : `stories/${name}.json`, 'utf8'));
 for (const look of style === 'all' ? STYLES : [style ?? story.style]) {
   const file = ['out/' + name, reel ? null : look, format].filter(Boolean).join('-') + '.mp4';
   const props = {...(reel ? {} : {style: look}), ...(format ? {format} : {})};

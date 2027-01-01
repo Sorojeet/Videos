@@ -11,6 +11,6 @@ if (existsSync(file)) {
   console.error(`${file} already exists.`);
   process.exit(1);
 }
-const story = JSON.parse(readFileSync('stories/demo.json', 'utf8'));
+const story = JSON.parse(readFileSync('src/starter.json', 'utf8'));
 writeFileSync(file, JSON.stringify({...story, style: style ?? story.style, seed: name}, null, 2) + '\n');
-console.log(`Created ${file}, a copy of the demo to edit. Preview it with: npm run studio`);
+console.log(`Created ${file}, a short starter story to edit. Preview it with: npm run studio`);

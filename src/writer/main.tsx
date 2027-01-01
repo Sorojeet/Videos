@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import example from '../../stories/it-snows-every-day.json';
+import example from './example.json';
 import {storySchema, styleIds, type Story} from '../core/schema';
 import {styles} from '../styles';
 import {changePrompt, feels, LAST_PART, lengths, nextPrompt, pitchPrompt, shapes, storyPrompt, type Feel, type Length, type Series, type Shape} from './brief';

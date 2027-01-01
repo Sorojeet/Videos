@@ -23,7 +23,7 @@ copyFileSync('src/writer/index.html', `${out}/index.html`);
 for (const dir of ['music', 'sounds']) cpSync(`public/${dir}`, `${out}/${dir}`, {recursive: true});
 // The sample story comes with its recorded narrator.
 const recordings = JSON.parse(readFileSync('src/voices.json', 'utf8'));
-const sample = JSON.parse(readFileSync('stories/it-snows-every-day.json', 'utf8'));
+const sample = JSON.parse(readFileSync('src/writer/example.json', 'utf8'));
 for (const {text} of sample.scenes.flatMap((s) => s.says ?? [])) {
   const {file} = Object.entries(recordings).find(([key]) => key.includes(`|${text}`))[1];
   copyFileSync(`public/${file}`, `${out}/${file}`);

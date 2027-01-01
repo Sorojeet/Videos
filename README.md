@@ -29,7 +29,7 @@ The studio opens in your browser. Pick a video on the left, press play, and chan
 ## Make a video
 
 ```sh
-npm run new -- my-video toon                    # copies the demo to stories/my-video.json
+npm run new -- my-video toon                    # copies a short starter to stories/my-video.json
 npm run render -- my-video                      # writes out/my-video-toon.mp4
 npm run render -- my-video --style=clay         # same story, another look
 npm run render -- my-video --style=all --draft  # every look, half size, to compare
@@ -132,7 +132,7 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 
 ## Tell a story in fast cuts
 
-`stories/it-snows-every-day.json` is a one-minute narrated story in 31 shots. These settings make that format, and they work in every style.
+`src/writer/example.json`, the story writer's sample, is a one-minute narrated story in 31 shots. These settings make that format, and they work in every style.
 
 - `"captions": "words"` shows one big word at a time as it is spoken. `"cuts": "quick"` ends each scene with its words.
 - camera `shot` frames whoever is in the scene: `wide`, `full`, `medium`, `close`, `extreme`, `low` or `overhead`. It replaces `distance` and `height`, and suits a child or a giant.
@@ -154,7 +154,7 @@ Every light's colour and strength is in `src/core/lighting.ts`. To light another
 
 ## Tell it calmly, in parts
 
-`stories/never-sleeps-1.json` to `-3.json` tell one story in three videos of about 50 seconds.
+These settings suit one story told in up to three videos of about 50 seconds each.
 
 - `"narratorPace": 0.86` slows the narrator down. Record the voices again after changing it.
 - `linger` holds the picture for some quiet seconds after the last word of a scene.
@@ -171,7 +171,7 @@ The story writer is a page where you type an idea and Claude writes the story, c
 
 ## Tell a suspense story
 
-`stories/behind-my-door.json` uses all of these. They work in every style.
+These settings work in every style.
 
 ```json
 {
