@@ -120,6 +120,12 @@ const poses: Record<Action, (t: number) => Pose> = {
     const pull = sin(t * 1.6) * 0.08;
     return {...poses.idle(t), lean: 0.3 * p, nod: 0.16 * p, armL: limb(0.95 * p + pull, 0.02, 0.35), armR: limb(0.95 * p + pull, 0.02, 0.35)};
   },
+  // Both hands on a sleeper's shoulder, pushing: one, two, and a wait to see if it worked.
+  rouse: (t) => {
+    const p = ease(t / 0.35);
+    const shove = t > 0.35 && (t - 0.35) % 1.5 < 0.9 ? max(0, sin((t - 0.35) * 2 * PI * 2.2)) : 0;
+    return {...poses.idle(t), twist: 0, sway: 0, lean: 0.2 * p + shove * 0.14, nod: 0.1 * p, armL: limb(1.15 * p + shove * 0.2, 0.02, 0.45 - shove * 0.35), armR: limb(1.15 * p + shove * 0.2, 0.02, 0.45 - shove * 0.35)};
+  },
   // One finger goes up to the lips, and stays there.
   hush: (t) => {
     const amount = ease((t - 0.15) / 0.55);
@@ -273,7 +279,7 @@ export const actorAt = (actor: Actor, scene: Scene, index: number, t: number): A
   // People in the same scene shouldn't move in perfect sync.
   const own = t + index * 0.37;
   const [x0, z0] = actor.from;
-  const act = holding(actor, seated(actor, poses[actor.action](['hush', 'pinch', 'tuck', 'lookdown'].includes(actor.action) ? sinceArrival(actor, t) : own)), own);
+  const act = holding(actor, seated(actor, poses[actor.action](['hush', 'pinch', 'tuck', 'lookdown', 'rouse'].includes(actor.action) ? sinceArrival(actor, t) : actor.action === 'wave' && actor.feel === 'scared' ? own * 1.6 : own)), own);
   const yaw = yawOf[actor.face] + ((actor.turn ?? 0) * PI) / 180;
   if (!actor.to) return {x: x0, z: z0, yaw, pose: act};
   const [x1, z1] = actor.to;

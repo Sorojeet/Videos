@@ -41,7 +41,19 @@ const pastShoulder = (scene: Scene, watch: Actor[]) => {
   return (angle * 180) / Math.PI;
 };
 
-const film = (scene: Scene, i: number, before: {side: 1 | -1; move: Move; low: boolean}, flat: boolean): Camera => {
+/**
+ * The gentle way: one plain move per shot, and only when it means something. Closer as a feeling grows, back to show
+ * how alone someone is, along with whoever moves, and still when there is something to look at.
+ */
+const plain = (scene: Scene, lead?: Actor): Move => {
+  const {shot, at} = scene.camera;
+  if (at || !lead) return 'static';
+  if (scene.actors.some((a) => a.to && (scene.camera.focus ?? a.who) === a.who)) return 'follow';
+  if (shot === 'wide') return lead.feel === 'sad' || lead.feel === 'scared' ? 'pull' : 'static';
+  return lead.face === 'away' ? 'static' : 'push';
+};
+
+const film = (scene: Scene, i: number, before: {side: 1 | -1; move: Move; low: boolean}, flat: boolean, gentle: boolean): Camera => {
   const {camera} = scene;
   const {shot, at} = camera;
   const watch = scene.actors.filter((a) => camera.focus === undefined || a.who === camera.focus);
@@ -85,10 +97,10 @@ const film = (scene: Scene, i: number, before: {side: 1 | -1; move: Move; low: b
   const calm = choices.filter((m) => !(tense(scene) && m === 'whip'));
   const able = calm.filter((m) => !flat || m !== 'crane');
   const pick = able[i % able.length];
-  const move = camera.move !== 'push' ? camera.move : pick === before.move && able.length > 1 ? able[(i + 1) % able.length] : pick;
+  const move = camera.move !== 'push' ? camera.move : gentle ? plain(scene, lead) : pick === before.move && able.length > 1 ? able[(i + 1) % able.length] : pick;
 
-  const roll = shot === 'overhead' ? 0 : scene.tone === 'dread' || (alarmed && shot !== 'wide') ? -side * 6 : move === 'whip' || shot === 'low' ? -side * 3 : 0;
-  const drift = scene.tone === 'dread' || alarmed ? 1.5 : tense(scene) ? 1.1 : 0.7;
+  const roll = gentle ? 0 : shot === 'overhead' ? 0 : scene.tone === 'dread' || (alarmed && shot !== 'wide') ? -side * 6 : move === 'whip' || shot === 'low' ? -side * 3 : 0;
+  const drift = gentle ? 0.4 : scene.tone === 'dread' || alarmed ? 1.5 : tense(scene) ? 1.1 : 0.7;
   // The clock is on the front of its tower, not in the middle. Circling the middle would lose it from the frame.
   const clock = scene.place === 'village' && at && Math.abs(at[0]) < 1 && at[2] < -26 && at[2] > -28;
   return {
@@ -123,7 +135,7 @@ export const directed = <S extends Scene>(story: Pick<Story, 'camerawork'> & {sc
     // Shots of giants are lined up by eye, so they stay as they were written.
     const giant = scene.actors.some((a) => a.size > 3) || scene.props.some((p) => p.type === 'eyewindow');
     if (scene.camera.hold || scene.black || giant || (scene.phone && !scene.camera.shot)) return scene;
-    const camera = film(scene, i, before, flat);
+    const camera = film(scene, i, before, flat, story.camerawork === 'gentle');
     before = {side: camera.angle < 0 ? -1 : 1, move: camera.move, low: (camera.pitch ?? 0) < 0};
     return {...scene, camera, actors: gather(scene)};
   });

@@ -44,6 +44,8 @@ export type Mood = {
   visitor: boolean;
   /** Snow lies on the roofs. */
   snow: boolean;
+  /** The Earth is a giant's eye in this scene, so an eye at the window is the Earth. */
+  earth?: boolean;
   /** Minutes past twelve on the clocks, if the story sets them. */
   clock?: number;
   /** Seconds, for parts that move. */
@@ -69,7 +71,7 @@ const digits = (minutes: number, x: number, y: number, z: number): PartSpec[] =>
   });
 };
 
-export const partsOf = (prop: Prop, foliage: Foliage, {night, lamp, hall, jolt, visitor, snow, clock, t, open = 0}: Mood): PartSpec[] => {
+export const partsOf = (prop: Prop, foliage: Foliage, {night, lamp, hall, jolt, visitor, snow, clock, earth, t, open = 0}: Mood): PartSpec[] => {
   const r = seeded(prop.seed);
   const c = prop.color;
   const cubes = foliage === 'cubes';
@@ -366,11 +368,14 @@ export const partsOf = (prop: Prop, foliage: Foliage, {night, lamp, hall, jolt, 
           : [
               part('ball', [0.86, 0.76, 0.05], [0, 1.96, 0.085], shade(c, -0.5)),
               part('ball', [0.8, 0.7, 0.05], [0, 1.96, 0.1], '#ffffff'),
-              part('ball', [0.46, 0.46, 0.05], [look, 1.94, 0.115], '#6b4a35'),
+              part('ball', [0.46, 0.46, 0.05], [look, 1.94, 0.115], earth ? '#2f7fdc' : '#6b4a35'),
+              ...(earth ? [[-0.14, 0.1, 0.13, 0.1, '#4fae5a'], [0.15, -0.03, 0.09, 0.15, '#4fae5a'], [-0.1, -0.13, 0.12, 0.06, '#4fae5a'], [0.07, 0.16, 0.14, 0.04, '#ffffff'], [-0.17, -0.03, 0.07, 0.04, '#ffffff'], [0.1, -0.17, 0.12, 0.035, '#ffffff']].map(([x, y, w, h, tint]) => part('box', [w as number, h as number, 0.02], [look + (x as number), 1.94 + (y as number), 0.145], tint as string)) : []),
               part('ball', [0.26, 0.26, 0.05], [look, 1.94, 0.13], '#15100f'),
               part('ball', [0.09, 0.09, 0.04], [look + 0.09, 2.04, 0.145], '#ffffff', {glow: true}),
             ]),
-        part('box', [0.84, 0.13, 0.04], [0, 2.5, 0.1], shade(c, -0.7), {roll: -0.12}),
+        ...(earth
+          ? [-2, -1, 0, 1, 2].map((k) => part('box', [0.045, shut ? 0.16 : 0.2, 0.03], [k * 0.16, shut ? 1.83 : 2.4 - Math.abs(k) * 0.03, 0.15], '#1a1018', {roll: k * (shut ? 0.16 : -0.2)}))
+          : [part('box', [0.84, 0.13, 0.04], [0, 2.5, 0.1], shade(c, -0.7), {roll: -0.12})]),
         part('box', [0.05, 1.3, 0.03], [0, 2, 0.175], frame),
         part('box', [0.9, 0.05, 0.03], [0, 2, 0.175], frame),
         ...[-1, 1].flatMap((k) => [part('box', [0.24, 1.85, 0.1], [k * 0.62, 1.92, 0.16], cloth), part('box', [0.1, 1.85, 0.1], [k * 0.56, 1.92, 0.18], shade(cloth, 0.12))]),

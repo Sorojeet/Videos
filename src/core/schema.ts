@@ -3,7 +3,7 @@ import sounds from './sounds.json';
 import voiceList from './voices.json';
 
 export const styleIds = ['lowpoly', 'blocky', 'clay', 'toon', 'pixel', 'flat', 'paper', 'sketch', 'noir', 'toybox'] as const;
-export const actions = ['idle', 'walk', 'run', 'wave', 'jump', 'dance', 'cheer', 'talk', 'sit', 'reach', 'tremble', 'laugh', 'point', 'brace', 'lookup', 'knock', 'hush', 'pinch', 'lie', 'tuck', 'lookdown', 'wavehand'] as const;
+export const actions = ['idle', 'walk', 'run', 'wave', 'jump', 'dance', 'cheer', 'talk', 'sit', 'reach', 'tremble', 'laugh', 'point', 'brace', 'lookup', 'knock', 'hush', 'pinch', 'lie', 'tuck', 'lookdown', 'wavehand', 'rouse'] as const;
 export const places = ['meadow', 'city', 'beach', 'snow', 'moon', 'bedroom', 'village', 'kitchen'] as const;
 export const times = ['day', 'sunset', 'night'] as const;
 export const weathers = ['clear', 'snowy', 'snowing', 'rain'] as const;
@@ -130,8 +130,8 @@ export const sceneSchema = z.object({
   tone: z.enum(tones).default('natural'),
   /** What the clock tower and the radio's display read. `to` is the time they change to, at second `at`. */
   clock: z.object({time: clockTime, to: clockTime.optional(), at: z.number().min(0).default(0.5)}).optional(),
-  /** Earth hangs in the sky ahead, in place of the sun. Sizes are how many degrees wide it looks: 9 is far off, 40 fills a tall frame. `to` is the size it swells to, from second `at`. */
-  earth: z.object({size: z.number().min(1).max(90).default(9), to: z.number().min(1).max(90).optional(), at: z.number().min(0).default(0), seconds: z.number().min(0.05).default(1), up: z.number().min(-20).max(80).default(17), side: z.number().min(-60).max(60).default(0)}).optional(),
+  /** Earth hangs in the sky ahead, in place of the sun. Sizes are how many degrees wide it looks: 9 is far off, 40 fills a tall frame. `to` is the size it swells to, from second `at`. `eye` shows the lids and lashes of the giant it belongs to, which close at `blinkAt` for `blinkFor` seconds. */
+  earth: z.object({size: z.number().min(1).max(90).default(9), to: z.number().min(1).max(90).optional(), at: z.number().min(0).default(0), seconds: z.number().min(0.05).default(1), up: z.number().min(-20).max(80).default(17), side: z.number().min(-60).max(60).default(0), eye: z.boolean().default(false), blinkAt: z.number().min(0).optional(), blinkFor: z.number().min(0.05).max(5).default(0.25)}).optional(),
   /** The ground shakes. Power 1 is a rumble you feel, 3 throws people about. */
   shake: z.object({at: z.number().min(0).default(0), seconds: z.number().min(0.1).default(1), power: z.number().min(0).max(4).default(1)}).optional(),
   /** Things to add to the place. */
@@ -150,6 +150,8 @@ export const sceneSchema = z.object({
   linger: z.number().min(0).max(6).default(0),
   /** Show nothing but black and any words. The music stops too. */
   black: z.boolean().default(false),
+  /** The music falls silent for this scene, so a small sound or a shock can land. */
+  hush: z.boolean().default(false),
   /** How this scene starts. Default: the story's `enter`. */
   enter: z.enum(enters).optional(),
   sounds: z.array(z.object({sound: z.enum(soundIds), at: z.number().min(0).default(0), volume: z.number().min(0).max(1).default(1)})).default([]),
@@ -197,8 +199,8 @@ export const storySchema = z
     enter: z.enum(enters).default('wipe'),
     /** lines: a subtitle that fills in. words: one big word at a time, as it is spoken. */
     captions: z.enum(['lines', 'words']).default('lines'),
-    /** dynamic: the studio picks a side, height, lens and move for every shot. steady: shots are filmed exactly as written. */
-    camerawork: z.enum(['dynamic', 'steady']).default('dynamic'),
+    /** dynamic: the studio picks a side, height, lens and move for every shot. gentle: one plain move per shot, chosen for what it means. steady: shots are filmed exactly as written. */
+    camerawork: z.enum(['dynamic', 'gentle', 'steady']).default('dynamic'),
     /** quick: scenes end as soon as their words do, for a story told in fast cuts. */
     cuts: z.enum(['roomy', 'quick']).default('roomy'),
     narrator: z.enum(voiceList.all as [string, ...string[]]).default(voiceList.narrator),

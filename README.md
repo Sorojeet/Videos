@@ -69,7 +69,7 @@ A story is one JSON file in `stories/`: a cast, then a list of scenes.
 | `place` | `meadow`, `city`, `beach`, `snow`, `moon`, `bedroom`, `village`, `kitchen` |
 | `time` | `day`, `sunset`, `night` |
 | `sky` | `plain`, `fireworks` |
-| `action` | `idle`, `walk`, `run`, `wave`, `jump`, `dance`, `cheer`, `talk`, `sit`, `reach`, `tremble`, `laugh`, `point`, `brace`, `lookup`, `lookdown`, `knock`, `hush` (a finger on the lips), `pinch`, `lie` (in bed), `tuck`, `wavehand` (waves the nearest person's hand for them) |
+| `action` | `idle`, `walk`, `run`, `wave`, `jump`, `dance`, `cheer`, `talk`, `sit`, `reach`, `tremble`, `laugh`, `point`, `brace`, `lookup`, `lookdown`, `knock`, `hush` (a finger on the lips), `pinch`, `lie` (in bed), `tuck`, `wavehand` (waves the nearest person's hand for them), `rouse` (shakes a sleeper awake) |
 | `feel` | `happy`, `calm`, `scared`, `sinister`, `shocked`, `sad` |
 | `holds` | `nothing`, `phone` |
 | `travel` | `walk`, `run`, `back` (how an actor gets from `from` to `to`) |
@@ -94,6 +94,8 @@ Anything you set yourself wins:
 - `camera.hold: true` films one shot exactly as written. `"camerawork": "steady"` does that for the whole story.
 
 Styles with `cinematic: true` (`blocky` and `toybox`) also get film lights, a soft background behind the subject, motion blur, contact shadows and glow. That finish is in `src/engine3d/Film.tsx`.
+
+`"camerawork": "gentle"` is the calm alternative: one plain move per shot, and only for a reason. It moves closer as a feeling grows, pulls back from someone frightened or sad in a wide shot, follows whoever moves, and stays still when there is something to look at.
 
 ## Give characters a voice
 
@@ -131,7 +133,7 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 - `"captions": "words"` shows one big word at a time as it is spoken. `"cuts": "quick"` ends each scene with its words.
 - camera `shot` frames whoever is in the scene: `wide`, `full`, `medium`, `close`, `extreme`, `low` or `overhead`. It replaces `distance` and `height`, and suits a child or a giant.
 - `clock` sets the clock tower and the radio's display, like `{"time": "6:58"}`. Add `"to": "6:59"` and `"at": 0.5` to make it move at that second.
-- `earth` hangs the Earth in the sky ahead: `{"size": 10}`, in degrees. Add `"to": 38`, `"at": 1` and `"seconds": 2` to make it swell. `up` and `side` move it.
+- `earth` hangs the Earth in the sky ahead: `{"size": 10}`, in degrees. Add `"to": 38`, `"at": 1` and `"seconds": 2` to make it swell. `up` and `side` move it. `"eye": true` shows the lids and lashes of the giant it belongs to, and `blinkAt` and `blinkFor` make it blink. An `eyewindow` in a scene with `earth` has the Earth for an iris.
 - An actor with `"eyes": "closed"` is asleep, or not looking.
 - `weather` is `clear`, `snowy` (on the ground only), `snowing` or `rain`. `tone` colours the picture: `natural`, `golden`, `bleak`, `cold` or `dread`.
 - `shake` shakes the ground: `{"at": 1, "seconds": 2, "power": 1.5}`.
@@ -153,6 +155,7 @@ Every light's colour and strength is in `src/core/lighting.ts`. To light another
 - `"narratorPace": 0.86` slows the narrator down. Record the voices again after changing it.
 - `linger` holds the picture for some quiet seconds after the last word of a scene.
 - `sit` and `lie` put someone on the nearest bed or chair, whatever position you give. In bed, the covers go over them.
+- `"hush": true` takes the music away for a scene, so a heartbeat or a shock is all you hear. Music comes back slowly afterwards.
 - `opens` is the second at which a door from `props` swings open, with light behind it.
 - A `title` can have several rows. Use one on the first scene for the part's name, and one on a last `black` scene for the next part.
 
@@ -181,7 +184,7 @@ The story writer is a page where you type an idea and Claude writes the story, c
 
 - `lights` is `on`, `low` (lamp off, light under the door) or `out`. They only affect the bedroom at night. `lightsOutAt` cuts the power at a set second.
 - `visitor` puts the shadow of someone's feet under the door.
-- `sounds` can be `knock`, `pound`, `bang`, `buzz`, `heartbeat`, `powercut`, `rumble`, `whoosh`, `chime`, `thud`, `tick` or `riser`, each with `at` and `volume`. Knocks shake the door.
+- `sounds` can be `knock`, `pound`, `bang`, `buzz`, `heartbeat`, `powercut`, `rumble`, `whoosh`, `chime`, `thud`, `tick`, `riser` or `steps`, each with `at` and `volume`. Knocks shake the door.
 - `phone` fills the frame with a phone: `{"from": "Unknown number", "messages": [{"text": "Hello?"}]}`. A message buzzes in just before the line with the same text is spoken. Add `earlier` for older messages, and `becomes` with `becomesAt` to change the sender's name.
 - `black` shows an empty black screen and stops the music.
 - A spoken line can have an `effect` (`door`, `phone` or `echo`) and its own `subtitle`. Use `""` for no subtitle.
