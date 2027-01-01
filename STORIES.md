@@ -62,7 +62,7 @@ A minute is the usual length. A smaller idea can be shorter. For a bigger one, m
 
 ### 4. Look: chosen once
 
-- Choose the style (any except `blocky` and `toybox`), time, weather, tone, music and about six colours together, to suit the feeling. The same shot in cold fog is a ghost story, and at red sunset it is an adventure.
+- Choose the style (any except `blocky` and `toybox`), time, weather, tone and about six colours together, to suit the feeling. The same shot in cold fog is a ghost story, and at red sunset it is an adventure.
 - Write the look as one sentence in the plan, and use it in every shot. Change it only if that change is the surprise.
 - Pick it for this story. Don't reuse the last film's look out of habit.
 
@@ -72,20 +72,33 @@ A minute is the usual length. A smaller idea can be shorter. For a bigger one, m
 - Put them in `cast` once. For a story in parts, copy that entry without changing it.
 - Look at them from the front, the side and the back before filming: three shots with `face` set to `camera`, `left` and `away`.
 
+Steps 6 to 8 stand in for pages 11 to 20 of the guide, which are missing. Only their titles come from the guide. Their contents are adapted from [an article on making a one-minute film](https://voyager.so/blog/how-to-make-an-ai-short-film), which Sorojeet agreed to on 1 January 2027, and from how the studio works. If the real pages turn up, replace these three steps with them. The article's film is also about a lighthouse keeper, and it isn't ours to remake either.
+
 ### 6. Clips: a still first, then movement
 
-- Write the story file, then run `npm run sheet -- <name>` and check every still against its row in the shot list. Fix the stills before rendering any video.
-- Then check the movement: `npm run sheet -- <name> --moments=4`.
+- Write the story file, then run `npm run sheet -- <name> --moments=2`. It draws the first and last frame of every shot. Check both against the shot list, and get the first frames right before anything else, because each one has to work as a picture.
+- When a place comes back, give it the same props in the same spots, and keep the look the same.
+- Once a still is right, change only what moves: `to`, `arrive`, `action` and the camera `move`. Check it with `npm run sheet -- <name> --scenes=3 --moments=4`.
+- If a shot still doesn't work, don't keep adjusting it. Keep the part that works, and split the rest into two simpler shots, such as the hands and then the face.
+- Let each shot run up to a second longer than the shot list says. Step 8 trims it. Set `arrive` on anyone who travels, so that trimming doesn't change their speed.
 
 ### 7. Sound: voice, effects, music
 
-Use the sound settings below, at their usual volumes.
+Build it in layers, in this order:
+
+1. **Voice.** Record the line if there is one, and check its words as CLAUDE.md says. Time the shot around it: a beat before the line, and a beat after.
+2. **Effects.** Add a sound for an action we see, at the second it happens and at its usual volume. Leave the other shots alone.
+3. **Music.** Choose it last, after a rough cut (`npm run render -- <name> --draft`), to suit the film as it turned out. Use `hush` where the film should go quiet. The studio already lowers music and effects under speech.
+
+The article also keeps one background sound, such as wind or surf, running through each place so that cuts don't jump. The studio has no such sounds yet, so the music does that job.
 
 ### 8. Cut: shorter than you think
 
-Watch it through, and take out any shot or second the story works without.
-
-The guide's pages on steps 6 to 8 (11 to 20) haven't arrived. Only their titles come from the guide. The rest is how the studio already works, so add to these steps when the pages come.
+- Trim the start and end of every shot until it holds only what it needs. Then take out any shot the film works without.
+- Join shots with hard cuts. Keep fades for the opening and the end: `"enter": "fade"` on the second scene after a short `black` one, and on a closing `black` scene.
+- A title card is optional: a closing `black` scene of 2 to 4 seconds with a `title`. Black stops the music, so if the music should carry on, put the `title` over the last shot.
+- Check the film once without sound: is the story clear from the pictures alone, and does the light or place jump where it shouldn't? Then check it once without the picture: is every sound in time, and is every word clear?
+- Fix what those two passes show, then render it in full.
 
 ## The shot list as settings
 
