@@ -1,20 +1,28 @@
 import {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import example from './example.json';
-import {storySchema, styleIds, type Story} from '../core/schema';
+import {formats, storySchema, styleIds, type Story} from '../core/schema';
 import {styles} from '../styles';
-import {changePrompt, feels, LAST_PART, lengths, nextPrompt, pitchPrompt, shapes, storyPrompt, type Feel, type Length, type Series, type Shape} from './brief';
-import {hot, use, type Db, type Sample, type Tts} from './claude';
+import {changePrompt, feels, lengths, nextPrompt, partsIn, pastedPrompt, pitchPrompt, shapes, storyPrompt, wordings, WORDS_PER_SECOND, type Feel, type Length, type Series, type Shape, type Wording} from './brief';
+import {hot, use, type Comments, type Db, type Sample, type Tts} from './claude';
 import {Preview, type PreviewHandle} from './Preview';
-import {narrationOf, planOf, readJson, slug, tidy, type Draft} from './tidy';
+import {keptOf, narrationOf, planOf, readJson, slug, splitStory, tidy, wordsIn, type Draft, type Look} from './tidy';
 
 type Pitch = {title: string; opening: string; twist: string; last: string};
-type Form = {idea: string; feel: Feel; length: Length; shape: Shape; style: Story['style']};
+type From = 'paste' | 'idea';
+/** `videos` is how many parts a pasted story is told in, where 0 lets the page decide. `narrator` is '' when Claude chooses. */
+type Form = {from: From; text: string; wording: Wording; videos: number; idea: string; feel: Feel; length: Length; shape: Shape; style: Story['style']; format: Story['format']; narrator: string};
 type Saved = {id: string; title: string; story: string; series: string; at: number};
 type Kept = {form: Form; draft: Draft | null; pitches: Pitch[]; id: string | null};
 
-const sampleDraft: Draft = {title: 'It snows every day', story: storySchema.parse(example)};
-const blank: Form = {idea: '', feel: 'creepy', length: 50, shape: 'parts', style: 'blocky'};
+const sampleIn = ({style, format}: Look): Draft => ({title: 'It snows every day', story: {...storySchema.parse(example), style, format}, sample: true});
+const blank: Form = {from: 'paste', text: '', wording: 'keep', videos: 0, idea: '', feel: 'creepy', length: 50, shape: 'parts', style: 'toybox', format: 'portrait', narrator: ''};
+const MOST_VIDEOS = 6;
+/** Words that one video can hold before Claude's answer gets too long. */
+const MOST_WORDS = 220;
+const froms = {paste: 'Paste my story', idea: 'Start from an idea'} as const;
+const frames = {portrait: 'Tall (Shorts)', landscape: 'Wide (YouTube)', square: 'Square'} as const;
+const narrators = {'': 'Claude chooses', kid_girl: 'A girl', kid_boy: 'A boy', act_woman: 'A woman', act_man: 'A man'} as const;
 const KEY = 'story-writer-1';
 /** The shot with the giant in the sky, which makes a better cover than the first frame. */
 const COVER = 17;
@@ -35,7 +43,12 @@ const checked = (draft: Draft | null | undefined): Draft | null => {
 /** Lengths and shapes on offer can change between versions of this page. */
 const usable = (form: Partial<Form> | undefined): Form => {
   const f = {...blank, ...form};
-  return {...f, length: f.length in lengths ? f.length : blank.length, shape: f.shape in shapes ? f.shape : blank.shape};
+  const known = <K extends keyof Form>(key: K, choices: object) => (String(f[key]) in choices ? f[key] : blank[key]);
+  return {...f, from: known('from', froms), wording: known('wording', wordings), feel: known('feel', feels), length: known('length', lengths), shape: known('shape', shapes), style: known('style', styles), format: known('format', formats), narrator: known('narrator', narrators)};
+};
+const howLong = (words: number) => {
+  const seconds = Math.max(5, Math.round(words / WORDS_PER_SECOND / 5) * 5);
+  return seconds < 90 ? `${seconds} seconds` : `${(seconds / 60).toFixed(1).replace('.0', '')} minutes`;
 };
 const nameOf = (draft: Draft) => (draft.series ? `${draft.title}, part ${draft.series.part}` : draft.title);
 
@@ -48,10 +61,13 @@ const problem = (error: unknown) => {
   return "That story didn't come out right. Try again.";
 };
 
+const videosText = (n: number) => (n === 1 ? 'one video' : `${n} videos`);
+const requestFor = (title: string) => `Make the video of my saved story "${title}" from the story writer`;
+
 const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
-  const [form, setForm] = useState<Form>(usable(start.form));
+  const [form, setForm] = useState<Form>(() => usable(start.form));
   const [pitches, setPitches] = useState<Pitch[]>(start.pitches ?? []);
-  const [history, setHistory] = useState<Draft[]>(() => [checked(start.draft) ?? sampleDraft]);
+  const [history, setHistory] = useState<Draft[]>(() => [checked(start.draft) ?? sampleIn(usable(start.form))]);
   const [id, setId] = useState<string | null>(start.id ?? null);
   const [busy, setBusy] = useState<null | {label: string; lines: string[]}>(null);
   const [note, setNote] = useState('');
@@ -59,19 +75,26 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
   const [scene, setScene] = useState(0);
   const [sample, setSample] = useState<Sample | null | undefined>(undefined);
   const [tts, setTts] = useState<Tts | null>(null);
+  const [comments, setComments] = useState<Comments | null>(null);
   const [db, setDb] = useState<Db | null>(null);
   const [saved, setSaved] = useState<Saved[] | null>(null);
-  const [asked, setAsked] = useState<string | null>(null);
+  const [asked, setAsked] = useState<{title: string; sent: boolean} | null>(null);
+  const [sending, setSending] = useState(false);
+  /** The form is put away once there is a story to look at. */
+  const [another, setAnother] = useState(false);
   const stage = useRef<PreviewHandle>(null);
   const abort = useRef<AbortController | null>(null);
   const top = useRef<HTMLDivElement>(null);
+  const handover = useRef<HTMLElement>(null);
 
   const draft = history[history.length - 1];
-  const isSample = draft === sampleDraft;
+  const isSample = Boolean(draft.sample);
+  const starting = isSample || another;
   const put = (next: Draft) => setHistory((h) => [...h.slice(-30), next]);
 
   useEffect(() => {
     void use<Sample>('sample').then((v) => setSample(() => v));
+    void use<Comments>('comments').then((v) => setComments(() => v));
     void use<Tts>('tts').then((v) => setTts(() => v));
     let off: (() => void) | undefined;
     void use<Db>('db').then((v) => {
@@ -128,35 +151,53 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
     );
     if (next?.length) setPitches(next);
   };
-  const write = async (pitch?: Pitch) => {
-    const next = await ask(pitch ? `Writing "${pitch.title}"` : 'Writing your story', storyPrompt(form, pitch), (v): Draft => {
-      const made = tidy(v, form.feel, form.style);
-      return form.shape === 'whole' ? made : {...made, series: {shape: form.shape, part: 1, name: made.title, before: [], plan: planOf(v)}};
-    });
-    if (!next) return;
+  const look: Look = {style: draft.story.style, format: draft.story.format, ...(form.narrator ? {narrator: form.narrator} : {})};
+  const show = (next: Draft) => {
     put(next);
     setId(null);
     setAsked(null);
+    setAnother(false);
     top.current?.scrollIntoView({behavior: 'smooth'});
   };
-  const more = draft.series && !(draft.series.shape === 'parts' && draft.series.part >= LAST_PART) ? draft.series : null;
+  const pastedWords = wordsIn(form.text);
+  const bestFit = Math.min(form.wording === 'keep' ? MOST_VIDEOS : 3, Math.max(1, Math.round(pastedWords / 130)));
+  const videos = form.videos || bestFit;
+  /** Films one part of a pasted story. */
+  const film = async (script: string[], part: number, {wording, length}: {wording: Wording; length: Length}, before?: Draft) => {
+    const last = before && {title: before.title, narrator: before.story.narrator, cast: before.story.cast, scenes: before.story.scenes};
+    const next = await ask(script.length > 1 ? `Filming part ${part} of ${script.length}` : 'Filming your story', pastedPrompt({script, part, wording, feel: form.feel, length}, last), (v): Draft => {
+      const made = tidy(v, form.feel, before ? {...look, narrator: before.story.narrator} : look);
+      if (script.length === 1) return made;
+      const name = before?.title ?? made.title;
+      return {...made, title: name, series: {shape: 'parts', part, name, before: [], plan: '', script, wording, length}};
+    });
+    if (!next) return;
+    show(next);
+    // Only English can be compared, because anything else was translated.
+    if (wording === 'keep' && !/[^\u0000-\u024f\u2000-\u206f]/.test(script[part - 1]) && keptOf(script[part - 1], narrationOf(next.story)) < 0.85) setNote('Claude changed some of your words. Check the lines below, and tap any line to put it right.');
+  };
+  const write = async (pitch?: Pitch) => {
+    const next = await ask(pitch ? `Writing "${pitch.title}"` : 'Writing your story', storyPrompt(form, pitch), (v): Draft => {
+      const made = tidy(v, form.feel, look);
+      return form.shape === 'whole' ? made : {...made, series: {shape: form.shape, part: 1, name: made.title, before: [], plan: planOf(v)}};
+    });
+    if (next) show(next);
+  };
+  const more = draft.series && !(draft.series.shape === 'parts' && draft.series.part >= partsIn(draft.series)) ? draft.series : null;
   const writeNext = async () => {
     if (!more) return;
-    const {cast, scenes, narrator, music, style} = draft.story;
+    if (more.script) return film(more.script, more.part + 1, {wording: more.wording ?? 'keep', length: more.length ?? 50}, draft);
+    const {cast, scenes, narrator, music} = draft.story;
     const words = narrationOf(draft.story);
     const next = await ask(`Writing part ${more.part + 1}`, nextPrompt({title: draft.title, narrator, music, cast, scenes}, {...more, name: draft.title}, words), (v): Draft => {
       const series: Series = {...more, part: more.part + 1, name: draft.title, before: [...more.before, words], plan: planOf(v) || more.plan};
-      return {...tidy(v, form.feel, style), title: draft.title, series};
+      return {...tidy(v, form.feel, {...look, narrator}), title: draft.title, series};
     });
-    if (!next) return;
-    put(next);
-    setId(null);
-    setAsked(null);
-    top.current?.scrollIntoView({behavior: 'smooth'});
+    if (next) show(next);
   };
   const rewrite = async () => {
     const {cast, scenes, narrator, music} = draft.story;
-    const next = await ask('Making that change', changePrompt({title: draft.title, narrator, music, cast, scenes}, change), (v): Draft => ({...tidy(v, form.feel, draft.story.style), series: draft.series}));
+    const next = await ask('Making that change', changePrompt({title: draft.title, narrator, music, cast, scenes}, change), (v): Draft => ({...tidy(v, form.feel, {style: look.style, format: look.format}), series: draft.series}));
     if (!next) return;
     put(next);
     setChange('');
@@ -165,27 +206,46 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
   const editLine = (s: number, l: number, text: string) => {
     if (text === draft.story.scenes[s].says[l].text) return;
     const scenes = draft.story.scenes.map((sc, i) => (i === s ? {...sc, says: text ? sc.says.map((line, k) => (k === l ? {...line, text} : line)) : sc.says.filter((_, k) => k !== l)} : sc));
-    put({...draft, story: {...draft.story, scenes}});
+    put({...draft, sample: false, story: {...draft.story, scenes}});
   };
   const removeScene = (s: number) => {
-    if (draft.story.scenes.length > 1) put({...draft, story: {...draft.story, scenes: draft.story.scenes.filter((_, i) => i !== s)}});
+    if (draft.story.scenes.length > 1) put({...draft, sample: false, story: {...draft.story, scenes: draft.story.scenes.filter((_, i) => i !== s)}});
   };
-  const restyle = (style: Story['style']) => {
-    setForm({...form, style});
-    put({...draft, story: {...draft.story, style}});
+  const restyle = (next: Partial<Look>) => {
+    setForm({...form, ...next});
+    put({...draft, story: {...draft.story, ...next}});
   };
 
-  const save = async () => {
-    if (!db) return;
+  const save = async (): Promise<string | undefined> => {
+    if (!db) return undefined;
     const key = id ?? `${slug(nameOf(draft))}-${Math.floor(Date.now() / 1000).toString(36)}`;
     try {
       await db.doc(`stories/${key}`).set({title: nameOf(draft), story: JSON.stringify(draft.story), series: draft.series ? JSON.stringify({...draft.series, name: draft.title}) : '', at: Date.now()});
       setId(key);
-      setAsked(nameOf(draft));
       setNote('');
+      return key;
     } catch {
       setNote("The story didn't save. Try again.");
+      return undefined;
     }
+  };
+  /** Saves the story and asks Claude for the video. Where the page can't reach Claude, it shows a message to send instead. */
+  const order = async () => {
+    setSending(true);
+    setAsked(null);
+    const title = nameOf(draft);
+    const key = await save();
+    let sent = false;
+    try {
+      if (key && comments && handover.current && (await comments.canSendToClaude()) === 'available') {
+        await comments.sendToClaude({anchor: await comments.anchorFor(handover.current), text: `${requestFor(title)}. It is saved as stories/${key}, in the ${styles[draft.story.style].name} look, ${draft.story.format}.`});
+        sent = true;
+      }
+    } catch {
+      // The message to copy takes over.
+    }
+    if (key) setAsked({title, sent});
+    setSending(false);
   };
   const open = (s: Saved) => {
     try {
@@ -195,60 +255,127 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
       put(series ? {...story, title: series.name, series} : story);
       setId(s.id);
       setAsked(null);
-      setForm({...form, style: story.story.style});
+      setAnother(false);
+      setForm({...form, style: story.story.style, format: story.story.format});
       top.current?.scrollIntoView({behavior: 'smooth'});
     } catch {
       setNote(`"${s.title}" can't be opened. It may be damaged.`);
     }
   };
 
-  const request = `Make the video of my saved story "${asked ?? nameOf(draft)}" from the story writer`;
-  const words = draft.story.scenes.flatMap((s) => s.says).reduce((n, l) => n + l.text.split(/\s+/).length, 0);
+  const spoken = draft.story.scenes.flatMap((s) => s.says).reduce((n, l) => n + l.text.split(/\s+/).length, 0);
   const cannot = sample === null;
+  const foreign = form.from === 'paste' && /[\u0370-\u1fff\u3040-\ud7ff]/.test(form.text);
+  const crowded = form.wording === 'keep' && pastedWords / videos > MOST_WORDS;
   let shown = 0;
 
   return (
-    <div className="page" ref={top}>
+    <div className={isSample ? 'page trying' : 'page'} ref={top}>
       <section className="stage" aria-label="Preview">
-        <div className="screen"><Preview key={history.length} ref={stage} story={draft.story} tts={tts} still={isSample ? COVER : 0} onScene={setScene} /></div>
+        <div className={`screen ${draft.story.format}`}><Preview key={history.length} ref={stage} story={draft.story} tts={tts} still={isSample ? COVER : 0} onScene={setScene} /></div>
       </section>
 
       <main>
         <header>
           <h1>Story writer</h1>
-          <p>Say what the story is about. Claude writes it, casts it and films it, shot by shot.</p>
+          <p>Paste a story and pick a look. Claude films it shot by shot, and you can watch it here before it becomes a video.</p>
         </header>
 
-        <section className="ask">
-          <label htmlFor="idea">Your idea</label>
-          <textarea id="idea" rows={3} value={form.idea} onChange={(e) => setForm({...form, idea: e.target.value})} placeholder="A school where nobody has a shadow. Or leave this empty for a surprise." />
+        {starting ? (
+          <section className="ask first">
+            <div className="tabs" role="group" aria-label="Where the story comes from">
+              {Object.entries(froms).map(([k, name]) => <button key={k} aria-pressed={form.from === k} onClick={() => setForm({...form, from: k as From})}>{name}</button>)}
+            </div>
+            {form.from === 'paste' ? (
+              <>
+                <label htmlFor="story">Your story</label>
+                <textarea id="story" rows={8} value={form.text} onChange={(e) => setForm({...form, text: e.target.value})} placeholder="Paste the whole story here. If it has a title, put it on the first line." />
+                <p className="facts">{!pastedWords ? 'About 90 words make a 50 second video.' : form.wording === 'keep' ? `${pastedWords} words, about ${howLong(pastedWords)}${videos > 1 ? ` in ${videos} videos` : ''}.` : `${pastedWords} words, shortened to ${videos > 1 ? `${videos} videos of ` : ''}about ${form.length} seconds.`}{foreign ? ' The narrators speak English, so Claude will translate it.' : ''}</p>
+                {crowded ? <p className="note">That's a lot for {videos > 1 ? `${videos} videos` : 'one video'}. {videos < MOST_VIDEOS ? 'Choose more videos, or "Shorten it to fit".' : 'Choose "Shorten it to fit", or paste it in two halves.'}</p> : null}
+              </>
+            ) : (
+              <>
+                <label htmlFor="idea">Your idea</label>
+                <textarea id="idea" rows={3} value={form.idea} onChange={(e) => setForm({...form, idea: e.target.value})} placeholder="A school where nobody has a shadow. Or leave this empty for a surprise." />
+              </>
+            )}
+            <div className="picks">
+              {form.from === 'paste' ? (
+                <>
+                  <label>Words
+                    <select id="wording" value={form.wording} onChange={(e) => setForm({...form, wording: e.target.value as Wording})}>
+                      {Object.entries(wordings).map(([k, w]) => <option key={k} value={k}>{w.name}</option>)}
+                    </select>
+                  </label>
+                  <label>Told in
+                    <select id="videos" value={form.videos} onChange={(e) => setForm({...form, videos: Number(e.target.value)})}>
+                      <option value={0}>{pastedWords ? `Best fit (${videosText(bestFit)})` : 'Best fit'}</option>
+                      {Array.from({length: MOST_VIDEOS}, (_, i) => <option key={i} value={i + 1}>{videosText(i + 1)}</option>)}
+                    </select>
+                  </label>
+                </>
+              ) : (
+                <label>Told as
+                  <select id="shape" value={form.shape} onChange={(e) => setForm({...form, shape: e.target.value as Shape})}>
+                    {Object.entries(shapes).map(([k, s]) => <option key={k} value={k}>{s.name}</option>)}
+                  </select>
+                </label>
+              )}
+              {form.from === 'idea' || form.wording === 'tighten' ? (
+                <label>{(form.from === 'paste' ? videos === 1 : form.shape === 'whole') ? 'Length' : 'Length of each part'}
+                  <select id="length" value={form.length} onChange={(e) => setForm({...form, length: Number(e.target.value) as Length})}>
+                    {Object.keys(lengths).map((k) => <option key={k} value={k}>{k} seconds</option>)}
+                  </select>
+                </label>
+              ) : null}
+              <label>Mood and music
+                <select id="feel" value={form.feel} onChange={(e) => setForm({...form, feel: e.target.value as Feel})}>
+                  {Object.entries(feels).map(([k, f]) => <option key={k} value={k}>{f.name}</option>)}
+                </select>
+              </label>
+            </div>
+          </section>
+        ) : (
+          <div className="row again"><button onClick={() => setAnother(true)}>Start another story</button></div>
+        )}
+
+        <section className="look">
+          <h2 id="looks">Look</h2>
+          <div className="looks" role="group" aria-labelledby="looks">
+            {[...styleIds].reverse().map((s) => (
+              <button key={s} aria-pressed={draft.story.style === s} onClick={() => draft.story.style !== s && restyle({style: s})}>
+                <img src={`looks/${s}.jpg`} alt="" width={360} height={360} />{styles[s].name}
+              </button>
+            ))}
+          </div>
           <div className="picks">
-            <label>Mood
-              <select id="feel" value={form.feel} onChange={(e) => setForm({...form, feel: e.target.value as Feel})}>
-                {Object.entries(feels).map(([k, f]) => <option key={k} value={k}>{f.name}</option>)}
+            <label>Shape
+              <select id="format" value={draft.story.format} onChange={(e) => restyle({format: e.target.value as Story['format']})}>
+                {Object.entries(frames).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
               </select>
             </label>
-            <label>{form.shape === 'whole' ? 'Length' : 'Length of each part'}
-              <select id="length" value={form.length} onChange={(e) => setForm({...form, length: Number(e.target.value) as Length})}>
-                {Object.keys(lengths).map((k) => <option key={k} value={k}>{k} seconds</option>)}
-              </select>
-            </label>
-            <label>Told as
-              <select id="shape" value={form.shape} onChange={(e) => setForm({...form, shape: e.target.value as Shape})}>
-                {Object.entries(shapes).map(([k, s]) => <option key={k} value={k}>{s.name}</option>)}
-              </select>
-            </label>
-            <label>Look
-              <select id="style" value={draft.story.style} onChange={(e) => restyle(e.target.value as Story['style'])}>
-                {[...styleIds].reverse().map((s) => <option key={s} value={s}>{styles[s].name}</option>)}
-              </select>
-            </label>
+            {starting ? (
+              <label>Narrator
+                <select id="narrator" value={form.narrator} onChange={(e) => setForm({...form, narrator: e.target.value})}>
+                  {Object.entries(narrators).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+                </select>
+              </label>
+            ) : null}
           </div>
-          <div className="row">
-            <button className="main" disabled={!sample || !!busy} onClick={() => void write()}>Write the story</button>
-            <button disabled={!sample || !!busy} onClick={() => void suggest()}>{pitches.length ? 'Three more ideas' : 'Give me three ideas'}</button>
-          </div>
-          {cannot ? <p className="note">Claude isn't available in this view, so new stories can't be written here. You can still edit and play this one.</p> : null}
+          {starting ? (
+            <div className="row">
+              {form.from === 'paste' ? (
+                <button className="main" disabled={!sample || !!busy || !pastedWords} onClick={() => void film(splitStory(form.text, videos), 1, form)}>Film my story</button>
+              ) : (
+                <>
+                  <button className="main" disabled={!sample || !!busy} onClick={() => void write()}>Write the story</button>
+                  <button disabled={!sample || !!busy} onClick={() => void suggest()}>{pitches.length ? 'Three more ideas' : 'Give me three ideas'}</button>
+                </>
+              )}
+              {another && !isSample ? <button onClick={() => setAnother(false)}>Cancel</button> : null}
+            </div>
+          ) : null}
+          {cannot ? <p className="note">Claude isn't available in this view, so new stories can't be made here. You can still edit and play this one.</p> : null}
           {note ? <p className="note" role="alert">{note}</p> : null}
           {busy ? (
             <div className="busy" role="status">
@@ -259,7 +386,7 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
           ) : null}
         </section>
 
-        {pitches.length ? (
+        {starting && form.from === 'idea' && pitches.length ? (
           <section>
             <h2>Pick one to write</h2>
             <ul className="pitches">
@@ -280,7 +407,7 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
             <input id="title" aria-label="Title" value={draft.title} onChange={(e) => setHistory((h) => [...h.slice(0, -1), {...draft, title: e.target.value}])} />
             <button disabled={history.length < 2} onClick={() => setHistory((h) => h.slice(0, -1))}>Undo</button>
           </div>
-          <p className="facts">{isSample ? 'A sample story. ' : draft.series ? `Part ${draft.series.part}${draft.series.shape === 'parts' ? ` of ${LAST_PART}` : ''}. ` : ''}{draft.story.scenes.length} shots, {words} words. Tap a number to play from there, or a line to change it.</p>
+          <p className="facts">{isSample ? 'A sample story. ' : draft.series ? `Part ${draft.series.part}${draft.series.shape === 'parts' ? ` of ${partsIn(draft.series)}` : ''}. ` : ''}{draft.story.scenes.length} shots, {spoken} words. Tap a number to play from there, or a line to change it.</p>
           <ol>
             {draft.story.scenes.map((s, i) => (
               <li key={`${history.length}-${i}`} className={i === scene ? 'now' : ''}>
@@ -296,9 +423,9 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
 
         {more ? (
           <section>
-            <h2>Carry on with part {more.part + 1}</h2>
+            <h2>Carry on with part {more.part + 1}{more.script ? ` of ${more.script.length}` : ''}</h2>
             <p>{id ? 'Claude remembers everything that happened so far.' : 'Save this part below first if you want to keep it. Claude remembers everything that happened so far.'}</p>
-            <div className="row"><button className="main" disabled={!sample || !!busy} onClick={() => void writeNext()}>Write part {more.part + 1}</button></div>
+            <div className="row"><button className="main" disabled={!sample || !!busy} onClick={() => void writeNext()}>{more.script ? 'Film' : 'Write'} part {more.part + 1}</button></div>
           </section>
         ) : null}
 
@@ -308,14 +435,19 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
           <div className="row"><button disabled={!sample || !!busy || !change.trim()} onClick={() => void rewrite()}>Change the story</button></div>
         </section>
 
-        <section className="save">
+        <section className="save" ref={handover}>
           <h2>Turn it into a video</h2>
-          <p>Save the story here, then ask Claude for the video in your Videos project. The finished video has a recorded narrator.</p>
+          <p>{isSample ? 'This is the sample story. Once yours is here, this button sends it to Claude to make the finished video.' : 'Claude records the narrator and makes the finished video. That takes a while, and it arrives in your project.'}</p>
           <div className="row">
-            <button className="main" disabled={!db} onClick={() => void save()}>{id ? 'Save changes' : 'Save this story'}</button>
+            <button className="main" disabled={!db || isSample || sending || !!busy} onClick={() => void order()}>{sending ? 'Sending...' : 'Make my video'}</button>
+            <button disabled={!db || isSample} onClick={() => void save()}>{id ? 'Save changes' : 'Save for later'}</button>
             <Copy text={JSON.stringify({title: draft.title, ...draft.story}, null, 1)}>Copy the story file</Copy>
           </div>
-          {asked ? <div className="next"><p>Saved. Now send this in your Videos project:</p><q>{request}</q><Copy text={request}>Copy message</Copy></div> : null}
+          {asked ? (
+            <div className="next" role="status">
+              {asked.sent ? <p>Sent to Claude. The video will arrive in your project, and Claude replies in this page's comments.</p> : <><p>Your story is saved. One more step: send this message in your project.</p><q>{requestFor(asked.title)}</q><Copy text={requestFor(asked.title)}>Copy message</Copy></>}
+            </div>
+          ) : null}
           {saved?.length ? (
             <>
               <h3>Your stories</h3>

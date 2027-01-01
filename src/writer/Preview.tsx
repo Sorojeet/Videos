@@ -1,6 +1,6 @@
 import {Player, type PlayerRef} from '@remotion/player';
 import {useEffect, useImperativeHandle, useMemo, useRef, type Ref} from 'react';
-import type {Story} from '../core/schema';
+import {formats, type Story} from '../core/schema';
 import {voiced} from '../core/voice';
 import {sceneStarts, StoryVideo} from '../StoryVideo';
 import type {Tts} from './claude';
@@ -107,8 +107,8 @@ export const Preview: React.FC<{story: Story; tts: Tts | null; still?: number; o
       component={StoryVideo}
       inputProps={story}
       durationInFrames={total}
-      compositionWidth={540}
-      compositionHeight={960}
+      compositionWidth={formats[story.format][0] / 2}
+      compositionHeight={formats[story.format][1] / 2}
       fps={FPS}
       controls
       clickToPlay

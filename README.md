@@ -165,9 +165,9 @@ These settings suit one story told in up to three videos of about 50 seconds eac
 
 ## The story writer
 
-The story writer is a page where you type an idea and Claude writes the story, casts it and stages it. It plays the result with the same code that renders the videos. `src/writer/brief.ts` holds everything it knows about writing these stories, so change that file to change how it writes.
+The story writer is a page where you paste a finished story, or type an idea for Claude to write. You pick a look from pictures, a shape, a mood and a narrator, and Claude casts and stages it. A pasted story keeps its words, or is shortened to fit, and a long one is cut into parts at the end of a sentence. The page plays the result with the same code that renders the videos. `src/writer/brief.ts` holds everything it knows about writing these stories, so change that file to change how it writes.
 
-`npm run writer` builds the page into `out/writer`. It is published as an artifact on claude.ai, because that is where it can ask Claude. It can tell a story as one video, in three parts or as a series, and it remembers the earlier parts. A saved story becomes a video when its file is put in `stories/` and rendered.
+`npm run writer` builds the page into `out/writer`. It is published as an artifact on claude.ai, because that is where it can ask Claude. It can tell a story as one video, in three parts or as a series, and it remembers the earlier parts. "Make my video" saves the story and asks Claude for the video. By hand, put its file in `stories/` and render it. `node scripts/make-looks.mjs` redraws the pictures of the styles.
 
 ## Tell a suspense story
 

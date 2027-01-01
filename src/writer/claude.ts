@@ -5,6 +5,11 @@ export type Tts = {
   stop: () => void;
   onLine: (f: (e: {line: number; id?: string}) => void) => unknown;
 };
+export type Comments = {
+  anchorFor: (el: Element) => Promise<unknown>;
+  canSendToClaude: () => Promise<string>;
+  sendToClaude: (target: {anchor: unknown; text: string}) => Promise<unknown>;
+};
 type Snapshot = {id: string; exists: boolean; data: () => Record<string, unknown> | undefined};
 export type Db = {
   doc: (path: string) => {set: (value: object) => Promise<void>; delete: () => Promise<void>};

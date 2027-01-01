@@ -20,6 +20,7 @@ await build({
   logLevel: 'warning',
 });
 copyFileSync('src/writer/index.html', `${out}/index.html`);
+cpSync('src/writer/looks', `${out}/looks`, {recursive: true});
 for (const dir of ['music', 'sounds']) cpSync(`public/${dir}`, `${out}/${dir}`, {recursive: true});
 // The sample story comes with its recorded narrator.
 const recordings = JSON.parse(readFileSync('src/voices.json', 'utf8'));
