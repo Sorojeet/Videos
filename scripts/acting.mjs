@@ -1,5 +1,6 @@
-// The acted voices: Supertonic, an open text-to-speech model, played with a feeling.
-// A line is recorded several times, and the take that best fits its feeling is kept.
+// The acted voices: Pocket TTS, an open text-to-speech model that talks like a clip it is given.
+// It tells several lines in one breath, as a person would, so words run together and nothing sounds read out.
+// A listening model then finds where each word falls, so the telling can be cut back into lines, and bad takes dropped.
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync} from 'node:fs';
@@ -7,100 +8,306 @@ import {createRequire} from 'node:module';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 
-const NAME = 'sherpa-onnx-supertonic-3-tts-int8-2026-05-11';
-const URL = `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/${NAME}.tar.bz2`;
-const SHA = '82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427';
-const TAKES = 7;
+const RELEASES = 'https://github.com/k2-fsa/sherpa-onnx/releases/download';
+const TALKER = {name: 'sherpa-onnx-pocket-tts-2026-01-26', from: 'tts-models', sha: 'cb2eab02aa70db813129d6d601cd5134ab0fcf55b557d0ee12460f2332200321'};
+const LISTENER = {name: 'sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8', from: 'asr-models', sha: '17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b'};
+/** Tellings of each passage. Each line is taken from the one that suits it best. */
+const TAKES = 10;
+/** Lines told in one breath, after a lead-in that is thrown away. */
+const TOGETHER = 4;
 
-/** sid: which of the model's own voices. small: how much smaller than the speaker's this body is, which lifts the pitch and the tone together. */
-const people = {
-  kid_boy: {sid: 2, small: 1.24},
-  kid_girl: {sid: 3, small: 1.2},
-  act_woman: {sid: 2, small: 1},
-  act_man: {sid: 5, small: 1},
-};
+/**
+ * Nobody real is copied: each person is an invented voice, made by scripts/make-people.mjs, with one clip for every feeling in scripts/people.
+ * The actor copies the feeling of the clip as well as the voice. The number is the highest note to listen for, in Hz.
+ */
+export const people = {kid_boy: 550, kid_girl: 550, act_woman: 450, act_man: 260};
+/** Letters a second at pace 1, in a plain line. */
+const LETTERS = 16.5;
 
 /**
  * How each feeling is played.
- * end: how the sentence is punctuated for the actor. speed: of talking. lift: pitch, in semitones.
- * loud: against a plain line. air: how much of the voice is breath, 0 to 1.
- * want: the take to keep. high and wide weigh its pitch and how far it travels.
+ * into: said first, to get the actor into the feeling, and then thrown away. end: how the sentence is punctuated.
+ * lift: pitch, in semitones from this person's plain voice. loud: in decibels against a plain line. quick: how fast, against a plain line. air: how much of the voice is breath, 0 to 1.
  */
-const feelings = {
-  plain: {speed: 1.08, want: {high: 0, wide: 1}},
-  warm: {speed: 0.98, loud: 0.9, want: {high: 0.2, wide: 1}},
-  excited: {end: '!', speed: 1.12, lift: 0.5, want: {high: 0.6, wide: 1}},
-  proud: {end: '!', speed: 1, want: {high: 0, wide: 1}},
-  shocked: {end: '!?', speed: 1, want: {high: 1, wide: 0.6}},
-  scared: {speed: 0.98, lift: 0.7, loud: 0.8, air: 0.2, want: {high: 0.8, wide: 0.6}},
-  sad: {speed: 0.9, lift: -0.5, loud: 0.75, air: 0.12, want: {high: -0.8, wide: 0.3}},
-  hushed: {speed: 0.93, lift: -0.4, loud: 0.65, air: 0.4, want: {high: -0.5, wide: 0.6}},
-  whisper: {speed: 0.9, loud: 0.5, air: 1, want: {high: 0, wide: 1}},
+export const feelings = {
+  plain: {into: 'Let me tell you about it.', lift: 0, loud: 0, quick: 1},
+  warm: {into: 'I love my dad so much!', lift: 0.3, loud: 0, quick: 0.97},
+  excited: {into: 'Yes, this is the best day ever!', end: '!', lift: 2, loud: 1.5, quick: 1.08},
+  proud: {into: 'I did it all by myself!', lift: 0.5, loud: 1, quick: 1},
+  shocked: {into: "Oh my gosh, I can't believe it!", end: '!', lift: 2.5, loud: 2, quick: 1.03},
+  scared: {into: "Oh no, please, I'm so scared!", end: '!', lift: 1.5, loud: 0.5, quick: 1.08},
+  sad: {into: 'I miss him so much.', lift: -1.8, loud: -2, quick: 0.9},
+  hushed: {into: "Shh, listen. Don't make a sound.", lift: -1.5, loud: -2, quick: 0.95},
+  whisper: {into: "Shh, be very quiet. It's a secret.", lift: -1, loud: -3, quick: 0.93, air: 0.2},
 };
 
-let model;
-const load = async () => {
-  const dir = `.models/${NAME}`;
-  if (!existsSync(dir)) {
-    console.log('Downloading the acted voices (about 130 MB)...');
-    const zip = `${dir}.tar.bz2`;
-    mkdirSync('.models', {recursive: true});
-    const res = await fetch(URL);
-    if (!res.ok) throw new Error(`Could not download the acted voices: ${res.status}`);
-    await pipeline(Readable.fromWeb(res.body), createWriteStream(zip));
-    if (createHash('sha256').update(readFileSync(zip)).digest('hex') !== SHA) {
-      rmSync(zip);
-      throw new Error('The acted voices did not download correctly. Please run this again.');
-    }
-    mkdirSync(`${dir}.part`, {recursive: true});
-    if (spawnSync('tar', ['xjf', zip, '-C', `${dir}.part`]).status !== 0) throw new Error('Could not unpack the acted voices. This needs tar and bzip2.');
-    renameSync(`${dir}.part/${NAME}`, dir);
-    rmSync(`${dir}.part`, {recursive: true});
+const unpack = async ({name, from, sha}) => {
+  const dir = `.models/${name}`;
+  if (existsSync(dir)) return dir;
+  console.log(`Downloading ${name}...`);
+  const zip = `${dir}.tar.bz2`;
+  mkdirSync('.models', {recursive: true});
+  const res = await fetch(`${RELEASES}/${from}/${name}.tar.bz2`);
+  if (!res.ok) throw new Error(`Could not download ${name}: ${res.status}`);
+  await pipeline(Readable.fromWeb(res.body), createWriteStream(zip));
+  if (createHash('sha256').update(readFileSync(zip)).digest('hex') !== sha) {
     rmSync(zip);
+    throw new Error(`${name} did not download correctly. Please run this again.`);
   }
-  const {OfflineTts} = createRequire(import.meta.url)('sherpa-onnx-node');
-  const at = (file) => `${dir}/${file}`;
-  return new OfflineTts({
+  mkdirSync(`${dir}.part`, {recursive: true});
+  if (spawnSync('tar', ['xjf', zip, '-C', `${dir}.part`]).status !== 0) throw new Error(`Could not unpack ${name}. This needs tar and bzip2.`);
+  renameSync(`${dir}.part/${name}`, dir);
+  rmSync(`${dir}.part`, {recursive: true});
+  rmSync(zip);
+  return dir;
+};
+
+let loaded;
+export const load = async () => {
+  const [talk, hear] = [await unpack(TALKER), await unpack(LISTENER)];
+  const sherpa = createRequire(import.meta.url)('sherpa-onnx-node');
+  const at = (file) => `${talk}/${file}`;
+  const talker = new sherpa.OfflineTts({
     model: {
-      supertonic: {
-        durationPredictor: at('duration_predictor.int8.onnx'), textEncoder: at('text_encoder.int8.onnx'), vectorEstimator: at('vector_estimator.int8.onnx'),
-        vocoder: at('vocoder.int8.onnx'), ttsJson: at('tts.json'), unicodeIndexer: at('unicode_indexer.bin'), voiceStyle: at('voice.bin'),
+      pocket: {
+        lmFlow: at('lm_flow.onnx'), lmMain: at('lm_main.onnx'), encoder: at('encoder.onnx'), decoder: at('decoder.onnx'),
+        textConditioner: at('text_conditioner.onnx'), vocabJson: at('vocab.json'), tokenScoresJson: at('token_scores.json'), voiceEmbeddingCacheCapacity: 50,
       },
       numThreads: 4,
     },
   });
+  const listener = new sherpa.OfflineRecognizer({
+    featConfig: {sampleRate: 16000, featureDim: 80},
+    modelConfig: {nemoCtc: {model: `${hear}/model.int8.onnx`}, tokens: `${hear}/tokens.txt`, numThreads: 4},
+  });
+  const clips = {};
+  return {
+    clip: (voice, feel) => (clips[`${voice}-${feel}`] ??= sherpa.readWave(`scripts/people/${voice}-${feel}.wav`, false)),
+    say: (text, {samples, sampleRate}, seed) => {
+      return talker.generate({text, enableExternalBuffer: false, generationConfig: {speed: 1, referenceAudio: samples, referenceSampleRate: sampleRate, numSteps: 8, extra: {max_reference_audio_len: 20, temperature: 1, seed}}});
+    },
+    /** What was heard, as letters with the second each was heard at. */
+    hear: (samples, sampleRate) => {
+      const stream = listener.createStream();
+      stream.acceptWaveform({sampleRate: 16000, samples: sampleRate === 16000 ? samples : resample(samples, sampleRate / 16000)});
+      listener.decode(stream);
+      const {tokens, timestamps} = listener.getResult(stream);
+      return tokens.flatMap((token, i) => [...letters(token)].map((letter) => ({letter, at: timestamps[i]})));
+    },
+  };
+};
+
+const digits = {0: 'zero', 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine'};
+export const letters = (text) => text.toLowerCase().replace(/\d/g, (d) => digits[d]).replace(/[^a-z]/g, '');
+
+/** Matches the script's letters to the ones heard. Gives each the second it was heard at, or undefined if it wasn't. */
+export const match = (script, heard) => {
+  const [n, m] = [script.length, heard.length];
+  const cost = Array.from({length: n + 1}, (_, i) => Uint16Array.from({length: m + 1}, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) cost[i][j] = Math.min(cost[i - 1][j] + 1, cost[i][j - 1] + 1, cost[i - 1][j - 1] + (script[i - 1] === heard[j - 1].letter ? 0 : 1));
+  const times = new Array(n);
+  /** Letters heard that aren't in the script, by where they were heard. */
+  const extra = new Array(n + 1).fill(0);
+  let [i, j] = [n, m];
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && cost[i][j] === cost[i - 1][j - 1] + (script[i - 1] === heard[j - 1].letter ? 0 : 1)) {
+      if (script[i - 1] === heard[j - 1].letter) times[i - 1] = heard[j - 1].at;
+      i--;
+      j--;
+    } else if (i > 0 && cost[i][j] === cost[i - 1][j] + 1) i--;
+    else {
+      extra[i]++;
+      j--;
+    }
+  }
+  return {times, extra};
+};
+
+const STEP = 0.01;
+const levels = (audio, rate) => {
+  const size = Math.round(rate * STEP);
+  return Array.from({length: Math.floor(audio.length / size)}, (_, i) => Math.sqrt(audio.subarray(i * size, (i + 1) * size).reduce((s, v) => s + v * v, 0) / size));
+};
+/** The quietest moment between two seconds, to cut at. */
+const quietest = (level, from, to) => {
+  let best = Math.max(3, Math.round(from / STEP));
+  let least = Infinity;
+  for (let i = best; i <= Math.min(level.length - 4, Math.round(to / STEP)); i++) {
+    const sum = level.slice(i - 3, i + 4).reduce((a, b) => a + b, 0);
+    if (sum < least) [best, least] = [i, sum];
+  }
+  return best * STEP;
+};
+/** Rounds off both ends, so a cut never clicks. */
+const soften = (audio, rate) => {
+  const fade = Math.round(rate * 0.008);
+  for (let i = 0; i < fade; i++) {
+    audio[i] *= i / fade;
+    audio[audio.length - 1 - i] *= i / fade;
+  }
+  return audio;
+};
+/** The longest stop inside a line, in seconds. */
+const longestStop = (level) => {
+  const top = level.reduce((a, b) => Math.max(a, b), 1e-6);
+  const loud = level.map((v) => v > top * 0.05);
+  let [longest, run] = [0, 0];
+  for (const on of loud.slice(loud.indexOf(true), loud.lastIndexOf(true))) {
+    run = on ? 0 : run + 1;
+    longest = Math.max(longest, run);
+  }
+  return longest * STEP;
 };
 
 export const isActed = (voice) => voice in people;
-/** How loud a feeling is against a plain line. */
-export const loudness = (feel) => feelings[feel].loud ?? 1;
+/** How loud a feeling is against a plain line, as a multiplier. */
+export const loudness = (feel) => 10 ** (feelings[feel].loud / 20);
 
-/** Says one sentence with a feeling, at `rate` samples a second. */
-export const act = async (text, {voice, pace, feel}, rate) => {
-  model ??= await load();
-  const {sid, small} = people[voice];
-  const how = feelings[feel];
-  const words = how.end ? text.replace(/[.!?]+(?=\s|$)/g, (m) => (m.length > 2 ? m : how.end)) : text;
-  const higher = small * 2 ** ((how.lift ?? 0) / 12);
-  const takes = Array.from({length: TAKES}, () => {
-    const {samples, sampleRate} = model.generate({text: words, generationConfig: {sid, numSteps: 12, speed: (how.speed * pace) / higher, extra: {lang: 'en'}}, enableExternalBuffer: false});
-    const audio = resample(samples, (sampleRate * higher) / rate);
-    return {audio, ...tune(audio, rate)};
+/**
+ * Tells lines that follow each other, all by one person: [{text, feel, pace}].
+ * tries asks for that many times the usual number of takes.
+ * Gives {audio, words} for each, or undefined for a turn with no line that is wanted, where words are the seconds at which its words start.
+ */
+export const tell = async (lines, voice, rate, wanted = () => true, tries = 1) => {
+  loaded ??= await load();
+  const top = people[voice];
+  const out = [];
+  while (out.length < lines.length) {
+    // Lines that follow each other with the same feeling are told together.
+    const from = out.length;
+    const {feel} = lines[from];
+    const turn = lines.slice(from, from + TOGETHER).findIndex((l) => l.feel !== feel);
+    const passage = [{text: feelings[feel].into}, ...lines.slice(from, turn < 0 ? from + TOGETHER : from + turn)];
+    if (!passage.slice(1).some(wanted)) {
+      out.push(...passage.slice(1).map(() => undefined));
+      continue;
+    }
+    const how = feelings[feel];
+    const clip = loaded.clip(voice, feel);
+    const plain = loaded.clip(voice, 'plain');
+    const aim = tune(plain.samples, plain.sampleRate, top).pitch + how.lift;
+    const best = passage.map(() => undefined);
+    for (let take = 0; take < TAKES * 3 * tries; take++) {
+      // Go on past the usual number only while a line hasn't come out clearly.
+      if (take >= TAKES * tries && best.every((b, i) => i === 0 || !wanted(passage[i]) || (b && b.wrong <= 0.05))) break;
+      // When a first word won't come out clearly, the line before it helps the actor into it.
+      const before = take >= TAKES && take % 2 === 0 && from > 0 ? ` ${lines[from - 1].text}` : '';
+      const told = [{text: how.into + before}, ...passage.slice(1)];
+      // Dots make the actor stop dead, and a comma is enough of a beat.
+      const spoken = told.map(({text}) => {
+        const calm = text.replace(/\s*(\.\.\.|…)\s*(?=\S)/g, ', ').replace(/(\.\.\.|…)$/, '.');
+        return how.end ? calm.replace(/[.](?=\s|$)/g, how.end) : calm;
+      });
+      const words = told.map(({text}) => text.split(/\s+/).map(letters));
+      const script = words.flat().join('');
+      const {samples, sampleRate} = loaded.say(spoken.join(' '), clip, from * 100 + take + 1);
+      const level = levels(samples, sampleRate);
+      const {times, extra} = match(script, loaded.hear(samples, sampleRate));
+      const firsts = [];
+      let at = 0;
+      for (const line of words) {
+        const length = line.join('').length;
+        const known = times.slice(at, at + length);
+        firsts.push({at, length, known, first: known.find((v) => v !== undefined), last: known.findLast((v) => v !== undefined)});
+        at += length;
+      }
+      const end = samples.length / sampleRate;
+      const cuts = [0, ...firsts.slice(1).map(({first}, i) => (first === undefined || firsts[i].last === undefined ? undefined : quietest(level, firsts[i].last, first + 0.06))), end];
+      firsts.forEach((line, i) => {
+        if (i === 0 || cuts[i] === undefined || cuts[i + 1] === undefined || line.first === undefined) return;
+        const audio = soften(samples.slice(Math.round(cuts[i] * sampleRate), Math.round(cuts[i + 1] * sampleRate)), sampleRate);
+        const together = (line.length - line.known.filter((v) => v !== undefined).length + extra.slice(line.at, line.at + line.length).reduce((a, b) => a + b, 0)) / line.length;
+        // It has to be clear on its own too, without the sentence before it to help, or its first word was cut into.
+        const quiet = new Float32Array(audio.length + sampleRate);
+        quiet.set(audio, sampleRate / 2);
+        const own = words[i].join('');
+        const alone = match(own, loaded.hear(quiet, sampleRate));
+        const apart = (own.length - alone.times.filter((v) => v !== undefined).length + alone.extra.reduce((a, b) => a + b, 0)) / own.length;
+        const wrong = Math.max(together, apart);
+        const {pitch, range} = tune(audio, sampleRate, top);
+        const stop = longestStop(levels(audio, sampleRate));
+        const miss = wrong * 30 + Math.abs(pitch - aim) * 0.6 + Math.max(0, 5 - range) * 0.6 + Math.max(0, stop - 0.2) * 12;
+        if (best[i] && best[i].miss <= miss) return;
+        let k = line.at;
+        const starts = words[i].map((word) => {
+          const own = times.slice(k, k + word.length).find((v) => v !== undefined);
+          k += word.length;
+          return own === undefined ? undefined : Math.max(0, own - cuts[i] - 0.04);
+        });
+        best[i] = {audio, sampleRate, pitch, starts, miss, wrong, stop, range};
+      });
+    }
+    best.forEach((b, i) => {
+      if (i === 0) return;
+      if (!b) throw new Error(`"${passage[i].text}" could not be told clearly.`);
+      const line = passage[i];
+      // A small step towards the pitch of the feeling, too small to change the size of their body.
+      const off = b.pitch ? 2 ** (Math.max(-1, Math.min(1, aim - b.pitch)) / 12) : 1;
+      out.push({...b, off, text: line.text, feel: line.feel, pace: line.pace});
+      console.log(`  ${line.text} (${feel}, misheard ${Math.round(b.wrong * 100)}%, longest stop ${b.stop.toFixed(2)} s)`);
+    });
+  }
+  return out.map((told) => {
+    if (!told) return undefined;
+    const {audio, sampleRate, off, starts, feel, text, pace} = told;
+    const heard = levels(audio, sampleRate);
+    const loudest = heard.reduce((a, b) => Math.max(a, b), 1e-6);
+    const active = (heard.filter((v) => v > loudest * 0.05).length * STEP) / off;
+    // Most of the way to the usual speed for this feeling, so lines match but keep some of how they were played.
+    const usual = LETTERS * pace * feelings[feel].quick;
+    const speed = Math.max(0.78, Math.min(1.1, (usual / (letters(text).length / active)) ** 0.7));
+    const moved = resample(audio, (sampleRate * off) / rate);
+    const paced = stretch(moved, speed, rate);
+    const loud = paced.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6);
+    const level = paced.map((v) => (v / loud) * 0.8);
+    const {air} = feelings[feel];
+    const length = paced.length / rate;
+    const words = starts.map((v) => (v === undefined ? undefined : v / off / speed));
+    return {audio: air ? breathe(level, rate, air) : level, words: words.map((v, i) => v ?? (i === 0 ? 0 : between(words, i, length)))};
   });
-  // Pitch moves about 2 semitones between takes, and the range by about 4. The oddest takes are mistakes, so they lose.
-  const middle = (key) => takes.map((t) => t[key]).sort((a, b) => a - b)[TAKES >> 1];
-  const [pitch, range] = [middle('pitch'), middle('range')];
-  const score = (t) => {
-    const high = (t.pitch - pitch) / 2;
-    const wide = (t.range - range) / 4;
-    return how.want.high * high + how.want.wide * wide - Math.max(0, Math.abs(high) - 1.5) * 2 - Math.max(0, wide - 1.5) * 2;
-  };
-  const {audio} = takes.reduce((a, b) => (score(b) > score(a) ? b : a));
-  return how.air ? breathe(audio, rate, how.air) : audio;
+};
+
+/** A word that wasn't heard clearly starts between its neighbours. */
+const between = (words, i, end) => {
+  const a = words.findLastIndex((v, k) => k < i && v !== undefined);
+  const b = words.findIndex((v, k) => k > i && v !== undefined);
+  const [x, y] = [a < 0 ? 0 : words[a], b < 0 ? end : words[b]];
+  return x + ((y - x) * (i - a)) / ((b < 0 ? words.length : b) - a);
+};
+
+/** Changes the speed without changing the pitch, by overlapping short pieces where their waves line up. */
+const stretch = (audio, speed, rate) => {
+  if (Math.abs(speed - 1) < 0.01) return audio;
+  const [size, seek] = [Math.round(rate * 0.04), Math.round(rate * 0.01)];
+  const hop = size / 2;
+  const out = new Float32Array(Math.round(audio.length / speed) + size);
+  const fade = Float32Array.from({length: size}, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / size));
+  let last = 0;
+  for (let at = 0; at + size < out.length; at += hop) {
+    const aim = Math.round(at * speed);
+    let best = aim;
+    if (at > 0) {
+      // The piece that carries on most smoothly from the one before it.
+      let most = -Infinity;
+      for (let d = -seek; d <= seek; d++) {
+        let [sum, power] = [0, 1e-9];
+        for (let i = 0; i < hop; i += 2) {
+          const v = audio[aim + d + i] ?? 0;
+          sum += v * (audio[last + hop + i] ?? 0);
+          power += v * v;
+        }
+        const like = sum / Math.sqrt(power);
+        if (like > most) [most, best] = [like, aim + d];
+      }
+    }
+    for (let i = 0; i < size; i++) out[at + i] += (audio[best + i] ?? 0) * (at === 0 && i < hop ? 1 : fade[i]);
+    last = best;
+  }
+  return out.subarray(0, Math.round(audio.length / speed));
 };
 
 /** Reads the sound `step` samples at a time, without letting high notes fold back. */
-const resample = (audio, step) => {
+export const resample = (audio, step) => {
   const cut = Math.min(1, 1 / step) * 0.95;
   const reach = Math.ceil(16 / cut);
   return Float32Array.from({length: Math.floor(audio.length / step)}, (_, i) => {
@@ -140,7 +347,7 @@ const fourier = (re, im, back = false) => {
 const hann = Float64Array.from({length: SIZE}, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / SIZE));
 
 /** The middle pitch of a take, and how far it travels, in semitones. */
-const tune = (audio, rate) => {
+export const tune = (audio, rate, top) => {
   const notes = [];
   const loudest = audio.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6);
   // Half-length frames padded with silence, so the correlation doesn't wrap round.
@@ -156,7 +363,7 @@ const tune = (audio, rate) => {
     fourier(re, im);
     for (let i = 0; i < SIZE; i++) [re[i], im[i]] = [re[i] ** 2 + im[i] ** 2, 0];
     fourier(re, im);
-    let best = Math.round(rate / 550);
+    let best = Math.round(rate / top);
     for (let lag = best; lag < rate / 90; lag++) if (re[lag] > re[best]) best = lag;
     if (re[best] > re[0] * 0.4) notes.push(12 * Math.log2(rate / best));
   }

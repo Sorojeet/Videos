@@ -1,4 +1,5 @@
 import example from '../../stories/it-snows-every-day.json';
+import soundList from '../core/sounds.json';
 import {actions, cameraMoves, deliveries, faces, feelings, hairStyles, outfits, places, sceneProps, shotSizes, soundIds, times, tones, weathers} from '../core/schema';
 
 /** How the story writer works. Read this before writing a story by hand too. */
@@ -85,11 +86,11 @@ scene: one sentence of narration (sometimes two very short ones) and one shot.
   "props": [{"type": ${list(sceneProps)}, "at": [x, z], "up": metres, "scale": 1, "turn": degrees, "color"}]
   "earth": {"size": degrees wide, 9 far off to 40 huge, "to": the size it swells to, "at": seconds, "seconds": how long that takes, "up": 17, "side": 0} hangs the Earth in the sky ahead, best on the moon. "eye": true gives it a giant's lids and lashes (size 18 to 24 shows them all), and "blinkAt" and "blinkFor" shut them. Give it in every shot that looks towards it: people see it when they face away. Leave it out of shots of faces, which look the other way.
   "shake": {"at", "seconds", "power": 0.5 to 3}    "clock": {"time": "6:58", "to": "6:59", "at": seconds} sets the clock tower and the radio's display, which otherwise read four o'clock and nothing. "to" and "at" are only for a clock that moves. If the story mentions a time, set it in every scene that shows a clock.
-  "hush": true silences the music for that scene. Use it from the shock until the danger eases, at most once a story.
+  "hush": true drops the music to a murmur for that scene. Use it from the shock until the danger eases, at most once a story.
   "opens": the second at which a door added with props swings open, full of light. Put the person in front of it at 1.4 metres, facing away.
   "title": big words at the top, for the name of a part. A new line starts a new row.
   "black": true for an empty black screen
-  "sounds": [{"sound": ${list(soundIds)}, "at": seconds, "volume": 0 to 1}]. At most one in three scenes. riser goes just before a reveal, bang or thud on it.
+  "sounds": [{"sound": ${list(soundIds)}, "at": seconds, "volume": 0 to 1}]. At most one in three scenes. riser goes just before a reveal, bang or thud on it. Always give a sound its usual volume, so every video has the same balance: ${Object.entries(soundList).map(([id, {usual}]) => `${id} ${usual}`).join(', ')}.
   "says": [{"text": the narration, "feel": ${list(deliveries)}}]. feel is how the line is acted, so change it as the story turns: hushed for secrets and dread, shocked for a surprise, whisper for at most two very short lines. When two sentences feel different, make them two lines. Add "who": a cast id only when that person speaks out loud themselves, which should be rare.
 
 HOW TO SHOOT IT

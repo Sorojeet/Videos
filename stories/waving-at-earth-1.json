@@ -381,7 +381,7 @@
         {
           "sound": "riser",
           "at": 0.8,
-          "volume": 0.7
+          "volume": 0.5
         }
       ],
       "camera": {
@@ -423,7 +423,7 @@
       "time": "night",
       "tone": "dread",
       "shake": {
-        "at": 1.65,
+        "at": 1.25,
         "seconds": 2,
         "power": 1.6
       },
@@ -431,8 +431,8 @@
       "sounds": [
         {
           "sound": "thud",
-          "at": 1.65,
-          "volume": 0.9
+          "at": 1.25,
+          "volume": 0.7
         }
       ],
       "camera": {
@@ -461,7 +461,7 @@
       "earth": {
         "size": 10,
         "to": 24,
-        "at": 1.62,
+        "at": 1.22,
         "seconds": 0.4
       }
     },
@@ -520,7 +520,7 @@
         {
           "sound": "rumble",
           "at": 0.2,
-          "volume": 0.8
+          "volume": 0.25
         }
       ],
       "camera": {

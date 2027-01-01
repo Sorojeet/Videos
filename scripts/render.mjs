@@ -5,6 +5,7 @@ import {spawn, spawnSync} from 'node:child_process';
 import {existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {cpus} from 'node:os';
 import {resolve} from 'node:path';
+import {master} from './master.mjs';
 
 const STYLES = ['lowpoly', 'blocky', 'clay', 'toon', 'pixel', 'flat', 'paper', 'sketch', 'noir', 'toybox'];
 const FORMATS = ['landscape', 'portrait', 'square'];
@@ -75,6 +76,7 @@ const inParts = async (id, file, extra, range, inputProps) => {
   };
   const sound = run(['render', site, id, `${dir}/sound.wav`, ...extra, `--frames=${from}-${to}`, '--codec=wav', '--concurrency=1', '--log=error'], true);
   await Promise.all([sound, ...Array.from({length: workers}, work)]);
+  master(`${dir}/sound.wav`);
   writeFileSync(`${dir}/list.txt`, Array.from({length: count}, (_, i) => `file '${i}.mp4'`).join('\n'));
   await run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', `${dir}/list.txt`, '-i', `${dir}/sound.wav`, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', file]);
   rmSync(dir, {recursive: true, force: true});
@@ -88,5 +90,13 @@ for (const look of style === 'all' ? STYLES : [style ?? story.style]) {
   console.log(`\n▶ ${file}`);
   const range = option('frames')?.split('-').map(Number);
   if (process.env.STUDIO_GL === 'swangle') await inParts(name, file, extra, range, props);
-  else await run(['render', name, file, ...extra, ...(range ? [`--frames=${range.join('-')}`] : [])]);
+  else {
+    const some = range ? [`--frames=${range.join('-')}`] : [];
+    await run(['render', name, `${file}.raw.mp4`, ...extra, ...some]);
+    await run(['render', name, `${file}.wav`, ...extra, ...some, '--codec=wav', '--log=error']);
+    master(`${file}.wav`);
+    await run(['ffmpeg', '-y', '-loglevel', 'error', '-i', `${file}.raw.mp4`, '-i', `${file}.wav`, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', file]);
+    rmSync(`${file}.raw.mp4`);
+    rmSync(`${file}.wav`);
+  }
 }

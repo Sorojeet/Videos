@@ -150,7 +150,7 @@ export const sceneSchema = z.object({
   linger: z.number().min(0).max(6).default(0),
   /** Show nothing but black and any words. The music stops too. */
   black: z.boolean().default(false),
-  /** The music falls silent for this scene, so a small sound or a shock can land. */
+  /** The music drops to a murmur for this scene, so a small sound or a shock can land. */
   hush: z.boolean().default(false),
   /** How this scene starts. Default: the story's `enter`. */
   enter: z.enum(enters).optional(),

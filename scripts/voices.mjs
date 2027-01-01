@@ -1,7 +1,8 @@
 // npm run voices [-- <story>]
 // Records the spoken lines in the stories with Kokoro, an open text-to-speech model that runs on this computer.
 // Voices that start with kid_ or act_ are acted by scripts/acting.mjs instead.
-// Only new or changed lines are recorded. The first run downloads the model (about 220 MB) to .models/.
+// Only new or changed lines are recorded. Add --again to record every line of a story afresh, or --line="some words" for only the lines with those words.
+// The first run downloads the model (about 220 MB) to .models/.
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
@@ -9,7 +10,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
-import {act, isActed, loudness} from './acting.mjs';
+import {isActed, loudness, tell} from './acting.mjs';
 import {pronounce} from './pronounce.mjs';
 
 const RELEASE = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/';
@@ -30,11 +31,15 @@ const SOUNDS_PER_SECOND = 12;
 /** Seconds of silence after a sentence, and after words that trail off... */
 const PAUSE = 0.32;
 const TRAIL = 0.5;
+/** How loud an acted line is: the average of the parts with a voice in them. */
+const TALK = 0.15;
 const MANIFEST = 'src/voices.json';
 
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const voices = read('src/core/voices.json');
-const only = process.argv[2];
+const only = process.argv.slice(2).find((a) => !a.startsWith('--'));
+const redo = process.argv.find((a) => a.startsWith('--line='))?.slice(7);
+const again = process.argv.includes('--again');
 
 const readLines = (id) => {
   const story = read(`stories/${id}.json`);
@@ -59,7 +64,7 @@ if (only && !ids.includes(only)) {
   process.exit(1);
 }
 const manifest = existsSync(MANIFEST) ? read(MANIFEST) : {};
-const done = (line) => manifest[keyOf(line)] && existsSync(`public/${manifest[keyOf(line)].file}`);
+const done = (line) => !again && !(redo && line.text.includes(redo)) && manifest[keyOf(line)] && existsSync(`public/${manifest[keyOf(line)].file}`);
 const todo = new Map((only ? [only] : ids).flatMap(readLines).filter((l) => !done(l)).map((l) => [keyOf(l), l]));
 const save = () => writeFileSync(MANIFEST, `{\n${Object.keys(manifest).sort().map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(manifest[k])}`).join(',\n')}\n}\n`);
 
@@ -147,13 +152,30 @@ async function record() {
   /** Records one sentence at a talking speed, whatever its length. */
   const say = async (words, line) => {
     const {voice, pace} = line;
-    if (isActed(voice)) return trim(await act(words.map((w) => w.text).join(' '), line, RATE));
     const first = await run(words, voice, pace);
     const rate = count(words) / (first.length / RATE);
     const limit = SOUNDS_PER_SECOND * pace;
     // Below about 0.7 the voice starts to drag.
     return rate > limit ? run(words, voice, Math.max(0.7, (pace * limit) / rate)) : first;
   };
+
+  // Acted voices tell a story's lines together, so each one leads into the next.
+  for (const id of only ? [only] : ids) {
+    const lines = readLines(id).filter((l) => isActed(l.voice));
+    for (const voice of new Set(lines.map((l) => l.voice))) {
+      const own = lines.filter((l) => l.voice === voice);
+      if (!own.some((l) => todo.has(keyOf(l)))) continue;
+      console.log(`${voice} tells ${id}:`);
+      const told = await tell(own, voice, RATE, (l) => todo.has(keyOf(l)), redo ? 2 : 1);
+      for (const [i, line] of told.entries()) {
+        const key = keyOf(own[i]);
+        if (!line || !todo.delete(key)) continue;
+        const {audio, words} = line;
+        const from = Math.max(0, audio.findIndex((v) => Math.abs(v) > 0.006) / RATE - 0.03);
+        keep(key, steady(colour(trim(audio), own[i].effect), loudness(own[i].feel)), words.map((v, k) => (k === 0 ? 0 : round(Math.max(0, v - from)))));
+      }
+    }
+  }
 
   for (const [key, line] of todo) {
     const words = await pronounce(line.text, line.voice);
@@ -170,13 +192,16 @@ async function record() {
       takes.push(take, silence);
       length += take.length + silence.length;
     }
-    const audio = level(colour(join32(takes), line.effect), isActed(line.voice) ? loudness(line.feel) : 1);
-    const file = `voices/${createHash('sha1').update(key).digest('hex').slice(0, 12)}.mp3`;
-    writeMp3(audio, `public/${file}`);
-    manifest[key] = {file, seconds: round(audio.length / RATE), words: times, mouth: mouths(audio)};
-    save();
+    keep(key, level(colour(join32(takes), line.effect), 1), times);
     console.log(`Recorded ${line.voice}: ${line.text}`);
   }
+}
+
+function keep(key, audio, words) {
+  const file = `voices/${createHash('sha1').update(key).digest('hex').slice(0, 12)}.mp3`;
+  writeMp3(audio, `public/${file}`);
+  manifest[key] = {file, seconds: round(audio.length / RATE), words, mouth: mouths(audio)};
+  save();
 }
 
 function round(v) {
@@ -208,6 +233,20 @@ function trim(audio) {
 function level(audio, loud) {
   const peak = audio.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6);
   return audio.map((v) => (v / peak) * 0.89 * loud);
+}
+
+/** Brings every acted line to one loudness as the ear hears it. Evening out the peaks instead lets lines differ by 9 decibels. */
+function steady(audio, loud) {
+  const step = RATE / 50;
+  const power = Array.from({length: Math.floor(audio.length / step)}, (_, i) => audio.subarray(i * step, (i + 1) * step).reduce((s, v) => s + v * v, 0) / step);
+  const top = power.reduce((a, b) => Math.max(a, b), 1e-9);
+  const heard = power.filter((v) => v > top * 0.02);
+  const gain = (TALK * loud) / Math.sqrt(heard.reduce((a, b) => a + b, 0) / heard.length);
+  // The few loudest peaks are rounded off, so none of them crackle.
+  return audio.map((v) => {
+    const x = Math.abs(v * gain);
+    return Math.sign(v) * (x < 0.6 ? x : 0.6 + 0.28 * Math.tanh((x - 0.6) / 0.28));
+  });
 }
 
 /** One pass of a simple filter that keeps what is below (or above) a pitch. */

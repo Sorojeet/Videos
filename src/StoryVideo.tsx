@@ -104,12 +104,17 @@ const Speech: React.FC<{lines: SpokenLine[]}> = ({lines}) => {
   );
 };
 
+/** How much room someone talking needs at a second, 0 to 1. */
+const talking = (speech: [number, number][], s: number) => speech.reduce((q, [a, b]) => Math.max(q, smooth(a - 0.35, a, s) * (1 - smooth(b, b + 0.5, s))), 0);
+
+/** Effects step back while someone speaks, as the music does, and fade at the cut instead of stopping dead. */
 const Effects: React.FC<{scene: SpokenScene}> = ({scene}) => {
   const {fps} = useVideoConfig();
+  const speech = scene.lines.map((l): [number, number] => [l.start, l.end]);
   const buzzes = scene.phone ? messageTimes(scene).filter((_, i) => scene.phone?.messages[i].buzz).map((at) => ({sound: 'buzz' as const, at, volume: 0.8})) : [];
   return [...scene.sounds, ...buzzes].map(({sound, at, volume}, i) => (
     <Sequence key={i} name={`Sound: ${sound}`} from={Math.round(at * fps)} layout="none">
-      <Audio src={staticFile(`sounds/${sound}.mp3`)} volume={volume} />
+      <Audio src={staticFile(`sounds/${sound}.mp3`)} volume={(f) => volume * lerp(1, 0.45, talking(speech, at + f / fps)) * (1 - smooth(scene.seconds - 0.15, scene.seconds, at + f / fps))} />
     </Sequence>
   ));
 };
@@ -128,9 +133,9 @@ export const Music: React.FC<{file?: string; speech?: [number, number][]; silent
         if (silent.some(([a, b]) => s >= a - 0.05 && s < b)) return 0;
         // Music leaves quickly and comes back slowly.
         const hushed = hush.reduce((q, [a, b]) => Math.max(q, smooth(a - 0.5, a, s) * (1 - smooth(b, b + 1.4, s))), 0);
-        const quiet = speech.reduce((q, [a, b]) => Math.max(q, smooth(a - 0.35, a, s) * (1 - smooth(b, b + 0.5, s))), 0);
+        const quiet = talking(speech, s);
         const fade = interpolate(f, [0, 0.3 * fps, durationInFrames - 1.2 * fps, durationInFrames - 1], [0, 1, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-        return fade * lerp(0.7, 0.16, quiet) * (1 - hushed);
+        return fade * lerp(0.7, 0.16, quiet) * (1 - hushed * 0.75);
       }}
     />
   );
