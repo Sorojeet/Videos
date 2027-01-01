@@ -4,12 +4,13 @@ import {AbsoluteFill, interpolate, Sequence, staticFile, useCurrentFrame, useVid
 import {activeLine, mouthAt, voiced, type SpokenLine, type SpokenScene} from './core/voice';
 import {cameraAt, inTheWay} from './core/camera';
 import {directed} from './core/director';
-import {ease, lerp, smooth} from './core/math';
+import {clamp, ease, lerp, smooth} from './core/math';
 import {clockAt, joltAt, lightsAt, messageTimes} from './core/drama';
 import {litGround, rigFor} from './core/lighting';
+import {ambienceOf} from './core/ambience';
 import {covers, isIndoors, lookOf, placed, propsFor, settled} from './core/places';
 import {actorAt} from './core/pose';
-import type {Cast, Story} from './core/schema';
+import type {AmbienceId, Cast, Story} from './core/schema';
 import {joined} from './core/skeleton';
 import {World2D} from './engine2d/World2D';
 import {World3D} from './engine3d/World3D';
@@ -141,6 +142,49 @@ export const Music: React.FC<{file?: string; speech?: [number, number][]; silent
   );
 };
 
+/** Seconds in each background sound, and how long one copy takes to melt into the next. */
+const BED = 32;
+const MELT = 2;
+
+/** The sound of each place. It runs on through every shot there, and melts into the next place, so cuts are never heard. */
+const Ambience: React.FC<{scenes: SpokenScene[]; starts: {start: number; frames: number}[]}> = ({scenes, starts}) => {
+  const {durationInFrames, fps} = useVideoConfig();
+  const total = durationInFrames / fps;
+  const spans = scenes.map((scene, i) => ({
+    beds: new Map(ambienceOf(scene)),
+    from: starts[i].start / fps,
+    calm: scene.hush ? 0.55 : 1,
+    speech: scene.lines.map((l): [number, number] => [starts[i].start / fps + l.start, starts[i].start / fps + l.end]),
+  }));
+  const speech = spans.flatMap((s) => s.speech);
+  const levelAt = (id: AmbienceId, s: number) => spans.reduce((level, {beds, from, calm}, i) => {
+    const own = (beds.get(id) ?? 0) * calm;
+    return i === 0 ? own : lerp(level, own, smooth(from - 0.25, from + 0.35, s));
+  }, 0);
+  const ids = [...new Set(spans.flatMap(({beds}) => [...beds.keys()]))];
+  return ids.flatMap((id) =>
+    Array.from({length: Math.ceil(total / (BED - MELT))}, (_, copy) => {
+      const from = copy * (BED - MELT);
+      return (
+        <Sequence key={`${id}${copy}`} name={`Background: ${id}`} from={Math.round(from * fps)} durationInFrames={BED * fps} layout="none">
+          <Audio
+            src={staticFile(`ambience/${id}.mp3`)}
+            volume={(f) => {
+              const t = f / fps;
+              const s = from + t;
+              // Two copies share the loudness evenly while one melts into the other.
+              const melt = Math.sin((Math.PI / 2) * (copy ? clamp(t / MELT) : 1)) * Math.cos((Math.PI / 2) * clamp((t - (BED - MELT)) / MELT));
+              // It sits under the music, and lower still under speech.
+              const ends = smooth(0, 0.4, s) * (1 - smooth(total - 1.2, total - 0.05, s));
+              return levelAt(id, s) * melt * ends * 0.7 * lerp(1, 0.5, talking(speech, s));
+            }}
+          />
+        </Sequence>
+      );
+    }),
+  );
+};
+
 export const StoryVideo: React.FC<Story> = (props) => {
   const story = useMemo(() => voiced(props), [props]);
   const {fps} = useVideoConfig();
@@ -166,6 +210,7 @@ export const StoryVideo: React.FC<Story> = (props) => {
           </Sequence>
         );
       })}
+      <Ambience scenes={story.scenes} starts={starts} />
       <Music file={story.music} speech={story.scenes.flatMap((scene, i) => scene.lines.map((l): [number, number] => [starts[i].start / fps + l.start, starts[i].start / fps + l.end]))} silent={story.scenes.flatMap((scene, i): [number, number][] => (scene.black ? [[starts[i].start / fps, (starts[i].start + starts[i].frames) / fps]] : []))} hush={story.scenes.flatMap((scene, i): [number, number][] => (scene.hush ? [[starts[i].start / fps, (starts[i].start + starts[i].frames) / fps]] : []))} />
     </AbsoluteFill>
   );
