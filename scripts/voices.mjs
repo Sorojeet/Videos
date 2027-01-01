@@ -42,8 +42,8 @@ const redo = process.argv.find((a) => a.startsWith('--line='))?.slice(7);
 const again = process.argv.includes('--again');
 
 /** The story writer's sample is recorded too, because its page plays it. */
-const SAMPLE = 'writer-example';
-const fileOf = (id) => (id === SAMPLE ? 'src/writer/example.json' : `stories/${id}.json`);
+const SAMPLE = 'writer-sample';
+const fileOf = (id) => (id === SAMPLE ? 'src/writer/screenplay.json' : `stories/${id}.json`);
 const readLines = (id) => {
   const story = read(fileOf(id));
   return (story.scenes ?? []).flatMap((scene) =>

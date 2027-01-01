@@ -132,7 +132,7 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 
 ## Tell a story in fast cuts
 
-`src/writer/example.json`, the story writer's sample, is a one-minute narrated story in 31 shots. These settings make that format, and they work in every style.
+`src/writer/example.json` is a one-minute narrated story in 31 shots. These settings make that format, and they work in every style.
 
 - `"captions": "words"` shows one big word at a time as it is spoken. `"cuts": "quick"` ends each scene with its words.
 - camera `shot` frames whoever is in the scene: `wide`, `full`, `medium`, `close`, `extreme`, `low` or `overhead`. It replaces `distance` and `height`, and suits a child or a giant.
@@ -165,7 +165,11 @@ These settings suit one story told in up to three videos of about 50 seconds eac
 
 ## The story writer
 
-The story writer is a page where you paste a finished story, or type an idea for Claude to write. You pick a look from pictures, a shape, a mood and a narrator, and Claude casts and stages it. A pasted story keeps its words, or is shortened to fit, and a long one is cut into parts at the end of a sentence. The page plays the result with the same code that renders the videos. `src/writer/brief.ts` holds everything it knows about writing these stories, so change that file to change how it writes.
+The story writer is a page where you paste a finished story, or type an idea for Claude to write. You pick a look from pictures, a shape and a mood, and Claude casts and stages it. The page plays the result with the same code that renders the videos. `src/writer/brief.ts` holds everything it knows about writing these stories, so change that file to change how it writes.
+
+Stories become screenplays. What people do turns into action that we see, what they say in quotes is spoken by them word for word, and voice-over is a last resort. The page shows the script with scene headings, action and dialogue, and "Copy the script" copies it as text. Choose "Narrated" under Script for one voice that tells the story over the pictures. A long story is cut into parts at the end of a sentence.
+
+In a story file, `heading` ("INT. KITCHEN - NIGHT") goes on the first shot of each scene and `directions` says what we see in a shot. A cast member's `name` is what the script calls them. None of these is drawn in the video. `src/writer/screenplay.json` is a finished example.
 
 `npm run writer` builds the page into `out/writer`. It is published as an artifact on claude.ai, because that is where it can ask Claude. It can tell a story as one video, in three parts or as a series, and it remembers the earlier parts. "Make my video" saves the story and asks Claude for the video. By hand, put its file in `stories/` and render it. `node scripts/make-looks.mjs` redraws the pictures of the styles.
 

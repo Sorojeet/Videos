@@ -3,10 +3,11 @@
 Story JSON in `stories/` + a style from `src/styles/index.ts` = a video. See README.md for every setting.
 
 - To make a video, write or edit a story file. Don't add code for one video.
-- `src/starter.json` is what `npm run new` copies, and what the style reel shows. `src/writer/example.json` is the story writer's sample. The tools need both.
+- `src/starter.json` is what `npm run new` copies, and what the style reel shows. `src/writer/screenplay.json` is the story writer's sample, which its page plays. `src/writer/example.json` is only the example of a narrated story that Claude is shown. The tools need all three.
 - Before you write a story, read `src/writer/brief.ts`. It explains the story shape and the shot settings. Never reuse the plot or characters of a video someone sends as a reference.
 - The story writer page is `src/writer`. It is published at https://claude.ai/artifact/EfVHqAbZBETiURdvYtSoJQ. After a change to the engine, the schema or the brief, run `npm run writer` and publish `out/writer` to the same artifact. Saved stories are in its database, in the `stories` collection, with the story file as text in `story`.
-- "Make my video" on that page saves the story and sends Claude a comment that names it, like `stories/<id>`. That is Sorojeet asking for the video: read the story from the database, put it in `stories/`, and render it in its own `style` and `format`. A pasted story keeps its author's words, so fix staging freely but not the lines.
+- "Make my video" on that page saves the story and sends Claude a comment that names it, like `stories/<id>`. That is Sorojeet asking for the video: read the story from the database, put it in `stories/`, and render it in its own `style` and `format`. Keep the lines as they are, and fix staging freely.
+- Sorojeet wants stories made as screenplays: scene headings, action we see, and characters who speak for themselves, with voice-over only as a last resort. Put `heading` on the first shot of each scene, `directions` on each shot, a `name` on each cast member, and `who` on each line. Every speaker needs a voice of their own. Make a narrated story only when asked.
 - The page shows a picture of every style from `src/writer/looks`. After adding or changing a style, run `node scripts/make-looks.mjs <style>`.
 - Any new place, prop, action or character must work in both engines: `src/engine3d` and `src/engine2d`. Props are shared part lists in `src/core/parts.ts`, and poses are shared in `src/core/pose.ts`, so adding to those covers both.
 - Everything must depend only on the time passed in. Never use `Math.random`, `Date` or `useFrame`, because frames render out of order. Use `seeded` from `src/core/math.ts`.

@@ -1,0 +1,29 @@
+{
+  "style": "toybox",
+  "format": "portrait",
+  "seed": "four-o-clock",
+  "music": "calm.mp3",
+  "narrator": "act_woman",
+  "narratorPace": 0.86,
+  "enter": "cut",
+  "captions": "words",
+  "cuts": "quick",
+  "camerawork": "gentle",
+  "cast": [
+    {"id": "pip", "name": "Pip", "height": 0.78, "skin": "#f2bf9b", "hair": "#8c3b25", "hairStyle": "messy", "outfit": "hoodie", "top": "#f0b429", "bottom": "#3a3f63", "voice": "kid_girl"},
+    {"id": "grandpa", "name": "Grandpa", "height": 1, "skin": "#edc3a4", "hair": "#d8d8dc", "hairStyle": "short", "outfit": "coat", "top": "#3f7f78", "bottom": "#5a4b40", "voice": "act_man", "pace": 0.9}
+  ],
+  "scenes": [
+    {"heading": "EXT. VILLAGE GREEN - SUNSET", "directions": "A clock tower stands over rows of cottages. Its hands say four o'clock.", "seconds": 2.4, "place": "village", "time": "sunset", "tone": "golden", "clock": {"time": "4:00"}, "camera": {"at": [0, 7.6, -27], "distance": 9, "height": 5}, "sounds": [{"sound": "chime", "volume": 0.5}]},
+    {"directions": "PIP, a small girl in a yellow hoodie, stops beside GRANDPA and points up at the tower.", "seconds": 1, "linger": 0.5, "place": "village", "time": "sunset", "tone": "golden", "camera": {"shot": "full"}, "actors": [{"who": "pip", "from": [-0.6, 0], "action": "point", "feel": "calm"}, {"who": "grandpa", "from": [0.6, -0.2], "feel": "calm"}], "says": [{"who": "pip", "text": "Grandpa, the clock's broken."}]},
+    {"directions": "Grandpa stares at his shoes.", "seconds": 1, "linger": 0.9, "place": "village", "time": "sunset", "tone": "golden", "camera": {"shot": "medium", "focus": "grandpa"}, "actors": [{"who": "pip", "from": [-0.6, 0], "feel": "calm"}, {"who": "grandpa", "from": [0.6, -0.2], "action": "lookdown", "feel": "sad"}], "says": [{"who": "grandpa", "text": "No, love. I stopped it.", "feel": "sad"}]},
+    {"directions": "Pip looks up at him.", "seconds": 1, "linger": 0.3, "place": "village", "time": "sunset", "tone": "golden", "camera": {"shot": "close", "focus": "pip"}, "actors": [{"who": "pip", "from": [-0.6, 0], "action": "talk", "feel": "shocked"}, {"who": "grandpa", "from": [0.6, -0.2], "action": "lookdown", "feel": "sad"}], "says": [{"who": "pip", "text": "You stopped it? Why?", "feel": "hushed"}]},
+    {"seconds": 1, "linger": 1.3, "place": "village", "time": "sunset", "tone": "bleak", "hush": true, "camera": {"shot": "close", "focus": "grandpa"}, "actors": [{"who": "pip", "from": [-0.6, 0], "feel": "sad"}, {"who": "grandpa", "from": [0.6, -0.2], "action": "talk", "feel": "sad"}], "says": [{"who": "grandpa", "text": "Four o'clock is when your gran came home.", "feel": "warm"}]},
+    {"heading": "INT. KITCHEN - NIGHT", "directions": "Grandpa sits alone at the table. The other chair is empty.", "seconds": 2.4, "place": "kitchen", "time": "night", "tone": "cold", "camera": {"shot": "full"}, "actors": [{"who": "grandpa", "from": [1.75, -1], "action": "sit", "feel": "sad"}], "sounds": [{"sound": "tick", "volume": 0.5}]},
+    {"directions": "Pip hurries in, a finger to her lips.", "seconds": 1, "linger": 0.5, "place": "kitchen", "time": "night", "camera": {"shot": "medium", "focus": "pip"}, "actors": [{"who": "pip", "from": [0, 0.6], "action": "hush", "feel": "happy"}, {"who": "grandpa", "from": [1.75, -1], "action": "sit", "feel": "calm"}], "says": [{"who": "pip", "text": "Grandpa, come outside. Quick!", "feel": "excited"}]},
+    {"heading": "EXT. VILLAGE GREEN - NIGHT", "directions": "High on the tower, the big hand trembles... and moves.", "seconds": 3, "place": "village", "time": "night", "clock": {"time": "4:00", "to": "4:01", "at": 1.3}, "camera": {"at": [0, 7.6, -27], "distance": 7, "height": 6}, "sounds": [{"sound": "tick", "at": 1.3, "volume": 0.8}]},
+    {"directions": "Grandpa stares up at it.", "seconds": 1, "linger": 0.5, "place": "village", "time": "night", "camera": {"shot": "close", "focus": "grandpa"}, "actors": [{"who": "pip", "from": [-0.6, 0]}, {"who": "grandpa", "from": [0.6, -0.2], "action": "lookup", "feel": "shocked"}], "says": [{"who": "grandpa", "text": "Pip... what did you do?", "feel": "hushed"}]},
+    {"directions": "Pip smiles up at him.", "seconds": 1, "linger": 1.2, "place": "village", "time": "night", "tone": "golden", "camera": {"shot": "medium", "focus": "pip"}, "actors": [{"who": "pip", "from": [-0.6, 0], "action": "talk", "feel": "happy"}, {"who": "grandpa", "from": [0.6, -0.2], "feel": "calm"}], "says": [{"who": "pip", "text": "You keep four o'clock. I'll come home at five.", "feel": "warm"}]},
+    {"directions": "Side by side, with their backs to us, they wave at the clock.", "seconds": 3, "place": "village", "time": "night", "tone": "golden", "clock": {"time": "4:01"}, "camera": {"shot": "wide"}, "actors": [{"who": "pip", "from": [-0.55, 0], "face": "away", "action": "wave"}, {"who": "grandpa", "from": [0.55, 0], "face": "away", "action": "wave"}], "sounds": [{"sound": "chime", "at": 0.5, "volume": 0.5}]}
+  ]
+}

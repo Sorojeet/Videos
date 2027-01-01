@@ -1,22 +1,23 @@
 import {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import example from './example.json';
+import example from './screenplay.json';
 import {formats, storySchema, styleIds, type Story} from '../core/schema';
 import {styles} from '../styles';
-import {changePrompt, feels, lengths, nextPrompt, partsIn, pastedPrompt, pitchPrompt, shapes, storyPrompt, wordings, WORDS_PER_SECOND, type Feel, type Length, type Series, type Shape, type Wording} from './brief';
+import {changePrompt, feels, lengths, nextPrompt, partsIn, pastedPrompt, pitchPrompt, shapes, storyPrompt, tellings, wordings, WORDS_PER_SECOND, type Feel, type Length, type Series, type Shape, type Telling, type Wording} from './brief';
 import {hot, use, type Comments, type Db, type Sample, type Tts} from './claude';
 import {Preview, type PreviewHandle} from './Preview';
-import {keptOf, narrationOf, planOf, readJson, slug, splitStory, tidy, wordsIn, type Draft, type Look} from './tidy';
+import {cueOf, directionsOf, headingOf, isScreenplay, scriptText} from './script';
+import {keptOf, narrationOf, planOf, quotesIn, readJson, slug, splitStory, tidy, wordsIn, type Draft, type Look} from './tidy';
 
 type Pitch = {title: string; opening: string; twist: string; last: string};
 type From = 'paste' | 'idea';
 /** `videos` is how many parts a pasted story is told in, where 0 lets the page decide. `narrator` is '' when Claude chooses. */
-type Form = {from: From; text: string; wording: Wording; videos: number; idea: string; feel: Feel; length: Length; shape: Shape; style: Story['style']; format: Story['format']; narrator: string};
+type Form = {from: From; telling: Telling; text: string; wording: Wording; videos: number; idea: string; feel: Feel; length: Length; shape: Shape; style: Story['style']; format: Story['format']; narrator: string};
 type Saved = {id: string; title: string; story: string; series: string; at: number};
 type Kept = {form: Form; draft: Draft | null; pitches: Pitch[]; id: string | null};
 
-const sampleIn = ({style, format}: Look): Draft => ({title: 'It snows every day', story: {...storySchema.parse(example), style, format}, sample: true});
-const blank: Form = {from: 'paste', text: '', wording: 'keep', videos: 0, idea: '', feel: 'creepy', length: 50, shape: 'parts', style: 'toybox', format: 'portrait', narrator: ''};
+const sampleIn = ({style, format}: Look): Draft => ({title: "Four o'clock", story: {...storySchema.parse(example), style, format}, sample: true});
+const blank: Form = {from: 'paste', telling: 'screenplay', text: '', wording: 'keep', videos: 0, idea: '', feel: 'creepy', length: 50, shape: 'parts', style: 'toybox', format: 'portrait', narrator: ''};
 const MOST_VIDEOS = 6;
 /** Words that one video can hold before Claude's answer gets too long. */
 const MOST_WORDS = 220;
@@ -24,8 +25,8 @@ const froms = {paste: 'Paste my story', idea: 'Start from an idea'} as const;
 const frames = {portrait: 'Tall (Shorts)', landscape: 'Wide (YouTube)', square: 'Square'} as const;
 const narrators = {'': 'Claude chooses', kid_girl: 'A girl', kid_boy: 'A boy', act_woman: 'A woman', act_man: 'A man'} as const;
 const KEY = 'story-writer-1';
-/** The shot with the giant in the sky, which makes a better cover than the first frame. */
-const COVER = 17;
+/** Both people under the clock tower, which makes a better cover than the first frame. */
+const COVER = 1;
 
 const remembered = (data: unknown): Partial<Kept> => {
   if (data && typeof data === 'object' && 'form' in data) return data as Kept;
@@ -44,7 +45,7 @@ const checked = (draft: Draft | null | undefined): Draft | null => {
 const usable = (form: Partial<Form> | undefined): Form => {
   const f = {...blank, ...form};
   const known = <K extends keyof Form>(key: K, choices: object) => (String(f[key]) in choices ? f[key] : blank[key]);
-  return {...f, from: known('from', froms), wording: known('wording', wordings), feel: known('feel', feels), length: known('length', lengths), shape: known('shape', shapes), style: known('style', styles), format: known('format', formats), narrator: known('narrator', narrators)};
+  return {...f, from: known('from', froms), telling: known('telling', tellings), wording: known('wording', wordings), feel: known('feel', feels), length: known('length', lengths), shape: known('shape', shapes), style: known('style', styles), format: known('format', formats), narrator: known('narrator', narrators)};
 };
 const howLong = (words: number) => {
   const seconds = Math.max(5, Math.round(words / WORDS_PER_SECOND / 5) * 5);
@@ -89,6 +90,9 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
 
   const draft = history[history.length - 1];
   const isSample = Boolean(draft.sample);
+  const acted = isScreenplay(draft.story);
+  /** Later parts and changes are told the way this story already is. */
+  const telling: Telling = acted ? 'screenplay' : 'narrated';
   const starting = isSample || another;
   const put = (next: Draft) => setHistory((h) => [...h.slice(-30), next]);
 
@@ -133,7 +137,7 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
         modelTier: 'complex',
         cache: false,
         // The narration shows up line by line while the rest of the story is still being written.
-        onText: ({text: soFar}) => setBusy({label, lines: [...soFar.matchAll(/"text"\s*:\s*"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1].replace(/\\(.)/g, '$1'))}),
+        onText: ({text: soFar}) => setBusy({label, lines: [...soFar.matchAll(/"(?:text|directions)"\s*:\s*"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1].replace(/\\(.)/g, '$1'))}),
       });
       if (truncated) throw {code: 'too_long'};
       return use(readJson(text));
@@ -163,10 +167,10 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
   const bestFit = Math.min(form.wording === 'keep' ? MOST_VIDEOS : 3, Math.max(1, Math.round(pastedWords / 130)));
   const videos = form.videos || bestFit;
   /** Films one part of a pasted story. */
-  const film = async (script: string[], part: number, {wording, length}: {wording: Wording; length: Length}, before?: Draft) => {
+  const film = async (telling: Telling, script: string[], part: number, {wording, length}: {wording: Wording; length: Length}, before?: Draft) => {
     const last = before && {title: before.title, narrator: before.story.narrator, cast: before.story.cast, scenes: before.story.scenes};
-    const next = await ask(script.length > 1 ? `Filming part ${part} of ${script.length}` : 'Filming your story', pastedPrompt({script, part, wording, feel: form.feel, length}, last), (v): Draft => {
-      const made = tidy(v, form.feel, before ? {...look, narrator: before.story.narrator} : look);
+    const next = await ask(script.length > 1 ? `Filming part ${part} of ${script.length}` : 'Filming your story', pastedPrompt({telling, script, part, wording, feel: form.feel, length}, last), (v): Draft => {
+      const made = tidy(v, form.feel, before ? {...look, narrator: before.story.narrator} : look, telling);
       if (script.length === 1) return made;
       const name = before?.title ?? made.title;
       return {...made, title: name, series: {shape: 'parts', part, name, before: [], plan: '', script, wording, length}};
@@ -174,11 +178,11 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
     if (!next) return;
     show(next);
     // Only English can be compared, because anything else was translated.
-    if (wording === 'keep' && !/[^\u0000-\u024f\u2000-\u206f]/.test(script[part - 1]) && keptOf(script[part - 1], narrationOf(next.story)) < 0.85) setNote('Claude changed some of your words. Check the lines below, and tap any line to put it right.');
+    if (wording === 'keep' && !/[^\u0000-\u024f\u2000-\u206f]/.test(script[part - 1]) && keptOf(telling === 'screenplay' ? quotesIn(script[part - 1]) : script[part - 1], narrationOf(next.story)) < 0.85) setNote('Claude changed some of your words. Check the lines below, and tap any line to put it right.');
   };
   const write = async (pitch?: Pitch) => {
     const next = await ask(pitch ? `Writing "${pitch.title}"` : 'Writing your story', storyPrompt(form, pitch), (v): Draft => {
-      const made = tidy(v, form.feel, look);
+      const made = tidy(v, form.feel, look, form.telling);
       return form.shape === 'whole' ? made : {...made, series: {shape: form.shape, part: 1, name: made.title, before: [], plan: planOf(v)}};
     });
     if (next) show(next);
@@ -186,18 +190,18 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
   const more = draft.series && !(draft.series.shape === 'parts' && draft.series.part >= partsIn(draft.series)) ? draft.series : null;
   const writeNext = async () => {
     if (!more) return;
-    if (more.script) return film(more.script, more.part + 1, {wording: more.wording ?? 'keep', length: more.length ?? 50}, draft);
+    if (more.script) return film(telling, more.script, more.part + 1, {wording: more.wording ?? 'keep', length: more.length ?? 50}, draft);
     const {cast, scenes, narrator, music} = draft.story;
     const words = narrationOf(draft.story);
-    const next = await ask(`Writing part ${more.part + 1}`, nextPrompt({title: draft.title, narrator, music, cast, scenes}, {...more, name: draft.title}, words), (v): Draft => {
+    const next = await ask(`Writing part ${more.part + 1}`, nextPrompt(telling, {title: draft.title, narrator, music, cast, scenes}, {...more, name: draft.title}, words), (v): Draft => {
       const series: Series = {...more, part: more.part + 1, name: draft.title, before: [...more.before, words], plan: planOf(v) || more.plan};
-      return {...tidy(v, form.feel, {...look, narrator}), title: draft.title, series};
+      return {...tidy(v, form.feel, {...look, narrator}, telling), title: draft.title, series};
     });
     if (next) show(next);
   };
   const rewrite = async () => {
     const {cast, scenes, narrator, music} = draft.story;
-    const next = await ask('Making that change', changePrompt({title: draft.title, narrator, music, cast, scenes}, change), (v): Draft => ({...tidy(v, form.feel, {style: look.style, format: look.format}), series: draft.series}));
+    const next = await ask('Making that change', changePrompt(telling, {title: draft.title, narrator, music, cast, scenes}, change), (v): Draft => ({...tidy(v, form.feel, {style: look.style, format: look.format}, telling), series: draft.series}));
     if (!next) return;
     put(next);
     setChange('');
@@ -209,7 +213,12 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
     put({...draft, sample: false, story: {...draft.story, scenes}});
   };
   const removeScene = (s: number) => {
-    if (draft.story.scenes.length > 1) put({...draft, sample: false, story: {...draft.story, scenes: draft.story.scenes.filter((_, i) => i !== s)}});
+    const {scenes} = draft.story;
+    if (scenes.length < 2) return;
+    // The heading stays with the rest of its scene.
+    const next = scenes[s + 1];
+    const keep = acted && next && !next.heading && !next.black ? scenes[s].heading : undefined;
+    put({...draft, sample: false, story: {...draft.story, scenes: scenes.flatMap((sc, i) => (i === s ? [] : i === s + 1 && keep ? [{...sc, heading: keep}] : [sc]))}});
   };
   const restyle = (next: Partial<Look>) => {
     setForm({...form, ...next});
@@ -278,7 +287,7 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
       <main>
         <header>
           <h1>Story writer</h1>
-          <p>Paste a story and pick a look. Claude films it shot by shot, and you can watch it here before it becomes a video.</p>
+          <p>Paste a story and pick a look. Claude turns it into a screenplay and films it shot by shot, and you can watch it here before it becomes a video.</p>
         </header>
 
         {starting ? (
@@ -290,7 +299,7 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
               <>
                 <label htmlFor="story">Your story</label>
                 <textarea id="story" rows={8} value={form.text} onChange={(e) => setForm({...form, text: e.target.value})} placeholder="Paste the whole story here. If it has a title, put it on the first line." />
-                <p className="facts">{!pastedWords ? 'About 90 words make a 50 second video.' : form.wording === 'keep' ? `${pastedWords} words, about ${howLong(pastedWords)}${videos > 1 ? ` in ${videos} videos` : ''}.` : `${pastedWords} words, shortened to ${videos > 1 ? `${videos} videos of ` : ''}about ${form.length} seconds.`}{foreign ? ' The narrators speak English, so Claude will translate it.' : ''}</p>
+                <p className="facts">{!pastedWords ? 'About 90 words make a 50 second video.' : form.wording === 'keep' ? `${pastedWords} words, about ${howLong(pastedWords)}${videos > 1 ? ` in ${videos} videos` : ''}.` : `${pastedWords} words, shortened to ${videos > 1 ? `${videos} videos of ` : ''}about ${form.length} seconds.`}{foreign ? ' The voices speak English, so Claude will translate it.' : ''}</p>
                 {crowded ? <p className="note">That's a lot for {videos > 1 ? `${videos} videos` : 'one video'}. {videos < MOST_VIDEOS ? 'Choose more videos, or "Shorten it to fit".' : 'Choose "Shorten it to fit", or paste it in two halves.'}</p> : null}
               </>
             ) : (
@@ -321,6 +330,11 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
                   </select>
                 </label>
               )}
+              <label>Script
+                <select id="telling" value={form.telling} onChange={(e) => setForm({...form, telling: e.target.value as Telling})}>
+                  {Object.entries(tellings).map(([k, t]) => <option key={k} value={k}>{t.name}</option>)}
+                </select>
+              </label>
               {form.from === 'idea' || form.wording === 'tighten' ? (
                 <label>{(form.from === 'paste' ? videos === 1 : form.shape === 'whole') ? 'Length' : 'Length of each part'}
                   <select id="length" value={form.length} onChange={(e) => setForm({...form, length: Number(e.target.value) as Length})}>
@@ -334,6 +348,7 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
                 </select>
               </label>
             </div>
+            <p className="facts">{tellings[form.telling].does}{form.telling === 'screenplay' && form.from === 'paste' && form.wording === 'keep' ? ' Lines in quotes stay word for word, and the rest becomes what we see.' : ''}</p>
           </section>
         ) : (
           <div className="row again"><button onClick={() => setAnother(true)}>Start another story</button></div>
@@ -355,7 +370,7 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
               </select>
             </label>
             {starting ? (
-              <label>Narrator
+              <label>{form.telling === 'screenplay' ? 'Voice-over' : 'Narrator'}
                 <select id="narrator" value={form.narrator} onChange={(e) => setForm({...form, narrator: e.target.value})}>
                   {Object.entries(narrators).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
                 </select>
@@ -365,7 +380,7 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
           {starting ? (
             <div className="row">
               {form.from === 'paste' ? (
-                <button className="main" disabled={!sample || !!busy || !pastedWords} onClick={() => void film(splitStory(form.text, videos), 1, form)}>Film my story</button>
+                <button className="main" disabled={!sample || !!busy || !pastedWords} onClick={() => void film(form.telling, splitStory(form.text, videos), 1, form)}>Film my story</button>
               ) : (
                 <>
                   <button className="main" disabled={!sample || !!busy} onClick={() => void write()}>Write the story</button>
@@ -407,14 +422,27 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
             <input id="title" aria-label="Title" value={draft.title} onChange={(e) => setHistory((h) => [...h.slice(0, -1), {...draft, title: e.target.value}])} />
             <button disabled={history.length < 2} onClick={() => setHistory((h) => h.slice(0, -1))}>Undo</button>
           </div>
-          <p className="facts">{isSample ? 'A sample story. ' : draft.series ? `Part ${draft.series.part}${draft.series.shape === 'parts' ? ` of ${partsIn(draft.series)}` : ''}. ` : ''}{draft.story.scenes.length} shots, {spoken} words. Tap a number to play from there, or a line to change it.</p>
-          <ol>
+          <p className="facts">{isSample ? 'A sample story. ' : draft.series ? `Part ${draft.series.part}${draft.series.shape === 'parts' ? ` of ${partsIn(draft.series)}` : ''}. ` : ''}{draft.story.scenes.length} shots, {spoken} words. {acted ? 'Tap a number to play from there, or a spoken line to change it. To change what happens, ask below.' : 'Tap a number to play from there, or a line to change it.'}</p>
+          <ol className={acted ? 'acted' : undefined}>
             {draft.story.scenes.map((s, i) => (
               <li key={`${history.length}-${i}`} className={i === scene ? 'now' : ''}>
+                {acted && headingOf(draft.story, i) ? <h3>{headingOf(draft.story, i)}</h3> : null}
                 <button className="play" aria-label={`Play from shot ${i + 1}`} onClick={() => stage.current?.playScene(i)}>{++shown}</button>
-                <div>
-                  {s.says.length ? s.says.map((l, k) => <Line key={k} text={l.text} label={`Shot ${i + 1}`} onDone={(t) => editLine(i, k, t)} />) : <i>No words</i>}
-                </div>
+                {acted ? (
+                  <div>
+                    {directionsOf(s) ? <p>{directionsOf(s)}</p> : null}
+                    {s.says.map((l, k) => {
+                      const {name, manner} = cueOf(draft.story, s, l);
+                      const before = k > 0 && cueOf(draft.story, s, s.says[k - 1]);
+                      const goesOn = before && before.name === name && before.manner === manner;
+                      return <div key={k} className="speech">{goesOn ? null : <><b>{name}</b>{manner ? <i>({manner})</i> : null}</>}<Line text={l.text} label={`${name}, shot ${i + 1}`} onDone={(t) => editLine(i, k, t)} /></div>;
+                    })}
+                  </div>
+                ) : (
+                  <div>
+                    {s.says.length ? s.says.map((l, k) => <Line key={k} text={l.text} label={`Shot ${i + 1}`} onDone={(t) => editLine(i, k, t)} />) : <i>No words</i>}
+                  </div>
+                )}
                 <button className="cut" aria-label={`Remove shot ${i + 1}`} onClick={() => removeScene(i)}>×</button>
               </li>
             ))}
@@ -437,10 +465,11 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
 
         <section className="save" ref={handover}>
           <h2>Turn it into a video</h2>
-          <p>{isSample ? 'This is the sample story. Once yours is here, this button sends it to Claude to make the finished video.' : 'Claude records the narrator and makes the finished video. That takes a while, and it arrives in your project.'}</p>
+          <p>{isSample ? 'This is the sample story. Once yours is here, this button sends it to Claude to make the finished video.' : 'Claude records the voices and makes the finished video. That takes a while, and it arrives in your project.'}</p>
           <div className="row">
             <button className="main" disabled={!db || isSample || sending || !!busy} onClick={() => void order()}>{sending ? 'Sending...' : 'Make my video'}</button>
             <button disabled={!db || isSample} onClick={() => void save()}>{id ? 'Save changes' : 'Save for later'}</button>
+            {acted ? <Copy text={scriptText(nameOf(draft), draft.story)}>Copy the script</Copy> : null}
             <Copy text={JSON.stringify({title: draft.title, ...draft.story}, null, 1)}>Copy the story file</Copy>
           </div>
           {asked ? (
@@ -467,7 +496,7 @@ const App: React.FC<{start: Partial<Kept>}> = ({start}) => {
   );
 };
 
-/** A line of narration that grows with its words and saves when you leave it. */
+/** A spoken line that grows with its words and saves when you leave it. */
 const Line: React.FC<{text: string; label: string; onDone: (text: string) => void}> = ({text, label, onDone}) => {
   const [value, setValue] = useState(text);
   return (

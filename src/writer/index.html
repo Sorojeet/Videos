@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Story writer</title>
-<meta name="claude:search" content="A studio for turning stories into very short animated videos. Paste a finished story or type an idea, pick one of ten animation looks from pictures, a mood, a shape and a narrator, and Claude films it as a narrated cartoon that plays on the page, in one video or in parts. Edit any line, ask for changes, save stories and send one to Claude to be made into a video. Bright yellow page with toy-like 3D characters. Also known as a script generator or short video maker.">
+<meta name="claude:search" content="A studio for turning stories into very short animated videos. Paste a finished story or type an idea, pick one of ten animation looks from pictures, a mood and a shape, and Claude writes it as a screenplay with scene headings, action and dialogue, then films it as a cartoon that plays on the page, in one video or in parts. Edit any line, ask for changes, save stories and send one to Claude to be made into a video. Bright yellow page with toy-like 3D characters. Also known as a script generator or short video maker.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@500;700;800&display=swap">
 <style>
@@ -51,6 +51,11 @@ ol{list-style:none;margin:0;padding:0}
 ol li{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;border-top:2px solid var(--line);padding:3px 0}
 ol li.now .play{background:var(--red);color:#fff}
 .play{min-height:44px;padding:0;border-radius:50%;border-color:transparent;background:#1d173012}
+.acted h3{grid-column:1/-1;font:800 17px/1.3 Nunito,sans-serif;padding:12px 0 4px 4px}
+.acted li:has(h3){border-top-color:var(--ink)}
+.acted li>div{display:grid;gap:6px;padding:6px 0}.acted li>div>p{padding-left:4px;line-height:1.4}
+.speech{display:grid;justify-items:center;width:min(100%,22em);margin-inline:auto;text-align:center;line-height:1.3}
+.speech .line{width:100%}.speech textarea,.speech .line::after{text-align:center;padding-block:4px}
 .cut{min-height:44px;min-width:44px;padding:0 10px;border-color:transparent;background:none;font-size:20px}
 .cut:hover:not(:disabled){background:#1d173012}
 .line{display:grid}.line::after{content:attr(data-text);white-space:pre-wrap;visibility:hidden}

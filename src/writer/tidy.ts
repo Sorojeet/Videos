@@ -1,5 +1,5 @@
 import {storySchema, type Story} from '../core/schema';
-import {feels, type Feel, type Series} from './brief';
+import {feels, type Feel, type Series, type Telling} from './brief';
 
 /** `sample`: the page's own example, not yet anything of the viewer's. */
 export type Draft = {title: string; story: Story; series?: Series; sample?: boolean};
@@ -20,8 +20,23 @@ export const readJson = (text: string): unknown => {
 export const planOf = (raw: unknown) => (isObject(raw) && typeof raw.plan === 'string' ? raw.plan : '');
 export const narrationOf = (story: Story) => story.scenes.flatMap((s) => s.says).map((l) => l.text).join(' ');
 
+/** Plainer voices for when two people were given the same one. A conversation needs voices that can be told apart. */
+const spares: Record<string, string[]> = {kid_boy: ['am_puck', 'am_liam'], kid_girl: ['af_sky', 'af_bella'], act_woman: ['af_sarah', 'bf_emma'], act_man: ['am_michael', 'bm_george']};
+const apart = (cast: Json[], scenes: Json[]): Json[] => {
+  const speakers = new Set(scenes.flatMap((s) => (s.says as Json[]).map((l) => l.who)));
+  const used = new Set(cast.filter((c) => speakers.has(c.id)).map((c) => c.voice));
+  const met = new Set<unknown>();
+  return cast.map((c) => {
+    if (!speakers.has(c.id)) return c;
+    const voice = met.has(c.voice) ? (spares[String(c.voice)] ?? []).find((v) => !used.has(v)) ?? c.voice : c.voice;
+    met.add(voice);
+    used.add(voice);
+    return {...c, voice};
+  });
+};
+
 /** Turns what Claude wrote into a story the studio can play. Anything it got wrong is dropped, and the default is used. */
-export const tidy = (raw: unknown, feel: Feel, look: Look): Draft => {
+export const tidy = (raw: unknown, feel: Feel, look: Look, telling: Telling): Draft => {
   if (!isObject(raw)) throw new Error('not a story');
   const data = structuredClone(raw);
   const title = typeof data.title === 'string' && data.title.trim() ? data.title.trim() : 'Untitled story';
@@ -40,13 +55,14 @@ export const tidy = (raw: unknown, feel: Feel, look: Look): Draft => {
   let story: unknown = {
     music: feels[feel].music,
     narratorPace: 0.86,
+    ...(telling === 'screenplay' ? {camerawork: 'gentle'} : {}),
     ...data,
     ...look,
     enter: 'cut',
     captions: 'words',
     cuts: 'quick',
     seed: slug(title),
-    cast: cast.length ? cast : [{id: 'me'}],
+    cast: cast.length ? (telling === 'screenplay' ? apart(cast, scenes) : cast) : [{id: 'me'}],
     scenes,
   };
   for (let tries = 0; tries < 200; tries++) {
@@ -101,6 +117,9 @@ export const splitStory = (text: string, parts: number): string[] => {
   }
   return [...cuts, sentences.length - 1].map((end, i) => sentences.slice((cuts[i - 1] ?? -1) + 1, end + 1).join('').trim()).filter(Boolean);
 };
+
+/** The words that people say in quotes, which a screenplay must keep. */
+export const quotesIn = (text: string) => [...text.matchAll(/"([^"\n]+)"|“([^”\n]+)”/g)].map((m) => m[1] ?? m[2]).join(' ');
 
 /** How much of a pasted story was kept word for word and in order, from 0 to 1. */
 export const keptOf = (source: string, narration: string): number => {

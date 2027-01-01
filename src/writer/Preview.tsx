@@ -6,6 +6,8 @@ import {sceneStarts, StoryVideo} from '../StoryVideo';
 import type {Tts} from './claude';
 
 const FPS = 30;
+/** Claude's voices. */
+const READERS = ['buttery', 'airy', 'rounded', 'glassy'];
 export type PreviewHandle = {playScene: (scene: number) => void; stop: () => void};
 
 /** Plays the story with the same code that renders the video, at half size so that phones keep up. */
@@ -14,7 +16,7 @@ export const Preview: React.FC<{story: Story; tts: Tts | null; still?: number; o
   const timed = useMemo(() => voiced(story), [story]);
   const starts = useMemo(() => sceneStarts(timed, FPS), [timed]);
   const total = Math.max(1, starts.at(-1)!.start + starts.at(-1)!.frames);
-  const lines = useMemo(() => timed.scenes.flatMap((s, i) => s.lines.map((l) => ({text: l.text, frame: starts[i].start + Math.round(l.start * FPS), recorded: Boolean(l.file)}))), [timed, starts]);
+  const lines = useMemo(() => timed.scenes.flatMap((s, i) => s.lines.map((l) => ({text: l.text, who: l.who ?? '', frame: starts[i].start + Math.round(l.start * FPS), recorded: Boolean(l.file)}))), [timed, starts]);
   const played = useRef(false);
 
   // Lines with no recording yet are read by Claude's voice, and the picture waits for each one.
@@ -28,7 +30,10 @@ export const Preview: React.FC<{story: Story; tts: Tts | null; still?: number; o
     if (first < 0) return;
     const mine = {next: first, waiting: false};
     reading.current = mine;
-    tts.speak(lines.slice(first).map(({text}, i) => ({text, id: String(first + i)})), {rate: 1.15, language: 'en'}).catch(() => undefined).finally(() => {
+    // Each speaker is read in a voice of their own. The recorded voices are only made with the video.
+    const speakers = [...new Set(lines.map((l) => l.who))];
+    const voiceOf = (who: string) => (speakers.length > 1 ? {voice: READERS[speakers.indexOf(who) % READERS.length]} : {});
+    tts.speak(lines.slice(first).map(({text, who}, i) => ({text, ...voiceOf(who), id: String(first + i)})), {rate: 1.15, language: 'en'}).catch(() => undefined).finally(() => {
       if (reading.current !== mine) return;
       reading.current = null;
       if (mine.waiting) player.current?.play();

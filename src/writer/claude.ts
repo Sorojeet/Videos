@@ -1,7 +1,7 @@
 /** The parts of the claude.ai page runtime that the writer uses. Each is null where it isn't offered. */
 export type Sample = (input: string, options?: {onText?: (e: {text: string}) => void; signal?: AbortSignal; modelTier?: 'quick' | 'default' | 'complex'; cache?: boolean}) => Promise<{text: string; truncated: boolean}>;
 export type Tts = {
-  speak: (lines: {text: string; id?: string}[], options?: {rate?: number; language?: string}) => Promise<void>;
+  speak: (lines: {text: string; voice?: string; id?: string}[], options?: {rate?: number; language?: string}) => Promise<void>;
   stop: () => void;
   onLine: (f: (e: {line: number; id?: string}) => void) => unknown;
 };

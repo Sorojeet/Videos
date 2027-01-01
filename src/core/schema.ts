@@ -39,6 +39,8 @@ const spot = z.tuple([z.number(), z.number()]);
 
 export const castSchema = z.object({
   id: z.string(),
+  /** What the script calls them. Default: the id. */
+  name: z.string().optional(),
   kind: z.enum(['person', 'robot']).default('person'),
   skin: hex.default('#f0b48a'),
   hair: hex.default('#4a2c20'),
@@ -121,6 +123,10 @@ export const scenePropSchema = z.object({
 });
 
 export const sceneSchema = z.object({
+  /** Screenplays only, and never drawn: the heading on the first shot of each scene, like "INT. KITCHEN - NIGHT". */
+  heading: z.string().optional(),
+  /** Screenplays only, and never drawn: what we see happen in this shot, in the present tense. */
+  directions: z.string().optional(),
   seconds: z.number().min(0.5).max(120),
   place: z.enum(places).default('meadow'),
   time: z.enum(times).default('day'),
