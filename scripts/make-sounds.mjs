@@ -167,6 +167,16 @@ mkdirSync('public/sounds', {recursive: true});
   });
   save('music/musicbox', out, 0.75);
 }
+{
+  // Small shoes running on dust.
+  const {out, add} = make(4);
+  for (let i = 0; i < 12; i++) {
+    let low = 0;
+    const weight = i % 2 ? 0.8 : 1;
+    add(0.05 + i * 0.32, 0.16, (t) => ((low += 0.22 * (hiss() - low)), (low * 1.2 + sin(TAU * 84 * t) * 0.5) * min(1, t * 200) * exp(-t * 34) * weight));
+  }
+  save('sounds/steps', out, 0.6);
+}
 
 function save(name, audio, level) {
   const peak = audio.reduce((m, v) => max(m, abs(v)), 1e-6);

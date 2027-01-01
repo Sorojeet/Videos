@@ -1,5 +1,6 @@
 import type {Body} from '../styles/types';
-import type {Limb, Pose} from './pose';
+import type {ActorState, Limb, Pose} from './pose';
+import type {Actor, Cast} from './schema';
 
 const drop = (limb: Limb, length: number, stiff: boolean) => {
   const bend = stiff ? 0 : limb.bend;
@@ -27,10 +28,22 @@ const reachFor = (length: number, inward: number, up: number, out: number): Limb
 };
 const between = (a: Limb, b: Limb, t: number): Limb => ({swing: a.swing + (b.swing - a.swing) * t, spread: a.spread + (b.spread - a.spread) * t, bend: a.bend + (b.bend - a.bend) * t});
 
+/** A point on the forearm, `d` below the elbow, from the shoulder. */
+const along = (limb: Limb, half: number, d: number) => {
+  const [v, w] = [-half - d * Math.cos(limb.bend), d * Math.sin(limb.bend)];
+  const v2 = v * Math.cos(limb.spread);
+  return {inward: v * Math.sin(limb.spread), up: v2 * Math.cos(limb.swing) + w * Math.sin(limb.swing), out: -v2 * Math.sin(limb.swing) + w * Math.cos(limb.swing)};
+};
+
 /** Both arms, with a touching hand put exactly where it belongs on this body. */
 export const armsOf = (body: Body, pose: Pose): {left: Limb; right: Limb} => {
   const {armL: left, armR, touch} = pose;
   if (!touch) return {left, right: armR};
+  if (touch.what === 'hand') {
+    const {inward, up, out} = touch.to;
+    const hold = (arm: Limb) => between(arm, reachFor(body.arm, inward, up, out), touch.amount);
+    return touch.side === 1 ? {left: hold(left), right: armR} : {left, right: hold(armR)};
+  }
   const {x, y} = shoulders(body);
   const [, tall, deep] = body.torso;
   if (touch.what === 'lips') {
@@ -40,13 +53,42 @@ export const armsOf = (body: Body, pose: Pose): {left: Limb; right: Limb} => {
   }
   // Halfway along the other forearm, which is found by following that arm down from its shoulder.
   const half = body.arm / 2;
-  const along = (d: number) => {
-    const [v, w] = [-half - d * Math.cos(left.bend), d * Math.sin(left.bend)];
-    const v2 = v * Math.cos(left.spread);
-    return {in: v * Math.sin(left.spread), up: v2 * Math.cos(left.swing) + w * Math.sin(left.swing), out: -v2 * Math.sin(left.swing) + w * Math.cos(left.swing)};
-  };
-  const spot = along(half * 0.55);
-  return {left, right: between(armR, reachFor(body.arm, x * 2 + spot.in - body.armWidth * 0.55, spot.up + body.armWidth * 0.35, spot.out), touch.amount)};
+  const spot = along(left, half, half * 0.55);
+  return {left, right: between(armR, reachFor(body.arm, x * 2 + spot.inward - body.armWidth * 0.55, spot.up + body.armWidth * 0.35, spot.out), touch.amount)};
 };
 /** The raised finger shows once the hand is nearly there. */
 export const fingerUp = (pose: Pose) => pose.touch?.what === 'lips' && pose.touch.amount > 0.8;
+
+type Someone = {cast: Cast; state: ActorState; size: number; up: number};
+/** Whoever does `wavehand` holds the nearest person's hand up and waves it, so the two hands always meet. */
+export const joined = <P extends Someone>(people: P[], actions: Actor['action'][], body: Body, t: number): P[] => {
+  const out = people.map((p) => ({...p}));
+  const still = (p: Pose): Pose => ({...p, lean: 0, twist: 0, sway: 0});
+  const {x: wide, y: high} = shoulders(body);
+  actions.forEach((action, i) => {
+    if (action !== 'wavehand') return;
+    const far = (p: Someone) => Math.hypot(p.state.x - out[i].state.x, p.state.z - out[i].state.z);
+    const k = out.map((_, j) => j).filter((j) => j !== i).sort((a, b) => far(out[a]) - far(out[b]))[0];
+    if (k === undefined) return;
+    const [helper, helped] = [out[i], out[k]];
+    /** World to body, and back, in the body's own units. */
+    const unit = (p: Someone) => p.cast.height * body.scale * p.size;
+    const into = (p: Someone, x: number, y: number, z: number) => {
+      const [dx, dz, c, s] = [x - p.state.x, z - p.state.z, Math.cos(p.state.yaw), Math.sin(p.state.yaw)];
+      return [(dx * c - dz * s) / unit(p), (y - p.up) / unit(p), (dx * s + dz * c) / unit(p)];
+    };
+    const near = (into(helped, helper.state.x, 0, helper.state.z)[0] < 0 ? -1 : 1) as 1 | -1;
+    const raised: Limb = {swing: 0.12, spread: 2.35 + Math.sin(t * 5.5) * 0.3, bend: 0.2};
+    const theirs = still(helped.state.pose);
+    const held = near === 1 ? {...theirs, armL: raised} : {...theirs, armR: raised};
+    const wrist = along(raised, body.arm / 2, body.arm * 0.36);
+    const [lx, ly, lz] = [near * (wide - wrist.inward), hipHeight(body, held) + high + wrist.up, wrist.out - body.armWidth * 0.5];
+    const [n, c, s] = [unit(helped), Math.cos(helped.state.yaw), Math.sin(helped.state.yaw)];
+    const [x, y, z] = into(helper, helped.state.x + (lx * c + lz * s) * n, helped.up + ly * n, helped.state.z + (lz * c - lx * s) * n);
+    const side = (x < 0 ? -1 : 1) as 1 | -1;
+    const mine = still(helper.state.pose);
+    out[k].state = {...helped.state, pose: held};
+    out[i].state = {...helper.state, pose: {...mine, touch: {what: 'hand', side, amount: 1, to: {inward: wide - side * x, up: y - hipHeight(body, mine) - high, out: z}}}};
+  });
+  return out;
+};

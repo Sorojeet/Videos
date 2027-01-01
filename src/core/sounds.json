@@ -10,5 +10,6 @@
   "chime": {"raps": []},
   "thud": {"raps": []},
   "tick": {"raps": []},
-  "riser": {"raps": []}
+  "riser": {"raps": []},
+  "steps": {"raps": []}
 }

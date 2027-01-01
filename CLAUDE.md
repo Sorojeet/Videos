@@ -14,6 +14,7 @@ Story JSON in `stories/` + a style from `src/styles/index.ts` = a video. See REA
 - Sound names and knock times live in `src/core/sounds.json`, which `scripts/make-sounds.mjs` and the shaking door both read. After changing it, run that script.
 - What people do must match the words. Seats and beds are found by `settled` in `src/core/places.ts`, and a hand that must land on an exact spot uses `touch` in `src/core/pose.ts`.
 - Sorojeet wants calm, detailed stories: about 50 seconds a part, at most three parts or a series, `narratorPace` 0.86, and `linger` after lines that matter.
+- For a calm part, set `camerawork` to `gentle`, show one action per shot, and cut any words the picture already says. `stories/waving-at-earth-2.json` is the model.
 - Camera choices belong in `src/core/director.ts`, not in stories.
 - `blocky` is original. Don't add Roblox logos, characters or assets.
 

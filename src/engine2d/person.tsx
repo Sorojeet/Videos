@@ -64,7 +64,7 @@ export const drawPerson = (cast: Cast, body: Body, state: ActorState, cameraYaw:
     const w = body.armWidth;
     return {
       // A hand holding a phone up is always in front.
-      z: s === -1 && (pose.phone || pose.touch) && facing ? 1 : a.z,
+      z: facing && ((s === -1 && pose.phone) || (pose.touch && s === (pose.touch.what === 'hand' ? pose.touch.side : -1))) ? 1 : a.z,
       node: (
         <g key={`arm${s}`}>
           {stroke('lower', [b, c], w * 0.85, robot ? metal : cast.skin)}

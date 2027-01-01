@@ -10,6 +10,7 @@ import {litGround, rigFor} from './core/lighting';
 import {covers, isIndoors, lookOf, placed, propsFor, settled} from './core/places';
 import {actorAt} from './core/pose';
 import type {Cast, Story} from './core/schema';
+import {joined} from './core/skeleton';
 import {World2D} from './engine2d/World2D';
 import {World3D} from './engine3d/World3D';
 import {Atmosphere, Falling} from './overlay/Atmosphere';
@@ -39,17 +40,18 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
     return {...plain, ground, ground2};
   }, [style, scene.place, scene.time, scene.weather]);
   const rig = useMemo(() => (style.cinematic ? rigFor(scene.place, scene.time, scene.tone) : undefined), [style, scene.place, scene.time, scene.tone]);
-  const people = scene.actors.flatMap((actor, i) => {
+  const known = scene.actors.filter((a) => cast.some((c) => c.id === a.who));
+  const people = joined(scene.actors.flatMap((actor, i) => {
     const member = cast.find((c) => c.id === actor.who);
     const state = actorAt(actor, scene, i, t);
     const mouth = mouthAt(scene.lines, actor.who, t);
     if (mouth !== undefined) state.pose = {...state.pose, mouth};
     return member ? [{cast: member, state, size: actor.size, up: actor.up, blink: actor.eyes === 'closed' || (actor.blinkAt === undefined ? (t + i * 1.3) % 3.4 < 0.13 : t >= actor.blinkAt && t < actor.blinkAt + 0.3)}] : [];
-  });
+  }), known.map((a) => a.action), style.body, t);
   const lights = lightsAt(scene, t);
   const jolt = joltAt(scene, t);
   const night = scene.time === 'night' || scene.place === 'moon';
-  const mood = {night, lamp: night && lights.room > 0.5, hall: lights.hall > 0.5, jolt, visitor: scene.visitor, snow: scene.weather === 'snowy' || scene.weather === 'snowing', clock: clockAt(scene, t), t, open: scene.opens === undefined ? 0 : ease((t - scene.opens) / 1.3)};
+  const mood = {night, lamp: night && lights.room > 0.5, hall: lights.hall > 0.5, jolt, visitor: scene.visitor, snow: scene.weather === 'snowy' || scene.weather === 'snowing', clock: clockAt(scene, t), earth: Boolean(scene.earth), t, open: scene.opens === undefined ? 0 : ease((t - scene.opens) / 1.3)};
   const shot = cameraAt(scene, t, width / height, cast, style.body);
   const before = cameraAt(scene, Math.max(0, t - 1 / fps), width / height, cast, style.body);
   // Heavy knocks shake the frame a little.
@@ -61,7 +63,7 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
   const said = line ? (line.subtitle ?? line.text) : '';
   const picture = scene.black ? null : (
     <Atmosphere scene={scene} t={seconds} lit={Boolean(rig)}>
-      <Sky shot={shot} style={style} rig={rig} look={look} t={t} fireworks={scene.sky === 'fireworks'} />
+      <Sky shot={shot} style={style} rig={rig} look={look} t={t} fireworks={scene.sky === 'fireworks'} earth={scene.earth} />
       {style.engine === '3d' ? <World3D style={style} {...world} /> : <World2D style={style} {...world} />}
       {rig ? null : <Lighting scene={scene} shot={shot} people={people} lights={lights} t={t} />}
       {scene.phone ? <PhoneScreen look={style.text} phone={scene.phone} times={messageTimes(scene)} t={seconds} /> : null}
@@ -113,7 +115,7 @@ const Effects: React.FC<{scene: SpokenScene}> = ({scene}) => {
 };
 
 /** `speech` lists when someone is talking, in seconds, so the music can make room. */
-export const Music: React.FC<{file?: string; speech?: [number, number][]; silent?: [number, number][]}> = ({file, speech = [], silent = []}) => {
+export const Music: React.FC<{file?: string; speech?: [number, number][]; silent?: [number, number][]; hush?: [number, number][]}> = ({file, speech = [], silent = [], hush = []}) => {
   const {durationInFrames, fps} = useVideoConfig();
   if (!file) return null;
   return (
@@ -124,9 +126,11 @@ export const Music: React.FC<{file?: string; speech?: [number, number][]; silent
       volume={(f) => {
         const s = f / fps;
         if (silent.some(([a, b]) => s >= a - 0.05 && s < b)) return 0;
+        // Music leaves quickly and comes back slowly.
+        const hushed = hush.reduce((q, [a, b]) => Math.max(q, smooth(a - 0.5, a, s) * (1 - smooth(b, b + 1.4, s))), 0);
         const quiet = speech.reduce((q, [a, b]) => Math.max(q, smooth(a - 0.35, a, s) * (1 - smooth(b, b + 0.5, s))), 0);
         const fade = interpolate(f, [0, 0.3 * fps, durationInFrames - 1.2 * fps, durationInFrames - 1], [0, 1, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-        return fade * lerp(0.7, 0.16, quiet);
+        return fade * lerp(0.7, 0.16, quiet) * (1 - hushed);
       }}
     />
   );
@@ -157,7 +161,7 @@ export const StoryVideo: React.FC<Story> = (props) => {
           </Sequence>
         );
       })}
-      <Music file={story.music} speech={story.scenes.flatMap((scene, i) => scene.lines.map((l): [number, number] => [starts[i].start / fps + l.start, starts[i].start / fps + l.end]))} silent={story.scenes.flatMap((scene, i): [number, number][] => (scene.black ? [[starts[i].start / fps, (starts[i].start + starts[i].frames) / fps]] : []))} />
+      <Music file={story.music} speech={story.scenes.flatMap((scene, i) => scene.lines.map((l): [number, number] => [starts[i].start / fps + l.start, starts[i].start / fps + l.end]))} silent={story.scenes.flatMap((scene, i): [number, number][] => (scene.black ? [[starts[i].start / fps, (starts[i].start + starts[i].frames) / fps]] : []))} hush={story.scenes.flatMap((scene, i): [number, number][] => (scene.hush ? [[starts[i].start / fps, (starts[i].start + starts[i].frames) / fps]] : []))} />
     </AbsoluteFill>
   );
 };
