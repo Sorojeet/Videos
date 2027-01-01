@@ -1,10 +1,19 @@
-# Making a film
+# Writing a story
 
 Read this before writing a story file. README.md has the other settings.
 
-Every video is made in the eight steps below, in this order. Sorojeet chose this method on 1 January 2027, from pages 1 to 10 of a guide to one-minute films, and asked for it to be dynamic. So the steps stay the same, but everything inside them is decided afresh for each story: length, number of shots, sizes, moves, pace, look and cast. Two films in a row should not feel alike.
+The style decides how a video is made:
 
-A story told by a narrator is a second format, for when Sorojeet asks for narration. It has its own section below.
+| Style | How to make it |
+| --- | --- |
+| `blocky`, `toybox` | A narrated story. Skip the eight steps and go to "Narrated stories". |
+| every other style | A film, made in the eight steps. |
+
+If Sorojeet doesn't name a style, make a film, and choose from the other styles in step 4. If Sorojeet asks for narration in one of those styles, use "Narrated stories" for it.
+
+# Films
+
+A film is made in the eight steps below, in this order. Sorojeet chose this method on 1 January 2027, from pages 1 to 10 of a guide to one-minute films, and asked for it to be dynamic. So the steps stay the same, but everything inside them is decided afresh for each story: length, number of shots, sizes, moves, pace, look and cast. Two films in a row should not feel alike.
 
 Write steps 1 to 5 in `stories/<name>.md`, next to the story file, before you write any JSON. Keep the two in step when either changes.
 
@@ -53,7 +62,7 @@ A minute is the usual length. A smaller idea can be shorter. For a bigger one, m
 
 ### 4. Look: chosen once
 
-- Choose the style, time, weather, tone, music and about six colours together, to suit the feeling. The same shot in cold fog is a ghost story, and at red sunset it is an adventure.
+- Choose the style (any except `blocky` and `toybox`), time, weather, tone, music and about six colours together, to suit the feeling. The same shot in cold fog is a ghost story, and at red sunset it is an adventure.
 - Write the look as one sentence in the plan, and use it in every shot. Change it only if that change is the surprise.
 - Pick it for this story. Don't reuse the last film's look out of habit.
 
@@ -84,6 +93,8 @@ The guide's pages on steps 6 to 8 (11 to 20) haven't arrived. Only their titles 
 - The studio treats `push` as "you choose". To be sure of a push, add `"hold": true` to that camera, and set its `angle` yourself. Every other move is used as written.
 - The studio still picks the side, height and lens of each shot, unless it has `hold`.
 - Give the one spoken line a `who`, and use one of the voices that can act.
+
+# Films and narrated stories
 
 ## How it makes people feel it
 
@@ -128,7 +139,7 @@ Lists named in `code` are in `src/core/schema.ts`. Leave out any field you don't
   - "title": big words at the top, for the name of a part. A new line starts a new row.
   - "black": true for an empty black screen
   - "sounds": [{"sound": one of `soundIds`, "at": seconds, "volume": 0 to 1}]. At most one in three scenes. riser goes just before a reveal, bang or thud on it. Always give a sound its usual volume, so every video has the same balance: the `usual` in `src/core/sounds.json`.
-  - "says": [{"text": the spoken line, "feel": one of `deliveries`}]. feel is how the line is acted, so change it as the story turns: hushed for secrets and dread, shocked for a surprise, whisper for at most two very short lines. When two sentences feel different, make them two lines. Add "who": a cast id when that person speaks. Without it, the narrator does.
+  - "says": [{"text": the spoken line, "feel": one of `deliveries`}]. feel is how the line is acted, so change it as the story turns: hushed for secrets and dread, shocked for a surprise, whisper for at most two very short lines. When two sentences feel different, make them two lines. Add "who": a cast id when that person speaks. Without it, the narrator does. In a narrated story, other speakers should be rare.
 
 ## How to shoot it
 
@@ -140,9 +151,11 @@ Lists named in `code` are in `src/core/schema.ts`. Leave out any field you don't
 - Everything must be shown with the places, props and actions listed here. Choose a story that they can show.
 - Put a silent or nearly silent scene right after the biggest reveal.
 
-## When Sorojeet asks for a narrated story
+# Narrated stories
 
-The eight steps still apply, with two changes. The script is the narration, in the shape below, instead of one spoken line. The shot list has one row for each sentence, and the words set the length of each shot.
+This is how every `blocky` and `toybox` video is made. The eight steps and the plan file are not for these. Use the sections above under "Films and narrated stories" too, and the settings for calm narrated stories in CLAUDE.md.
+
+## The shape of the story
 
 A narrator, usually a child, tells a complete short story in the first person, calmly, one clear picture at a time. It is built backwards from its last line.
 1. The first sentence states one strange rule about the place, as a plain fact. No greeting, no build-up. ("In my town, it snows every single day.")
