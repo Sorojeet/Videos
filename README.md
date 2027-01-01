@@ -39,6 +39,8 @@ npm run render -- style-reel                    # one scene that runs through ev
 
 ## Write a story
 
+`STORIES.md` explains how to come up with the story: narrated for `blocky` and `toybox`, and an eight-step film for every other style. This section covers the file itself.
+
 A story is one JSON file in `stories/`: a cast, then a list of scenes.
 
 ```json
@@ -132,7 +134,7 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 
 ## Tell a story in fast cuts
 
-These settings make a one-minute narrated story with a new shot for every sentence, and they work in every style. `STORIES.md` explains how to write one.
+These settings make a one-minute narrated story with a new shot for every sentence, and they work in every style. `STORIES.md` explains how to write one, under "Narrated stories".
 
 - `"captions": "words"` shows one big word at a time as it is spoken. `"cuts": "quick"` ends each scene with its words.
 - camera `shot` frames whoever is in the scene: `wide`, `full`, `medium`, `close`, `extreme`, `low` or `overhead`. It replaces `distance` and `height`, and suits a child or a giant.
