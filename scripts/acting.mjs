@@ -10,32 +10,39 @@ import {pipeline} from 'node:stream/promises';
 const NAME = 'sherpa-onnx-supertonic-3-tts-int8-2026-05-11';
 const URL = `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/${NAME}.tar.bz2`;
 const SHA = '82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427';
-const TAKES = 7;
-
-/** sid: which of the model's own voices. small: how much smaller than the speaker's this body is, which lifts the pitch and the tone together. */
-const people = {
-  kid_boy: {sid: 2, small: 1.24},
-  kid_girl: {sid: 3, small: 1.2},
-  act_woman: {sid: 2, small: 1},
-  act_man: {sid: 5, small: 1},
-};
+const TAKES = 8;
 
 /**
- * How each feeling is played.
- * end: how the sentence is punctuated for the actor. speed: of talking. lift: pitch, in semitones.
- * loud: against a plain line. air: how much of the voice is breath, 0 to 1.
- * want: the take to keep. high and wide weigh its pitch and how far it travels.
+ * sid: which of the model's own voices. small: how much smaller than the speaker's this body is, which lifts the pitch and the tone together.
+ * home: the pitch this person talks at, in semitones above 1 Hz. Every line starts from it, so they sound like one person from line to line and video to video.
+ * top: the highest note to listen for, in Hz.
+ */
+const people = {
+  kid_boy: {sid: 2, small: 1.24, home: 93.4, top: 550},
+  kid_girl: {sid: 3, small: 1.2, home: 95, top: 550},
+  act_woman: {sid: 2, small: 1, home: 90.7, top: 450},
+  act_man: {sid: 5, small: 1, home: 82, top: 260},
+};
+/** Letters a second in a plain line at pace 1. The model hurries some lines and drags others, so each is brought close to this. */
+const LETTERS = 16.5;
+/** How many semitones a voice travels in an ordinary sentence. */
+const TRAVEL = 7;
+
+/**
+ * How each feeling is played. They are small steps away from the same calm voice, never a different one.
+ * end: how the sentence is punctuated for the actor. speed: of talking. lift: pitch, in semitones from home.
+ * loud: in decibels against a plain line. air: how much of the voice is breath, 0 to 1. wide: how far the pitch travels, against an ordinary sentence.
  */
 const feelings = {
-  plain: {speed: 1.08, want: {high: 0, wide: 1}},
-  warm: {speed: 0.98, loud: 0.9, want: {high: 0.2, wide: 1}},
-  excited: {end: '!', speed: 1.12, lift: 0.5, want: {high: 0.6, wide: 1}},
-  proud: {end: '!', speed: 1, want: {high: 0, wide: 1}},
-  shocked: {end: '!?', speed: 1, want: {high: 1, wide: 0.6}},
-  scared: {speed: 0.98, lift: 0.7, loud: 0.8, air: 0.2, want: {high: 0.8, wide: 0.6}},
-  sad: {speed: 0.9, lift: -0.5, loud: 0.75, air: 0.12, want: {high: -0.8, wide: 0.3}},
-  hushed: {speed: 0.93, lift: -0.4, loud: 0.65, air: 0.4, want: {high: -0.5, wide: 0.6}},
-  whisper: {speed: 0.9, loud: 0.5, air: 1, want: {high: 0, wide: 1}},
+  plain: {speed: 1, lift: 0, loud: 0, wide: 1},
+  warm: {speed: 0.96, lift: 0.3, loud: -0.5, wide: 1},
+  excited: {end: '!', speed: 1.05, lift: 1.5, loud: 1, wide: 1.3},
+  proud: {end: '!', speed: 0.98, lift: 0.5, loud: 0.5, wide: 1.2},
+  shocked: {end: '!', speed: 0.97, lift: 1.8, loud: 1, wide: 1.3},
+  scared: {speed: 1, lift: 1, loud: -0.5, air: 0.08, wide: 0.9},
+  sad: {speed: 0.92, lift: -0.9, loud: -1.5, air: 0.06, wide: 0.7},
+  hushed: {speed: 0.94, lift: -0.6, loud: -1.5, air: 0.14, wide: 0.9},
+  whisper: {speed: 0.92, lift: -0.4, loud: -2.5, air: 0.45, wide: 0.9},
 };
 
 let model;
@@ -72,30 +79,44 @@ const load = async () => {
 };
 
 export const isActed = (voice) => voice in people;
-/** How loud a feeling is against a plain line. */
-export const loudness = (feel) => feelings[feel].loud ?? 1;
+/** How loud a feeling is against a plain line, as a multiplier. */
+export const loudness = (feel) => 10 ** (feelings[feel].loud / 20);
+
+/** Seconds that hold a voice, without the gaps. */
+const spoken = (audio, rate) => {
+  const step = Math.round(rate / 100);
+  const levels = Array.from({length: Math.floor(audio.length / step)}, (_, i) => Math.sqrt(audio.subarray(i * step, (i + 1) * step).reduce((s, v) => s + v * v, 0) / step));
+  const top = levels.reduce((a, b) => Math.max(a, b), 1e-6);
+  return levels.filter((v) => v > top * 0.1).length / 100;
+};
 
 /** Says one sentence with a feeling, at `rate` samples a second. */
 export const act = async (text, {voice, pace, feel}, rate) => {
   model ??= await load();
-  const {sid, small} = people[voice];
+  const {sid, small, home, top} = people[voice];
   const how = feelings[feel];
   const words = how.end ? text.replace(/[.!?]+(?=\s|$)/g, (m) => (m.length > 2 ? m : how.end)) : text;
-  const higher = small * 2 ** ((how.lift ?? 0) / 12);
-  const takes = Array.from({length: TAKES}, () => {
-    const {samples, sampleRate} = model.generate({text: words, generationConfig: {sid, numSteps: 12, speed: (how.speed * pace) / higher, extra: {lang: 'en'}}, enableExternalBuffer: false});
-    const audio = resample(samples, (sampleRate * higher) / rate);
-    return {audio, ...tune(audio, rate)};
-  });
-  // Pitch moves about 2 semitones between takes, and the range by about 4. The oddest takes are mistakes, so they lose.
-  const middle = (key) => takes.map((t) => t[key]).sort((a, b) => a - b)[TAKES >> 1];
-  const [pitch, range] = [middle('pitch'), middle('range')];
-  const score = (t) => {
-    const high = (t.pitch - pitch) / 2;
-    const wide = (t.range - range) / 4;
-    return how.want.high * high + how.want.wide * wide - Math.max(0, Math.abs(high) - 1.5) * 2 - Math.max(0, wide - 1.5) * 2;
+  const aim = home + how.lift;
+  const say = (speed) => {
+    const {samples, sampleRate} = model.generate({text: words, generationConfig: {sid, numSteps: 12, speed: speed / small, extra: {lang: 'en'}}, enableExternalBuffer: false});
+    return resample(samples, (sampleRate * small) / rate);
   };
-  const {audio} = takes.reduce((a, b) => (score(b) > score(a) ? b : a));
+  // A line always takes the model the same time at the same speed, so one try shows how far off it is.
+  const want = LETTERS * how.speed * pace;
+  const first = text.replace(/[^a-z]/gi, '').length / spoken(say(how.speed * pace), rate);
+  // Two or three words are too few to judge, and slowed down the model stutters over them.
+  const few = text.trim().split(/\s+/).length < 4;
+  const speed = how.speed * pace * (few ? 1 : Math.min(1.2, Math.max(0.84, (want / first) ** 0.8)));
+  const takes = Array.from({length: TAKES}, () => {
+    const audio = say(speed);
+    return {audio, ...tune(audio, rate, top)};
+  });
+  // Keep the take nearest to how this person talks.
+  const miss = (t) => Math.abs(t.pitch - aim) + Math.abs(t.range - TRAVEL * how.wide) * 0.25;
+  const best = takes.reduce((a, b) => (miss(b) < miss(a) ? b : a));
+  // What is still off is put right by ear-sized steps, too small to change the size of the body.
+  const off = best.pitch ? Math.max(-1.2, Math.min(1.2, aim - best.pitch)) : 0;
+  const audio = Math.abs(off) > 0.15 ? resample(best.audio, 2 ** (off / 12)) : best.audio;
   return how.air ? breathe(audio, rate, how.air) : audio;
 };
 
@@ -140,7 +161,7 @@ const fourier = (re, im, back = false) => {
 const hann = Float64Array.from({length: SIZE}, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / SIZE));
 
 /** The middle pitch of a take, and how far it travels, in semitones. */
-const tune = (audio, rate) => {
+const tune = (audio, rate, top) => {
   const notes = [];
   const loudest = audio.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6);
   // Half-length frames padded with silence, so the correlation doesn't wrap round.
@@ -156,7 +177,7 @@ const tune = (audio, rate) => {
     fourier(re, im);
     for (let i = 0; i < SIZE; i++) [re[i], im[i]] = [re[i] ** 2 + im[i] ** 2, 0];
     fourier(re, im);
-    let best = Math.round(rate / 550);
+    let best = Math.round(rate / top);
     for (let lag = best; lag < rate / 90; lag++) if (re[lag] > re[best]) best = lag;
     if (re[best] > re[0] * 0.4) notes.push(12 * Math.log2(rate / best));
   }

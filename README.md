@@ -122,6 +122,9 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 - The speaker's mouth follows the sound, subtitles follow the words, the music gets quieter, and a scene gets longer if the speech needs it. A scene with its own `caption` shows that instead of subtitles.
 - Write the way people talk: contractions ("I've", "let's"), short sentences, and `...` for a beat of thought. Each sentence gets a pause after it, and `...` gets a longer one. Set `pause` on a line to change the gap before it (0.35 seconds by default).
 - `npm run render` records new or changed lines by itself. Before a preview in the studio, run `npm run voices`. Until a line is recorded, the studio plays it silently.
+- Everyone keeps one voice. A character's home pitch is in `scripts/acting.mjs`, a feeling only moves a line a little way from it, and every acted line is recorded at the same pace and loudness. To record a whole story afresh, use `npm run voices -- <story> --again`.
+- Every sound has a usual volume in `src/core/sounds.json`. Use it, so that one video doesn't rumble louder than the next. Effects step back while someone speaks.
+- `npm run render` finishes each video at the same overall loudness, about -16 LUFS (`scripts/master.mjs`).
 - The first recording downloads about 220 MB to `.models/`. Finished recordings are saved in `public/voices/`, so nobody has to record them again.
 - Four voices can act: `kid_boy`, `kid_girl`, `act_woman` and `act_man`. Give a line a `feel` for them to play: `plain`, `warm`, `excited`, `proud`, `shocked`, `scared`, `sad`, `hushed` or `whisper`. Each line is recorded seven times and the take that suits the feeling best is kept, so this is slower, at about 10 seconds a line. Their model is another 130 MB, and unpacking it needs `tar` and `bzip2`.
 - There are also 28 plainer English voices, listed in `src/core/voices.json`. Names start with the accent and gender: `af` and `am` are American female and male, `bf` and `bm` are British.
@@ -155,7 +158,7 @@ Every light's colour and strength is in `src/core/lighting.ts`. To light another
 - `"narratorPace": 0.86` slows the narrator down. Record the voices again after changing it.
 - `linger` holds the picture for some quiet seconds after the last word of a scene.
 - `sit` and `lie` put someone on the nearest bed or chair, whatever position you give. In bed, the covers go over them.
-- `"hush": true` takes the music away for a scene, so a heartbeat or a shock is all you hear. Music comes back slowly afterwards.
+- `"hush": true` drops the music to a murmur for a scene, so a heartbeat or a shock stands out. It comes back slowly afterwards.
 - `opens` is the second at which a door from `props` swings open, with light behind it.
 - A `title` can have several rows. Use one on the first scene for the part's name, and one on a last `black` scene for the next part.
 
