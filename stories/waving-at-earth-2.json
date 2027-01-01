@@ -242,7 +242,7 @@
         {
           "sound": "rumble",
           "at": 0.2,
-          "volume": 0.5
+          "volume": 0.17
         }
       ],
       "camera": {
@@ -423,7 +423,7 @@
         {
           "sound": "heartbeat",
           "at": 0,
-          "volume": 0.8
+          "volume": 0.5
         }
       ],
       "camera": {
@@ -461,7 +461,7 @@
         {
           "sound": "heartbeat",
           "at": 0,
-          "volume": 0.6
+          "volume": 0.35
         }
       ],
       "camera": {
@@ -589,6 +589,13 @@
           "feel": "scared",
           "turn": -80
         }
+      ],
+      "sounds": [
+        {
+          "sound": "heartbeat",
+          "at": 0,
+          "volume": 0.35
+        }
       ]
     },
     {
@@ -613,6 +620,13 @@
           "face": "camera",
           "feel": "shocked",
           "blinkAt": 0.25
+        }
+      ],
+      "sounds": [
+        {
+          "sound": "heartbeat",
+          "at": 0,
+          "volume": 0.45
         }
       ]
     },
@@ -642,7 +656,7 @@
         {
           "sound": "heartbeat",
           "at": 0,
-          "volume": 0.8
+          "volume": 0.5
         }
       ],
       "camera": {
@@ -784,6 +798,13 @@
           "feel": "hushed",
           "at": 0.5
         }
+      ],
+      "sounds": [
+        {
+          "sound": "heartbeat",
+          "at": 0,
+          "volume": 0.25
+        }
       ]
     },
     {
@@ -814,6 +835,13 @@
           "text": "But it didn't go back.",
           "feel": "whisper"
         }
+      ],
+      "sounds": [
+        {
+          "sound": "heartbeat",
+          "at": 0,
+          "volume": 0.2
+        }
       ]
     },
     {
@@ -839,8 +867,8 @@
       "sounds": [
         {
           "sound": "rumble",
-          "at": 0.6,
-          "volume": 0.5
+          "at": 0.4,
+          "volume": 0.25
         }
       ],
       "camera": {
