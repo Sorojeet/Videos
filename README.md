@@ -122,11 +122,12 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 - The speaker's mouth follows the sound, subtitles follow the words, the music gets quieter, and a scene gets longer if the speech needs it. A scene with its own `caption` shows that instead of subtitles.
 - Write the way people talk: contractions ("I've", "let's"), short sentences, and `...` for a beat of thought. Each sentence gets a pause after it, and `...` gets a longer one. Set `pause` on a line to change the gap before it (0.35 seconds by default).
 - `npm run render` records new or changed lines by itself. Before a preview in the studio, run `npm run voices`. Until a line is recorded, the studio plays it silently.
-- Everyone keeps one voice. A character's home pitch is in `scripts/acting.mjs`, a feeling only moves a line a little way from it, and every acted line is recorded at the same pace and loudness. To record a whole story afresh, use `npm run voices -- <story> --again`.
+- Everyone keeps one voice. An acted voice always talks like its own clips in `scripts/people`, and `scripts/acting.mjs` says how far each feeling moves its pitch, loudness and speed from a plain line. To record a whole story afresh, use `npm run voices -- <story> --again`, and for one line, `--line="some of its words"`.
 - Every sound has a usual volume in `src/core/sounds.json`. Use it, so that one video doesn't rumble louder than the next. Effects step back while someone speaks.
 - `npm run render` finishes each video at the same overall loudness, about -16 LUFS (`scripts/master.mjs`).
 - The first recording downloads about 220 MB to `.models/`. Finished recordings are saved in `public/voices/`, so nobody has to record them again.
-- Four voices can act: `kid_boy`, `kid_girl`, `act_woman` and `act_man`. Give a line a `feel` for them to play: `plain`, `warm`, `excited`, `proud`, `shocked`, `scared`, `sad`, `hushed` or `whisper`. Each line is recorded seven times and the take that suits the feeling best is kept, so this is slower, at about 10 seconds a line. Their model is another 130 MB, and unpacking it needs `tar` and `bzip2`.
+- Four voices can act: `kid_boy`, `kid_girl`, `act_woman` and `act_man`. Give a line a `feel` for them to play: `plain`, `warm`, `excited`, `proud`, `shocked`, `scared`, `sad`, `hushed` or `whisper`. Each voice has a clip of itself being that feeling, and the actor copies it. Lines with the same feeling are told in one breath, at least ten times over, and the clearest take that suits the feeling is kept, so this is slow: about half a minute a line. The two models it needs are about 270 MB, and unpacking them needs `tar` and `bzip2`.
+- To add an acted voice, give it an entry in `scripts/make-people.mjs` and `scripts/acting.mjs`, then run `node scripts/make-people.mjs <voice>`. Only use invented voices. Don't copy a real person without their permission.
 - There are also 28 plainer English voices, listed in `src/core/voices.json`. Names start with the accent and gender: `af` and `am` are American female and male, `bf` and `bm` are British.
 
 ## Tell a story in fast cuts
@@ -207,6 +208,6 @@ On a server, set `STUDIO_GL=swangle`. Expect the 3D styles to render slowly: abo
 
 ## Licences
 
-The Kokoro model is under the Apache 2.0 licence, which allows commercial use. The acted voices come from [Supertonic](https://github.com/supertone-inc/supertonic), whose model is under the OpenRAIL-M licence: commercial use is allowed, with a list of harmful uses that are not.
+The Kokoro model is under the Apache 2.0 licence, which allows commercial use. The acted voices are spoken by [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) by Kyutai, whose model is under the CC BY 4.0 licence: commercial use is allowed if you credit Kyutai. The invented voices it starts from come from [Supertonic](https://github.com/supertone-inc/supertonic), whose model is under the OpenRAIL-M licence, which allows commercial use but not a list of harmful ones.
 
 Videos are made with [Remotion](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md), which is free for individuals and for companies of up to three people. Larger companies need a paid licence. The `blocky` style is original artwork and isn't connected to Roblox.

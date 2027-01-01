@@ -191,7 +191,7 @@
       "clock": {
         "time": "9:01",
         "to": "9:02",
-        "at": 0.81
+        "at": 0.86
       },
       "props": [
         {
@@ -376,7 +376,7 @@
         "up": 19,
         "eye": true,
         "blinkAt": 0,
-        "blinkFor": 1.55
+        "blinkFor": 1.3
       },
       "hush": true,
       "props": [
@@ -409,7 +409,7 @@
         {
           "text": "Earth... had eyelashes.",
           "feel": "shocked",
-          "at": 0.35
+          "at": 0.9
         }
       ]
     },
@@ -452,7 +452,7 @@
         "size": 18,
         "up": 30,
         "eye": true,
-        "blinkAt": 2.6,
+        "blinkAt": 1.68,
         "blinkFor": 0.35
       },
       "hush": true,

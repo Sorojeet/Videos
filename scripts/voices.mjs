@@ -1,7 +1,7 @@
 // npm run voices [-- <story>]
 // Records the spoken lines in the stories with Kokoro, an open text-to-speech model that runs on this computer.
 // Voices that start with kid_ or act_ are acted by scripts/acting.mjs instead.
-// Only new or changed lines are recorded. Add --again to record every line of a story afresh.
+// Only new or changed lines are recorded. Add --again to record every line of a story afresh, or --line="some words" for only the lines with those words.
 // The first run downloads the model (about 220 MB) to .models/.
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -10,7 +10,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
-import {act, isActed, loudness} from './acting.mjs';
+import {isActed, loudness, tell} from './acting.mjs';
 import {pronounce} from './pronounce.mjs';
 
 const RELEASE = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/';
@@ -38,6 +38,7 @@ const MANIFEST = 'src/voices.json';
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const voices = read('src/core/voices.json');
 const only = process.argv.slice(2).find((a) => !a.startsWith('--'));
+const redo = process.argv.find((a) => a.startsWith('--line='))?.slice(7);
 const again = process.argv.includes('--again');
 
 const readLines = (id) => {
@@ -63,7 +64,7 @@ if (only && !ids.includes(only)) {
   process.exit(1);
 }
 const manifest = existsSync(MANIFEST) ? read(MANIFEST) : {};
-const done = (line) => !again && manifest[keyOf(line)] && existsSync(`public/${manifest[keyOf(line)].file}`);
+const done = (line) => !again && !(redo && line.text.includes(redo)) && manifest[keyOf(line)] && existsSync(`public/${manifest[keyOf(line)].file}`);
 const todo = new Map((only ? [only] : ids).flatMap(readLines).filter((l) => !done(l)).map((l) => [keyOf(l), l]));
 const save = () => writeFileSync(MANIFEST, `{\n${Object.keys(manifest).sort().map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(manifest[k])}`).join(',\n')}\n}\n`);
 
@@ -151,13 +152,30 @@ async function record() {
   /** Records one sentence at a talking speed, whatever its length. */
   const say = async (words, line) => {
     const {voice, pace} = line;
-    if (isActed(voice)) return trim(await act(words.map((w) => w.text).join(' '), line, RATE));
     const first = await run(words, voice, pace);
     const rate = count(words) / (first.length / RATE);
     const limit = SOUNDS_PER_SECOND * pace;
     // Below about 0.7 the voice starts to drag.
     return rate > limit ? run(words, voice, Math.max(0.7, (pace * limit) / rate)) : first;
   };
+
+  // Acted voices tell a story's lines together, so each one leads into the next.
+  for (const id of only ? [only] : ids) {
+    const lines = readLines(id).filter((l) => isActed(l.voice));
+    for (const voice of new Set(lines.map((l) => l.voice))) {
+      const own = lines.filter((l) => l.voice === voice);
+      if (!own.some((l) => todo.has(keyOf(l)))) continue;
+      console.log(`${voice} tells ${id}:`);
+      const told = await tell(own, voice, RATE, (l) => todo.has(keyOf(l)), redo ? 2 : 1);
+      for (const [i, line] of told.entries()) {
+        const key = keyOf(own[i]);
+        if (!line || !todo.delete(key)) continue;
+        const {audio, words} = line;
+        const from = Math.max(0, audio.findIndex((v) => Math.abs(v) > 0.006) / RATE - 0.03);
+        keep(key, steady(colour(trim(audio), own[i].effect), loudness(own[i].feel)), words.map((v, k) => (k === 0 ? 0 : round(Math.max(0, v - from)))));
+      }
+    }
+  }
 
   for (const [key, line] of todo) {
     const words = await pronounce(line.text, line.voice);
@@ -174,13 +192,16 @@ async function record() {
       takes.push(take, silence);
       length += take.length + silence.length;
     }
-    const audio = isActed(line.voice) ? steady(colour(join32(takes), line.effect), loudness(line.feel)) : level(colour(join32(takes), line.effect), 1);
-    const file = `voices/${createHash('sha1').update(key).digest('hex').slice(0, 12)}.mp3`;
-    writeMp3(audio, `public/${file}`);
-    manifest[key] = {file, seconds: round(audio.length / RATE), words: times, mouth: mouths(audio)};
-    save();
+    keep(key, level(colour(join32(takes), line.effect), 1), times);
     console.log(`Recorded ${line.voice}: ${line.text}`);
   }
+}
+
+function keep(key, audio, words) {
+  const file = `voices/${createHash('sha1').update(key).digest('hex').slice(0, 12)}.mp3`;
+  writeMp3(audio, `public/${file}`);
+  manifest[key] = {file, seconds: round(audio.length / RATE), words, mouth: mouths(audio)};
+  save();
 }
 
 function round(v) {
