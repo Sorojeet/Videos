@@ -1,4 +1,4 @@
-import example from '../../stories/it-snows-every-day.json';
+import example from './example.json';
 import soundList from '../core/sounds.json';
 import {actions, cameraMoves, deliveries, faces, feelings, hairStyles, outfits, places, sceneProps, shotSizes, soundIds, times, tones, weathers} from '../core/schema';
 

@@ -3,6 +3,7 @@
 Story JSON in `stories/` + a style from `src/styles/index.ts` = a video. See README.md for every setting.
 
 - To make a video, write or edit a story file. Don't add code for one video.
+- `src/starter.json` is what `npm run new` copies, and what the style reel shows. `src/writer/example.json` is the story writer's sample. The tools need both.
 - Before you write a story, read `src/writer/brief.ts`. It explains the story shape and the shot settings. Never reuse the plot or characters of a video someone sends as a reference.
 - The story writer page is `src/writer`. It is published at https://claude.ai/artifact/EfVHqAbZBETiURdvYtSoJQ. After a change to the engine, the schema or the brief, run `npm run writer` and publish `out/writer` to the same artifact. Saved stories are in its database, in the `stories` collection, with the story file as text in `story`.
 - Any new place, prop, action or character must work in both engines: `src/engine3d` and `src/engine2d`. Props are shared part lists in `src/core/parts.ts`, and poses are shared in `src/core/pose.ts`, so adding to those covers both.
@@ -15,7 +16,7 @@ Story JSON in `stories/` + a style from `src/styles/index.ts` = a video. See REA
 - Sound names and knock times live in `src/core/sounds.json`, which `scripts/make-sounds.mjs` and the shaking door both read. After changing it, run that script.
 - What people do must match the words. Seats and beds are found by `settled` in `src/core/places.ts`, and a hand that must land on an exact spot uses `touch` in `src/core/pose.ts`.
 - Sorojeet wants calm, detailed stories: about 50 seconds a part, at most three parts or a series, `narratorPace` 0.86, and `linger` after lines that matter.
-- For a calm part, set `camerawork` to `gentle`, show one action per shot, and cut any words the picture already says. `stories/waving-at-earth-2.json` is the model.
+- For a calm part, set `camerawork` to `gentle`, show one action per shot, and cut any words the picture already says. Also use `"captions": "words"`, `"cuts": "quick"`, and a `linger` of 0.3 to 1.5 on each shot.
 - Camera choices belong in `src/core/director.ts`, not in stories.
 - `blocky` is original. Don't add Roblox logos, characters or assets.
 

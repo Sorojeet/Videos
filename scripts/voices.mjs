@@ -41,14 +41,17 @@ const only = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const redo = process.argv.find((a) => a.startsWith('--line='))?.slice(7);
 const again = process.argv.includes('--again');
 
+/** The story writer's sample is recorded too, because its page plays it. */
+const SAMPLE = 'writer-example';
+const fileOf = (id) => (id === SAMPLE ? 'src/writer/example.json' : `stories/${id}.json`);
 const readLines = (id) => {
-  const story = read(`stories/${id}.json`);
+  const story = read(fileOf(id));
   return (story.scenes ?? []).flatMap((scene) =>
     (scene.says ?? []).map((line) => {
       const speaker = (story.cast ?? []).find((c) => c.id === line.who);
       const voice = speaker ? (speaker.voice ?? voices.character) : (story.narrator ?? voices.narrator);
       if (!voices.all.includes(voice)) {
-        console.error(`stories/${id}.json: there is no voice called "${voice}".\nVoices: ${voices.all.join(', ')}`);
+        console.error(`${fileOf(id)}: there is no voice called "${voice}".\nVoices: ${voices.all.join(', ')}`);
         process.exit(1);
       }
       return {voice, pace: speaker ? (speaker.pace ?? 1) : (story.narratorPace ?? 1), text: line.text, effect: line.effect ?? 'none', feel: line.feel ?? 'plain'};
@@ -58,7 +61,7 @@ const readLines = (id) => {
 /** Must match keyOf in src/core/voice.ts. */
 const keyOf = ({voice, pace, text, effect, feel}) => `2|${voice}|${pace}|${text}${effect === 'none' ? '' : `|${effect}`}${feel === 'plain' ? '' : `|feel:${feel}`}`;
 
-const ids = readdirSync('stories').filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+const ids = [SAMPLE, ...readdirSync('stories').filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5))];
 if (only && !ids.includes(only)) {
   console.error(`There is no story called "${only}". Stories: ${ids.join(', ')}`);
   process.exit(1);

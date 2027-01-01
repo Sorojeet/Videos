@@ -3,9 +3,12 @@ import {formats, storySchema, styleIds, type Story} from './core/schema';
 import {voiced} from './core/voice';
 import {sceneStarts, StoryVideo} from './StoryVideo';
 import {REEL_SECONDS, StyleReel} from './StyleReel';
+import starterFile from './starter.json';
 import {stories} from './stories';
 
 const FPS = 30;
+/** What `npm run new` copies. It also shows off the styles. */
+const starter = storySchema.parse(starterFile);
 
 const measure = ({props}: {props: Story}) => {
   const [width, height] = formats[props.format];
@@ -16,7 +19,6 @@ const measure = ({props}: {props: Story}) => {
 };
 
 export const Root: React.FC = () => {
-  const demo = stories.find((s) => s.id === 'demo') ?? stories[0];
   return (
     <>
       <Folder name="Stories">
@@ -26,13 +28,13 @@ export const Root: React.FC = () => {
       </Folder>
       <Folder name="Styles">
         {styleIds.map((style) => (
-          <Composition key={style} id={`style-${style}`} component={StoryVideo} schema={storySchema} defaultProps={{...demo.story, style}} calculateMetadata={measure} />
+          <Composition key={style} id={`style-${style}`} component={StoryVideo} schema={storySchema} defaultProps={{...starter, style}} calculateMetadata={measure} />
         ))}
         <Composition
           id="style-reel"
           component={StyleReel}
           schema={storySchema}
-          defaultProps={demo.story}
+          defaultProps={starter}
           calculateMetadata={(input) => ({...measure(input), durationInFrames: Math.round(REEL_SECONDS * FPS) * styleIds.length})}
         />
       </Folder>
