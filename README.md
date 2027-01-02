@@ -127,11 +127,26 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 - Everyone keeps one voice. An acted voice always talks like its own clips in `scripts/people`, and `scripts/acting.mjs` says how far each feeling moves its pitch, loudness and speed from a plain line. To record a whole story afresh, use `npm run voices -- <story> --again`, and for one line, `--line="some of its words"`.
 - Every sound has a usual volume in `src/core/sounds.json`. Use it, so that one video doesn't rumble louder than the next. Effects step back while someone speaks.
 - `npm run render` finishes each video at the same overall loudness, about -16 LUFS (`scripts/master.mjs`).
-- The first recording downloads about 470 MB to `.models/`. Finished recordings are saved in `public/voices/`, so nobody has to record them again.
+- The first recording downloads about 470 MB to `.models/` (Hindi is separate, below). Finished recordings are saved in `public/voices/`, so nobody has to record them again.
 - Two voices can act: `act_woman` and `act_man`. Give a line a `feel` for them to play: `plain`, `warm`, `excited`, `proud`, `shocked`, `scared`, `sad`, `hushed` or `whisper`. Each voice has a clip of itself being that feeling, and the actor copies it. Lines with the same feeling are told in one breath, at least ten times over, and the clearest take that suits the feeling is kept, so this is slow: about half a minute a line. The two models it needs are about 270 MB, and unpacking them needs `tar` and `bzip2`.
 - To add an acted voice, give it an entry in `scripts/make-people.mjs` and `scripts/acting.mjs`, then run `node scripts/make-people.mjs <voice>`. Only use invented voices. Don't copy a real person without their permission.
 - There are three Kokoro voices: `af_heart_bella` (an American woman, used for characters unless you say otherwise), `am_michael_fenrir` (an American man, the usual narrator) and `am_puck` (an American man). The first two are blends, and `blends` in `src/core/voices.json` says how much of each voice goes in. Kokoro says a speaker's lines a few at a time in one go, so they flow, and a listening model finds where to cut them apart. At `pace` 1 they speak at a calm storytelling speed. They don't act a `feel`.
 - The child voices, `kid_girl`, `kid_girl_2` (higher), `kid_boy` and `kid_boy_2`, are Kokoro voices on helium: played faster so they sound higher and smaller, after being said slower to keep the speed. `helium` in `src/core/voices.json` says which voice each comes from and how strong the effect is (`lift`: 1 is none).
+
+### Hindi
+
+`hi_man` and `hi_woman` speak Hindi. They come from [Indic-TTS](https://github.com/AI4Bharat/Indic-TTS) by AI4Bharat, which was trained on native speakers.
+
+```json
+{
+  "narrator": "hi_man",
+  "scenes": [{"seconds": 4, "says": [{"text": "अरे देखो! एक तारा आ रहा है!", "feel": "excited"}]}]
+}
+```
+
+- Write the line in Hindi letters, with numbers as words. The recorder stops if it meets anything else, because the model would skip it without a word. Captions and titles show Hindi in every style.
+- Give a line a `feel`, from the same list as the acted voices. The model chooses how high and how long to say each letter, and `scripts/hindi.mjs` changes those, along with the pauses, loudness and breath. So the feelings are heard in the tune and speed of the voice. It can't laugh, cry or shout.
+- The first Hindi recording downloads 1.5 GB and keeps 270 MB of it in `.models/hindi`. `scripts/hindi` holds the shape of the model without its weights, and `make-graphs.py` there made it.
 
 ## Tell a story in fast cuts
 
@@ -213,6 +228,6 @@ On a server, set `STUDIO_GL=swangle`. Expect the 3D styles to render slowly: abo
 
 ## Licences
 
-The Kokoro model is under the Apache 2.0 licence, which allows commercial use. The acted voices are spoken by [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) by Kyutai, whose model is under the CC BY 4.0 licence: commercial use is allowed if you credit Kyutai. The invented voices it starts from come from [Supertonic](https://github.com/supertone-inc/supertonic), whose model is under the OpenRAIL-M licence, which allows commercial use but not a list of harmful ones.
+The Kokoro model is under the Apache 2.0 licence, which allows commercial use. The Hindi voices, AI4Bharat's Indic-TTS, are under the MIT licence, which allows it too. The acted voices are spoken by [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) by Kyutai, whose model is under the CC BY 4.0 licence: commercial use is allowed if you credit Kyutai. The invented voices it starts from come from [Supertonic](https://github.com/supertone-inc/supertonic), whose model is under the OpenRAIL-M licence, which allows commercial use but not a list of harmful ones.
 
 Videos are made with [Remotion](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md), which is free for individuals and for companies of up to three people. Larger companies need a paid licence. The `blocky` style is original artwork and isn't connected to Roblox.
