@@ -57,7 +57,7 @@ const PropView = memo<{style: Style3D; place: Place; prop: Prop; mood: Mood}>(
     // Boxy worlds look right when things line up with the grid.
     const square = style.foliage === 'cubes' && !['house', 'cottage', 'chair', 'car', 'rocket', 'snowman'].includes(prop.type);
     return (
-      <group position={[prop.x + drift, y, prop.z]} rotation={[0, square ? 0 : prop.turn, 0]} scale={prop.scale}>
+      <group position={[prop.x + drift, y, prop.z]} rotation={[0, square ? 0 : prop.turn, prop.flip ? Math.PI : 0]} scale={prop.scale}>
         {partsOf(prop, style.foliage, mood).map((part, i) => (
           <Part key={i} {...part} far={prop.z < -32 || prop.type === 'flower'} plain={prop.z < -16 || (prop.type === 'cottage' && Math.min(...part.size) < 0.1)} />
         ))}

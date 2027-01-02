@@ -5,6 +5,7 @@ import bangers from '@fontsource/bangers/files/bangers-latin-400-normal.woff2';
 import fredoka from '@fontsource/fredoka/files/fredoka-latin-600-normal.woff2';
 import luckiest from '@fontsource/luckiest-guy/files/luckiest-guy-latin-400-normal.woff2';
 import outfit from '@fontsource/outfit/files/outfit-latin-700-normal.woff2';
+import outfitLight from '@fontsource/outfit/files/outfit-latin-300-normal.woff2';
 import oswald from '@fontsource/oswald/files/oswald-latin-600-normal.woff2';
 import patrick from '@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff2';
 import pixelify from '@fontsource/pixelify-sans/files/pixelify-sans-latin-600-normal.woff2';
@@ -16,6 +17,7 @@ const fonts: Record<string, string> = {
   'Luckiest Guy': luckiest,
   Oswald: oswald,
   Outfit: outfit,
+  'Outfit Light': outfitLight,
   'Patrick Hand': patrick,
   'Pixelify Sans': pixelify,
 };

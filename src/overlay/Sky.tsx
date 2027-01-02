@@ -4,10 +4,11 @@ import type {Shot} from '../core/camera';
 import type {Rig} from '../core/lighting';
 import type {Scene} from '../core/schema';
 import {Earth} from './Earth';
+import {Moons} from './Moons';
 import type {Look} from '../core/places';
 import type {Style} from '../styles/types';
 
-export const Sky: React.FC<{shot: Shot; style: Style; rig?: Rig; look: Look; t: number; fireworks?: boolean; earth?: Scene['earth']}> = ({shot, style, rig, look, t, fireworks, earth}) => {
+export const Sky: React.FC<{shot: Shot; style: Style; rig?: Rig; look: Look; t: number; fireworks?: boolean; earth?: Scene['earth']; moons?: Scene['moons']}> = ({shot, style, rig, look, t, fireworks, earth, moons = []}) => {
   const {width, height} = useVideoConfig();
   const px = style.engine === '3d' ? (style.pixelSize ?? 0) : 0;
   const cel = style.engine === '3d' && style.material === 'cel';
@@ -50,7 +51,7 @@ export const Sky: React.FC<{shot: Shot; style: Style; rig?: Rig; look: Look; t: 
               return <rect key={i} x={snap(r(0, width))} y={snap(r(0, low * 0.9))} width={size} height={size} rx={px || square ? 0 : size / 2} fill="#ffffff" opacity={twinkle} />;
             })
           : null}
-        {rig && !earth ? (
+        {rig && !earth && !moons.length ? (
           <>
             <radialGradient id="corona">
               {[[0, 0.95], [0.12, 0.6], [0.35, 0.24], [1, 0]].map(([at, o]) => <stop key={at} offset={at} stopColor={rig.beams.color} stopOpacity={o} />)}
@@ -60,6 +61,8 @@ export const Sky: React.FC<{shot: Shot; style: Style; rig?: Rig; look: Look; t: 
         ) : null}
         {earth ? (
           <Earth earth={earth} shot={shot} focal={focal} t={t} cell={px} square={square} tint={c} ink={style.engine === '2d' || style.outline ? style.outline?.color : undefined} />
+        ) : moons.length ? (
+          <Moons moons={moons} shot={shot} focal={focal} t={t} cell={px} square={square} tint={c} ink={style.engine === '2d' || style.outline ? style.outline?.color : undefined} />
         ) : square ? (
           <rect x={sun.x - sun.r} y={sun.y - sun.r} width={sun.r * 2} height={sun.r * 2} rx={8} fill={look.sun} />
         ) : px ? (

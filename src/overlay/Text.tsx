@@ -46,6 +46,23 @@ export const Title: React.FC<Props> = ({look, text, frame, frames}) => {
   );
 };
 
+/** A film's title card: widely spaced letters that fade in slowly in the middle and drift apart. */
+export const FilmTitle: React.FC<Props> = ({text, frame, frames}) => {
+  const {fps, width, height} = useVideoConfig();
+  const rows = text.split('\n');
+  const size = Math.min(height * 0.16, (width * 1.05) / Math.max(...rows.map((row) => row.length)));
+  const seen = interpolate(frame, [0.2 * fps, 1.6 * fps, frames - 0.9 * fps, frames - 0.1 * fps], [0, 1, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const spacing = 0.2 + 0.07 * (frame / frames);
+  return (
+    <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', opacity: seen}}>
+      {rows.map((row, i) => (
+        // The space after the last letter would push the row off centre.
+        <div key={i} style={{fontFamily: "'Outfit Light'", fontSize: size, lineHeight: 1.35, letterSpacing: `${spacing}em`, marginRight: `-${spacing}em`, whiteSpace: 'nowrap', color: '#f6f1ea', textTransform: 'uppercase', textShadow: `0 0 ${size * 0.5}px rgba(255, 70, 60, 0.55)`}}>{row}</div>
+      ))}
+    </AbsoluteFill>
+  );
+};
+
 /** `words` gives the second each word is spoken. Without it, words appear at reading speed. */
 export const Caption: React.FC<Props & {words?: number[]}> = ({look, text, frame, frames, words: spoken}) => {
   const {fps, width, height} = useVideoConfig();

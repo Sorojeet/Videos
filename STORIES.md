@@ -126,7 +126,7 @@ Lists named in `code` are in `src/core/schema.ts`. Leave out any field you don't
 - scene: one shot. In a narrated story, also one sentence of narration (sometimes two very short ones).
   - "seconds": the length in the shot list. In a narrated story use 1, because a scene grows to fit its words, and give a silent scene 1.5 to 2.5.
   - "linger": quiet seconds held after the words, 0.2 to 1.5. In a narrated story, use 0.3 for most shots, and 0.8 or more after a line that has to sink in.
-  - "place": one of `places`. village has two rows of cottages and a clock tower. kitchen and bedroom are indoors, and the kitchen table is at [0, -0.9], so people sit or stand behind it at z -1.8 or in front at z 0.5.
+  - "place": one of `places`. village has two rows of cottages and a clock tower. rooftop is a flat roof above old Delhi: keep people between z -3.6 and 1, and the city is behind them. kitchen and bedroom are indoors, and the kitchen table is at [0, -0.9], so people sit or stand behind it at z -1.8 or in front at z 0.5.
   - "time": one of `times`
   - "weather": one of `weathers` (snowy has snow on the ground but none falling)
   - "tone": one of `tones`. It is part of the look, so keep it. In a narrated story it can start natural and change with the story.

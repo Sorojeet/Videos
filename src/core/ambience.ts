@@ -13,6 +13,7 @@ const places: Record<Scene['place'], (night: boolean) => Bed[]> = {
   snow: () => [['wind', 0.8]],
   moon: () => [['space', 0.8]],
   bedroom: () => [['room', 0.35]],
+  rooftop: (night) => [['traffic', night ? 0.4 : 0.7], ['breeze', 0.5]],
   kitchen: () => [['room', 0.25], ['fridge', 0.3]],
 };
 

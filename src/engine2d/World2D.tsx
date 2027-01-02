@@ -57,7 +57,7 @@ export const World2D: React.FC<WorldProps<Style2D>> = ({style, place, look, prop
   const path = (points: {x: number; y: number}[]) => points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('') + 'Z';
 
   // The ground is a stack of ridges, each one covering the bottom of the one behind.
-  const rows = isIndoors(place) ? [BACK_WALL] : place === 'beach' ? [-9.4, -5] : [-62, -44, -31, -22, -15, -9.5, -5.5];
+  const rows = isIndoors(place) ? [BACK_WALL] : place === 'beach' ? [-9.4, -5] : place === 'rooftop' ? [-62, -44, -31, -20, -5.2] : [-62, -44, -31, -22, -15, -9.5, -5.5];
   rows.forEach((z, i) => {
     const line = Array.from({length: 61}, (_, k) => (k - 30) * 3)
       .map((x) => view.point([x, heightAt(place, x, z), z]))
@@ -84,11 +84,12 @@ export const World2D: React.FC<WorldProps<Style2D>> = ({style, place, look, prop
 
   const slab = (prop: Prop, i: number) => {
     const [w, h, d] = prop.size ?? [1, 0.1, 1];
-    const y = h / 2;
+    const base = prop.y ?? 0;
+    const y = base + h / 2;
     const [x0, x1, z0, z1] = [prop.x - w / 2, prop.x + w / 2, prop.z - d / 2, prop.z + d / 2];
     const quad = (points: Vec3[]) => view.polygon(points);
     const top = quad([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]]);
-    const face = quad([[x0, y, z1], [x1, y, z1], [x1, 0, z1], [x0, 0, z1]]);
+    const face = quad([[x0, y, z1], [x1, y, z1], [x1, prop.y === undefined ? 0 : base - h / 2, z1], [x0, prop.y === undefined ? 0 : base - h / 2, z1]]);
     if (top.length < 3) return;
     const pen = penAt(view.point([shot.target[0], 0, prop.z + d / 2]).depth, 1);
     items.push({
@@ -122,7 +123,7 @@ export const World2D: React.FC<WorldProps<Style2D>> = ({style, place, look, prop
       node: (
         <g key={prop.seed} {...layer}>
           {prop.y === undefined && prop.z > -20 ? shadow(p.x, p.y, scale * (prop.type === 'flower' ? 0.12 : prop.type === 'lamp' ? 0.3 : ['house', 'building', 'cottage', 'clocktower', 'car'].includes(prop.type) ? 1.7 : 0.8), 's') : null}
-          <g transform={`translate(${p.x} ${p.y}) scale(${scale * flip} ${scale}) rotate(${lean})`}>
+          <g transform={`translate(${p.x} ${p.y}) scale(${scale * flip} ${scale}) rotate(${prop.flip ? 180 : lean})`}>
             {partsOf(prop, 'round', mood).map((part, k) => drawPart(part, k, pen))}
           </g>
         </g>

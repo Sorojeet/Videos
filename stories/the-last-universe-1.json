@@ -1,0 +1,588 @@
+{
+  "style": "blocky",
+  "format": "landscape",
+  "seed": "the-last-universe",
+  "music": "calm.mp3",
+  "enter": "cut",
+  "camerawork": "gentle",
+  "cast": [
+    {
+      "id": "arin",
+      "skin": "#d39c72",
+      "hair": "#1d1716",
+      "hairStyle": "messy",
+      "outfit": "hoodie",
+      "top": "#2f7f9e",
+      "bottom": "#2b3350",
+      "voice": "am_michael_fenrir"
+    },
+    {
+      "id": "maya",
+      "skin": "#e0aa80",
+      "hair": "#2a1a16",
+      "hairStyle": "long",
+      "top": "#d84c86",
+      "bottom": "#4a3566",
+      "height": 0.95,
+      "voice": "af_heart_bella"
+    }
+  ],
+  "scenes": [
+    {
+      "seconds": 1,
+      "black": true,
+      "ambience": [
+        "traffic",
+        "breeze"
+      ]
+    },
+    {
+      "seconds": 4.5,
+      "place": "rooftop",
+      "time": "night",
+      "moons": [
+        {
+          "size": 5,
+          "up": 20,
+          "side": 16
+        }
+      ],
+      "camera": {
+        "at": [
+          0.3,
+          2.6,
+          -6
+        ],
+        "distance": 15,
+        "pitch": -3,
+        "lens": 46,
+        "angle": 9,
+        "move": "push",
+        "hold": true,
+        "drift": 0.4
+      },
+      "actors": [
+        {
+          "who": "arin",
+          "from": [
+            0.3,
+            -2.6
+          ],
+          "holds": "phone",
+          "face": "away",
+          "turn": -22,
+          "feel": "calm"
+        }
+      ],
+      "enter": "fade"
+    },
+    {
+      "seconds": 4,
+      "place": "bedroom",
+      "time": "night",
+      "call": {
+        "name": "Maya",
+        "since": "12:04"
+      },
+      "camera": {
+        "shot": "medium",
+        "focus": "maya"
+      },
+      "actors": [
+        {
+          "who": "maya",
+          "from": [
+            0.9,
+            -1.5
+          ],
+          "feel": "happy",
+          "action": "idle"
+        }
+      ],
+      "says": [
+        {
+          "who": "maya",
+          "text": "There's something wrong with you. You've been saying that for three nights.",
+          "pause": 0.5
+        }
+      ],
+      "linger": 0.3
+    },
+    {
+      "seconds": 3,
+      "place": "rooftop",
+      "time": "night",
+      "moons": [
+        {
+          "size": 5,
+          "up": 20,
+          "side": 16
+        }
+      ],
+      "camera": {
+        "shot": "medium",
+        "focus": "arin",
+        "pitch": 9
+      },
+      "actors": [
+        {
+          "who": "arin",
+          "from": [
+            0.3,
+            -2.6
+          ],
+          "holds": "phone",
+          "feel": "calm"
+        }
+      ],
+      "says": [
+        {
+          "who": "arin",
+          "text": "Maya... do you remember the first time we met?",
+          "pause": 0.6
+        }
+      ],
+      "linger": 0.3
+    },
+    {
+      "seconds": 3,
+      "place": "bedroom",
+      "time": "night",
+      "call": {
+        "name": "Maya",
+        "since": "12:16"
+      },
+      "camera": {
+        "shot": "close",
+        "focus": "maya"
+      },
+      "actors": [
+        {
+          "who": "maya",
+          "from": [
+            0.9,
+            -1.5
+          ],
+          "feel": "calm"
+        }
+      ],
+      "says": [
+        {
+          "who": "maya",
+          "text": "Unfortunately.",
+          "pause": 0.6
+        },
+        {
+          "who": "maya",
+          "text": "You spilled coffee on me.",
+          "pause": 0.45
+        }
+      ]
+    },
+    {
+      "seconds": 3,
+      "place": "rooftop",
+      "time": "night",
+      "moons": [
+        {
+          "size": 5,
+          "up": 20,
+          "side": 16
+        }
+      ],
+      "camera": {
+        "shot": "close",
+        "focus": "arin",
+        "pitch": 9
+      },
+      "actors": [
+        {
+          "who": "arin",
+          "from": [
+            0.3,
+            -2.6
+          ],
+          "holds": "phone",
+          "feel": "happy"
+        }
+      ],
+      "says": [
+        {
+          "who": "arin",
+          "text": "And you said it was the worst day of your life.",
+          "pause": 0.3
+        }
+      ]
+    },
+    {
+      "seconds": 4,
+      "place": "bedroom",
+      "time": "night",
+      "call": {
+        "name": "Maya",
+        "since": "12:27"
+      },
+      "camera": {
+        "shot": "close",
+        "focus": "maya"
+      },
+      "actors": [
+        {
+          "who": "maya",
+          "from": [
+            0.9,
+            -1.5
+          ],
+          "feel": "happy"
+        }
+      ],
+      "says": [
+        {
+          "who": "maya",
+          "text": "It was.",
+          "pause": 0.4
+        },
+        {
+          "who": "maya",
+          "text": "Then I met you.",
+          "pause": 0.9
+        }
+      ],
+      "linger": 0.9
+    },
+    {
+      "seconds": 1.9,
+      "place": "rooftop",
+      "time": "night",
+      "moons": [
+        {
+          "size": 5,
+          "up": 20,
+          "side": 16
+        }
+      ],
+      "camera": {
+        "shot": "medium",
+        "focus": "arin",
+        "pitch": 9
+      },
+      "actors": [
+        {
+          "who": "arin",
+          "from": [
+            0.3,
+            -2.6
+          ],
+          "holds": "phone",
+          "feel": "happy",
+          "action": "laugh"
+        }
+      ]
+    },
+    {
+      "seconds": 2,
+      "place": "bedroom",
+      "time": "night",
+      "call": {
+        "name": "Maya",
+        "since": "12:36"
+      },
+      "camera": {
+        "shot": "medium",
+        "focus": "maya"
+      },
+      "actors": [
+        {
+          "who": "maya",
+          "from": [
+            0.9,
+            -1.5
+          ],
+          "feel": "happy",
+          "action": "laugh"
+        }
+      ]
+    },
+    {
+      "seconds": 4.2,
+      "place": "rooftop",
+      "time": "night",
+      "moons": [
+        {
+          "size": 5,
+          "up": 33,
+          "side": 30
+        }
+      ],
+      "camera": {
+        "at": [
+          0.3,
+          4.6,
+          -9
+        ],
+        "distance": 25,
+        "pitch": -13,
+        "lens": 58,
+        "angle": 0,
+        "move": "static",
+        "hold": true,
+        "drift": 0.5
+      },
+      "actors": [
+        {
+          "who": "arin",
+          "from": [
+            0.3,
+            -2.6
+          ],
+          "holds": "phone",
+          "face": "away",
+          "turn": -12,
+          "feel": "calm",
+          "action": "lookup"
+        }
+      ],
+      "hush": true,
+      "rift": {
+        "at": 2.1,
+        "seconds": 0.8
+      },
+      "sounds": [
+        {
+          "sound": "riser",
+          "at": 0,
+          "volume": 0.5
+        },
+        {
+          "sound": "bang",
+          "at": 2.1,
+          "volume": 0.8
+        },
+        {
+          "sound": "rumble",
+          "at": 2.2,
+          "volume": 0.25
+        }
+      ],
+      "shake": {
+        "at": 2.1,
+        "seconds": 1.3,
+        "power": 0.7
+      }
+    },
+    {
+      "seconds": 3.4,
+      "place": "rooftop",
+      "time": "night",
+      "moons": [
+        {
+          "size": 5,
+          "up": 20,
+          "side": 16
+        }
+      ],
+      "camera": {
+        "shot": "close",
+        "focus": "arin",
+        "pitch": 9
+      },
+      "actors": [
+        {
+          "who": "arin",
+          "from": [
+            0.3,
+            -2.6
+          ],
+          "holds": "phone",
+          "feel": "scared"
+        }
+      ],
+      "hush": true,
+      "says": [
+        {
+          "who": "arin",
+          "text": "Maya... where are you?",
+          "pause": 1.1
+        }
+      ],
+      "linger": 0.2
+    },
+    {
+      "seconds": 3,
+      "place": "bedroom",
+      "time": "night",
+      "call": {
+        "name": "Maya",
+        "since": "12:47"
+      },
+      "camera": {
+        "shot": "medium",
+        "focus": "maya"
+      },
+      "actors": [
+        {
+          "who": "maya",
+          "from": [
+            0.9,
+            -1.5
+          ],
+          "feel": "calm"
+        }
+      ],
+      "hush": true,
+      "says": [
+        {
+          "who": "maya",
+          "text": "Home. Why?",
+          "pause": 0.4
+        }
+      ],
+      "linger": 0.3
+    },
+    {
+      "seconds": 2.4,
+      "place": "rooftop",
+      "time": "night",
+      "moons": [
+        {
+          "size": 5,
+          "up": 20,
+          "side": 16
+        }
+      ],
+      "camera": {
+        "shot": "extreme",
+        "focus": "arin",
+        "pitch": 9
+      },
+      "actors": [
+        {
+          "who": "arin",
+          "from": [
+            0.3,
+            -2.6
+          ],
+          "holds": "phone",
+          "feel": "scared"
+        }
+      ],
+      "hush": true,
+      "says": [
+        {
+          "who": "arin",
+          "text": "Look outside.",
+          "pause": 0.5
+        }
+      ],
+      "linger": 0.3
+    },
+    {
+      "seconds": 2.2,
+      "place": "bedroom",
+      "time": "night",
+      "call": {
+        "name": "Maya",
+        "since": "12:53"
+      },
+      "camera": {
+        "shot": "full",
+        "focus": "maya"
+      },
+      "actors": [
+        {
+          "who": "maya",
+          "from": [
+            0.9,
+            -1.5
+          ],
+          "feel": "calm",
+          "to": [
+            0.35,
+            -2.4
+          ],
+          "arrive": 1.6,
+          "face": "away"
+        }
+      ],
+      "hush": true
+    },
+    {
+      "seconds": 7.5,
+      "place": "rooftop",
+      "time": "night",
+      "tone": "dread",
+      "hush": true,
+      "call": {
+        "name": "Maya",
+        "since": "12:55",
+        "flips": true
+      },
+      "moons": [
+        {
+          "size": 13,
+          "up": 19,
+          "side": -20
+        },
+        {
+          "size": 13,
+          "up": 19,
+          "side": 5,
+          "bleedAt": 2.4,
+          "bleedFor": 3.2
+        }
+      ],
+      "camera": {
+        "at": [
+          5,
+          6,
+          -26
+        ],
+        "distance": 25,
+        "pitch": -11,
+        "angle": -10,
+        "lens": 46,
+        "move": "push",
+        "hold": true,
+        "drift": 1.4
+      },
+      "sounds": [
+        {
+          "sound": "whoosh",
+          "at": 0,
+          "volume": 0.5
+        },
+        {
+          "sound": "heartbeat",
+          "at": 1,
+          "volume": 0.35
+        },
+        {
+          "sound": "rumble",
+          "at": 2.4,
+          "volume": 0.25
+        }
+      ]
+    },
+    {
+      "seconds": 1.1,
+      "black": true,
+      "ambience": [],
+      "sounds": [
+        {
+          "sound": "thud",
+          "at": 0,
+          "volume": 0.7
+        }
+      ]
+    },
+    {
+      "seconds": 5.5,
+      "black": true,
+      "title": "The Last\nUniverse",
+      "titleStyle": "film",
+      "ambience": [
+        "space"
+      ]
+    }
+  ]
+}

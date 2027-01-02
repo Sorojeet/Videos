@@ -156,6 +156,61 @@ export const partsOf = (prop: Prop, foliage: Foliage, {night, lamp, hall, jolt, 
         ...windows,
       ];
     }
+    case 'tomb': {
+      // A sandstone hall with arches, four little pavilions on its roof and one great white dome.
+      const pale = '#efe3d2';
+      const dark = night ? '#3a2436' : '#7a4238';
+      const dome = (x: number, y: number, w: number): PartSpec[] => [
+        ...(cubes
+          ? [[1, 0.3, 0.15], [1.08, 0.3, 0.42], [0.86, 0.22, 0.66], [0.54, 0.16, 0.84], [0.2, 0.12, 0.97]].map(([k, h, up]) => part('box', [w * k, w * h, w * k], [x, y + w * up, 0], pale))
+          : [part('cylinder', [w, w * 0.3, w], [x, y + w * 0.1, 0], pale), part('ball', [w * 1.1, w * 1.1, w * 1.1], [x, y + w * 0.5, 0], pale)]),
+        part('cylinder', [w * 0.06, w * 0.34, w * 0.06], [x, y + w * 1.14, 0], '#e8b64a'),
+      ];
+      return [
+        part('box', [9.4, 0.7, 5], [0, 0.35, 0], shade(c, -0.18)),
+        part('box', [8, 4, 4], [0, 2.7, 0], c),
+        part('box', [2.8, 4.9, 4.3], [0, 3.1, 0], shade(c, 0.06)),
+        part('box', [8.2, 0.2, 4.2], [0, 4.7, 0], pale),
+        ...[-2.85, 2.85].flatMap((x) => [part('box', [1.2, 2.2, 0.1], [x, 2.1, 2.02], dark), part('gable', [1.2, 0.6, 0.1], [x, 3.5, 2.02], dark)]),
+        part('box', [1.6, 2.6, 0.1], [0, 2.1, 2.17], night ? '#ffc46b' : dark, windowOn),
+        part('gable', [1.6, 0.8, 0.1], [0, 3.8, 2.17], night ? '#ffc46b' : dark, windowOn),
+        ...dome(0, 5.5, 3.1),
+        ...dome(-3.1, 4.8, 0.95),
+        ...dome(3.1, 4.8, 0.95),
+      ];
+    }
+    case 'minaret':
+      // Five storeys, each narrower than the one below, with a balcony between them.
+      return [0, 1, 2, 3, 4].flatMap((k) => {
+        const [w, h, y] = [2 - k * 0.34, 2.9 - k * 0.3, k * 2.9 - k * (k - 1) * 0.15];
+        return [
+          part('cylinder', [w, h, w], [0, y + h / 2, 0], k > 2 ? '#ead9c4' : shade(c, k * 0.04)),
+          part('cylinder', [w * 1.22, 0.24, w * 1.22], [0, y + h, 0], shade(c, -0.15)),
+          part('box', [0.24, 0.5, 0.08], [0, y + h * 0.55, w / 2], night ? '#ffc46b' : '#5a3a34', windowOn),
+        ];
+      }).concat(part('ball', [0.5, 0.7, 0.5], [0, 11.9, 0], '#efe3d2'));
+    case 'watertank':
+      return [
+        ...[-0.6, 0.6].flatMap((x) => [-0.5, 0.5].map((z) => part('box', [0.14, 1.1, 0.14], [x, 0.55, z], '#8b6f62'))),
+        part('box', [1.6, 0.12, 1.4], [0, 1.12, 0], '#8b6f62'),
+        part('cylinder', [1.35, 1.15, 1.3], [0, 1.76, 0], c),
+        part('cylinder', [1.4, 0.08, 1.34], [0, 1.6, 0], shade(c, 0.12)),
+        part('cylinder', [1.4, 0.08, 1.34], [0, 1.95, 0], shade(c, 0.12)),
+        part('cylinder', [0.6, 0.16, 0.6], [0, 2.4, 0], shade(c, 0.12)),
+      ];
+    case 'stringlights':
+      // Bulbs on a wire that sags between three posts.
+      return [
+        ...[-7.5, 0, 7.5].map((x) => part('box', [0.09, 2.9, 0.09], [x, 1.45, 0], '#5b4a48')),
+        ...[-7.5, 0].flatMap((from) => Array.from({length: 9}, (_, i) => {
+          const u = (i + 0.5) / 9;
+          const y = 2.8 - Math.sin(u * Math.PI) * 0.55;
+          return [
+            part('box', [0.86, 0.02, 0.02], [from + u * 7.5, y + 0.1, 0], '#3a3038', {roll: -Math.cos(u * Math.PI) * 0.23}),
+            part('ball', [0.15, 0.17, 0.15], [from + u * 7.5, y, 0], night ? c : '#f6ead2', windowOn),
+          ];
+        }).flat()),
+      ];
     case 'lamp':
       return [
         part('cylinder', [0.12, 3, 0.12], [0, 1.5, 0], c),

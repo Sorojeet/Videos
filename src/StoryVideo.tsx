@@ -5,10 +5,10 @@ import {activeLine, mouthAt, voiced, type SpokenLine, type SpokenScene} from './
 import {cameraAt, inTheWay} from './core/camera';
 import {directed} from './core/director';
 import {clamp, ease, lerp, smooth} from './core/math';
-import {clockAt, joltAt, lightsAt, messageTimes} from './core/drama';
+import {clockAt, joltAt, lightsAt, messageTimes, riftAt} from './core/drama';
 import {litGround, rigFor} from './core/lighting';
 import {ambienceOf} from './core/ambience';
-import {covers, isIndoors, lookOf, placed, propsFor, settled} from './core/places';
+import {covers, hangingCity, isIndoors, lookOf, placed, propsFor, settled} from './core/places';
 import {actorAt} from './core/pose';
 import type {AmbienceId, Cast, Story} from './core/schema';
 import {joined} from './core/skeleton';
@@ -17,9 +17,10 @@ import {World3D} from './engine3d/World3D';
 import {Atmosphere, Falling} from './overlay/Atmosphere';
 import {Sunbeams} from './overlay/Sunbeams';
 import {Lighting, Vignette} from './overlay/Lighting';
+import {CallScreen, Flip} from './overlay/CallScreen';
 import {PhoneScreen} from './overlay/PhoneScreen';
 import {Sky} from './overlay/Sky';
-import {Caption, OneWord, Title, Wipe} from './overlay/Text';
+import {Caption, FilmTitle, OneWord, Title, Wipe} from './overlay/Text';
 import './overlay/fonts';
 import {styles} from './styles';
 import type {Style} from './styles/types';
@@ -30,10 +31,11 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
   const seconds = frame / fps;
   const rate = Math.min(style.posesPerSecond, fps);
   const t = Math.floor(seconds * rate + 1e-6) / rate;
+  const rift = riftAt(scene, t);
   const props = useMemo(() => {
     const blocking = inTheWay(scene, width / height, cast, style.body);
-    return [...propsFor(scene.place, seed).filter((p) => !blocking(p)), ...placed(scene.props, scene.place, seed), ...covers(scene, cast, style.body.legWidth * style.body.scale)];
-  }, [scene, cast, seed, style, width, height]);
+    return [...propsFor(scene.place, seed).filter((p) => !blocking(p)), ...placed(scene.props, scene.place, seed), ...covers(scene, cast, style.body.legWidth * style.body.scale), ...(rift.open ? hangingCity(seed) : [])];
+  }, [scene, cast, seed, style, width, height, rift.open]);
   const look = useMemo(() => {
     const plain = lookOf(scene.place, scene.time, scene.weather);
     if (!style.cinematic) return plain;
@@ -64,19 +66,21 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
   const said = line ? (line.subtitle ?? line.text) : '';
   const picture = scene.black ? null : (
     <Atmosphere scene={scene} t={seconds} lit={Boolean(rig)}>
-      <Sky shot={shot} style={style} rig={rig} look={look} t={t} fireworks={scene.sky === 'fireworks'} earth={scene.earth} />
+      <Sky shot={shot} style={style} rig={rig} look={look} t={t} fireworks={scene.sky === 'fireworks'} earth={scene.earth} moons={scene.moons} />
       {style.engine === '3d' ? <World3D style={style} {...world} /> : <World2D style={style} {...world} />}
       {rig ? null : <Lighting scene={scene} shot={shot} people={people} lights={lights} t={t} />}
       {scene.phone ? <PhoneScreen look={style.text} phone={scene.phone} times={messageTimes(scene)} t={seconds} /> : null}
       {rig && !isIndoors(scene.place) ? <Sunbeams rig={rig} t={t} /> : null}
+      {rift.flash > 0 || rift.open ? <AbsoluteFill style={{background: 'linear-gradient(#ffffff, #d9c8ff 60%, #9fb4ff)', mixBlendMode: 'screen', opacity: rift.flash}} /> : null}
       <Falling weather={scene.weather} t={t} />
       {style.vignette ? <Vignette amount={style.vignette} /> : null}
     </Atmosphere>
   );
   return (
     <AbsoluteFill style={scene.black ? {background: '#000'} : undefined}>
-      {picture}
-      {scene.title ? <Title look={style.text} text={scene.title} frame={frame} frames={frames} /> : null}
+      {scene.call?.flips ? <Flip t={seconds}>{picture}</Flip> : picture}
+      {scene.call && !scene.black ? <CallScreen call={scene.call} t={seconds} /> : null}
+      {scene.title ? (scene.titleStyle === 'film' ? <FilmTitle look={style.text} text={scene.title} frame={frame} frames={frames} /> : <Title look={style.text} text={scene.title} frame={frame} frames={frames} />) : null}
       {scene.caption ? <Caption look={style.text} text={scene.caption} frame={frame} frames={frames} /> : null}
       {line && said && captions === 'words' ? <OneWord look={style.text} text={said} words={said === line.text ? line.words : undefined} frame={frame - line.start * fps} frames={frames} seconds={line.end - line.start} /> : null}
       {line && said && captions === 'lines' ? <Caption key={line.start} look={style.text} text={said} words={said === line.text ? line.words : undefined} frame={frame - line.start * fps} frames={(line.until - line.start) * fps} /> : null}

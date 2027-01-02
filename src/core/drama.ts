@@ -26,6 +26,17 @@ export const lightsAt = (scene: Scene, t: number): Lights => {
   return {room: room * flicker, hall: hall * flicker};
 };
 
+/** The moment another world shows through: whether its city hangs in the sky, and how bright the flash is, 0 to 1. */
+export const riftAt = ({rift}: Scene, t: number) => {
+  if (!rift) return {open: false, flash: 0};
+  const since = t - rift.at;
+  const left = rift.seconds - since;
+  const open = since >= 0 && left > 0;
+  // One flash tears it open, a weaker one shuts it, and it stutters in between.
+  const flash = (since < 0 ? 0 : Math.exp(-since * 11)) + (left > 0 ? Math.exp(-left * 26) : Math.exp(left * 7)) * 0.7 * (since < 0 ? 0 : 1);
+  return {open, flash: clamp(flash + (open ? noise(t * 24, 5) * 0.16 : 0))};
+};
+
 const minutes = (time: string) => {
   const [h, m] = time.split(':').map(Number);
   return (h % 12) * 60 + m;

@@ -4,7 +4,7 @@ import voiceList from './voices.json';
 
 export const styleIds = ['lowpoly', 'blocky', 'clay', 'toon', 'pixel', 'flat', 'paper', 'sketch', 'noir', 'toybox'] as const;
 export const actions = ['idle', 'walk', 'run', 'wave', 'jump', 'dance', 'cheer', 'talk', 'sit', 'reach', 'tremble', 'laugh', 'point', 'brace', 'lookup', 'knock', 'hush', 'pinch', 'lie', 'tuck', 'lookdown', 'wavehand', 'rouse'] as const;
-export const places = ['meadow', 'city', 'beach', 'snow', 'moon', 'bedroom', 'village', 'kitchen'] as const;
+export const places = ['meadow', 'city', 'beach', 'snow', 'moon', 'bedroom', 'village', 'kitchen', 'rooftop'] as const;
 export const times = ['day', 'sunset', 'night'] as const;
 export const weathers = ['clear', 'snowy', 'snowing', 'rain'] as const;
 export const tones = ['natural', 'golden', 'bleak', 'cold', 'dread'] as const;
@@ -15,6 +15,7 @@ export const outfits = ['plain', 'hoodie', 'coat'] as const;
 export const sceneProps = [
   'tree', 'pine', 'palm', 'rock', 'bush', 'flower', 'house', 'cottage', 'building', 'lamp', 'mountain', 'snowman', 'umbrella', 'rocket',
   'clocktower', 'glasswall', 'snowglobe', 'table', 'chair', 'radio', 'tv', 'box', 'button', 'car', 'mailbox', 'sign', 'food', 'door', 'plant', 'eyewindow',
+  'tomb', 'minaret', 'watertank', 'stringlights',
 ] as const;
 /** arc: swings round while closing in. crane: sweeps down from above. truck: slides past. whip: snaps round to the subject. crash: rushes in. vertigo: the background stretches away behind a still face. */
 export const cameraMoves = ['static', 'push', 'pull', 'orbit', 'pan', 'rise', 'follow', 'arc', 'crane', 'truck', 'whip', 'crash', 'vertigo'] as const;
@@ -135,6 +136,10 @@ export const sceneSchema = z.object({
   clock: z.object({time: clockTime, to: clockTime.optional(), at: z.number().min(0).default(0.5)}).optional(),
   /** Earth hangs in the sky ahead, in place of the sun. Sizes are how many degrees wide it looks: 9 is far off, 40 fills a tall frame. `to` is the size it swells to, from second `at`. `eye` shows the lids and lashes of the giant it belongs to, which close at `blinkAt` for `blinkFor` seconds. */
   earth: z.object({size: z.number().min(1).max(90).default(9), to: z.number().min(1).max(90).optional(), at: z.number().min(0).default(0), seconds: z.number().min(0.05).default(1), up: z.number().min(-20).max(80).default(17), side: z.number().min(-60).max(60).default(0), eye: z.boolean().default(false), blinkAt: z.number().min(0).optional(), blinkFor: z.number().min(0.05).max(5).default(0.25)}).optional(),
+  /** Moons, in place of the usual one. `size` is how many degrees wide it looks: 5 is far off, 16 is huge. `up` and `side` are where it hangs, in degrees. From second `bleedAt` it turns red and runs, over `bleedFor` seconds. */
+  moons: z.array(z.object({size: z.number().min(1).max(60).default(7), up: z.number().min(-20).max(80).default(18), side: z.number().min(-70).max(70).default(0), bleedAt: z.number().min(0).optional(), bleedFor: z.number().min(0.1).max(20).default(3)})).default([]),
+  /** The sky flashes, and for `seconds` a second city hangs upside down above this one. */
+  rift: z.object({at: z.number().min(0), seconds: z.number().min(0.1).max(10).default(0.7)}).optional(),
   /** The ground shakes. Power 1 is a rumble you feel, 3 throws people about. */
   shake: z.object({at: z.number().min(0).default(0), seconds: z.number().min(0.1).default(1), power: z.number().min(0).max(4).default(1)}).optional(),
   /** Things to add to the place. */
@@ -161,6 +166,8 @@ export const sceneSchema = z.object({
   /** Background sounds for this scene, in place of the ones its place, time and weather bring. Use [] for none. */
   ambience: z.array(z.enum(ambiences)).optional(),
   phone: phoneSchema.optional(),
+  /** The shot is what a video call shows: the other person's name, and how long the call has lasted when the scene opens. `flips`: the scene opens as they turn their camera round. */
+  call: z.object({name: z.string(), since: z.string().regex(/^[0-9]{1,2}:[0-5][0-9]$/, 'Use minutes and seconds like 12:40').default('0:00'), flips: z.boolean().default(false)}).optional(),
   camera: z
     .object({
       move: z.enum(cameraMoves).default('push'),
@@ -190,6 +197,8 @@ export const sceneSchema = z.object({
   /** Spoken lines. The scene gets longer if the speech needs more time. */
   says: z.array(lineSchema).default([]),
   title: z.string().optional(),
+  /** pop: words bounce in at the top. film: wide letters fade in slowly in the middle, for a serious film. */
+  titleStyle: z.enum(['pop', 'film']).default('pop'),
   caption: z.string().optional(),
 });
 
@@ -237,6 +246,8 @@ export type SceneProp = z.infer<typeof scenePropSchema>;
 export type Time = (typeof times)[number];
 export type Cast = z.infer<typeof castSchema>;
 export type Feeling = (typeof feelings)[number];
+export type Moon = z.infer<typeof sceneSchema>['moons'][number];
+export type Call = NonNullable<z.infer<typeof sceneSchema>['call']>;
 export type Phone = z.infer<typeof phoneSchema>;
 export type Actor = z.infer<typeof actorSchema>;
 export type Line = z.infer<typeof lineSchema>;

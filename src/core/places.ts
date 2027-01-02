@@ -5,7 +5,8 @@ export type PropType =
   | 'tree' | 'pine' | 'palm' | 'rock' | 'bush' | 'flower' | 'house' | 'building'
   | 'lamp' | 'cloud' | 'mountain' | 'snowman' | 'umbrella' | 'crater' | 'rocket' | 'slab'
   | 'wall' | 'window' | 'door' | 'headboard' | 'nightstand' | 'wardrobe' | 'picture' | 'plant'
-  | 'cottage' | 'clocktower' | 'glasswall' | 'snowglobe' | 'table' | 'chair' | 'radio' | 'tv' | 'box' | 'button' | 'car' | 'mailbox' | 'sign' | 'food' | 'pendant' | 'eyewindow';
+  | 'cottage' | 'clocktower' | 'glasswall' | 'snowglobe' | 'table' | 'chair' | 'radio' | 'tv' | 'box' | 'button' | 'car' | 'mailbox' | 'sign' | 'food' | 'pendant' | 'eyewindow'
+  | 'tomb' | 'minaret' | 'watertank' | 'stringlights';
 
 export type Prop = {
   type: PropType;
@@ -23,6 +24,8 @@ export type Prop = {
   near?: boolean;
   /** Doors only: this one swings open when the scene says so. */
   opens?: boolean;
+  /** Hangs upside down from its `y`. */
+  flip?: boolean;
   /** Draw fewer parts, for things a long way off. */
   simple?: boolean;
 };
@@ -57,6 +60,7 @@ const grounds: Record<Place, [string, string]> = {
   bedroom: ['#7d5a48', '#7d5a48'],
   village: ['#6fbf45', '#5cab3c'],
   kitchen: ['#c08a5a', '#c08a5a'],
+  rooftop: ['#b98368', '#a8735b'],
 };
 
 export const isIndoors = (place: Place) => place === 'bedroom' || place === 'kitchen';
@@ -77,11 +81,16 @@ export const DOOR_X = 1.75;
 export const LAMP: [number, number, number] = [-0.3, 1.02, -2.75];
 export const WINDOW: [number, number, number] = [0.35, 2, BACK_WALL];
 
+/** How far the street is below the rooftop, and where the roof ends. */
+const STREET = -9;
+const ROOF = {x: 9, back: -5.3};
+
 /** Ground height. Flat where actors perform, rolling further back. */
 export const heightAt = (place: Place, x: number, z: number) => {
   // The sand dips under the sea.
   if (place === 'beach') return -0.6 * smooth(8.5, 14, -z);
-  const size = {meadow: 3.4, city: 0, snow: 4, moon: 2.2, bedroom: 0, village: 1.6, kitchen: 0}[place];
+  if (place === 'rooftop') return Math.abs(x) < ROOF.x && z > ROOF.back ? 0 : STREET;
+  const size = {meadow: 3.4, city: 0, snow: 4, moon: 2.2, bedroom: 0, village: 1.6, kitchen: 0, rooftop: 0}[place];
   const away = clamp(smooth(3.5, 15, -z) + smooth(8, 20, Math.abs(x)) * 0.35);
   return size === 0 ? 0 : away * size * noise(x * 0.09 + 40, z * 0.09 + 40);
 };
@@ -194,13 +203,51 @@ export const propsFor = (place: Place, seed: string): Prop[] => {
     add('chair', 1.75, -1, 1, '#8a5534', {turn: -Math.PI / 2});
     add('plant', 3.2, BACK_WALL + 0.5, 1, '#4f8a5b', still);
   }
+  if (place === 'rooftop') {
+    // A flat roof in Delhi, with the old city spread out below it.
+    for (const [x, z, w, d] of [[0, -4.9, 18, 0.3], [-8.6, 1, 0.3, 12], [8.6, 1, 0.3, 12]]) {
+      add('slab', x, z, 1, '#d8b79a', {turn: 0, size: [w, 1.9, d]});
+      add('slab', x, z, 1, '#efd9c2', {turn: 0, size: [w + 0.16, 0.14, d + 0.16], y: 0.98});
+    }
+    add('watertank', -6.6, -3.6, 1, '#2b2f3a', {turn: 0});
+    add('stringlights', 0, -4.7, 1, '#ffcf7a', {turn: 0});
+    for (const x of [-4.4, -3.5, 4.6, 5.6]) add('plant', x, -4.2, 0.8, pick(leaves), {turn: 0});
+    out.push(...skyline(seed));
+  }
   return out;
 };
+
+/** The old city round the rooftop: flat-roofed houses, a tomb with its dome, and minarets. */
+const skyline = (seed: string): Prop[] => {
+  const r = seeded(`skyline-${seed}`);
+  const walls = ['#c9825e', '#d9a679', '#b56a55', '#e0bd94', '#9f7f8e', '#7f86a8'];
+  const out: Prop[] = [];
+  const add = (type: PropType, x: number, z: number, scale: number, color: string) => out.push({type, x, z, y: STREET, scale, turn: 0, color, seed: `${seed}-skyline-${out.length}`});
+  const rows: [number, number, number, [number, number]][] = [[9, 62, -17, [1.1, 1.7]], [13, 96, -28, [1.3, 2.1]], [14, 130, -41, [1.6, 2.5]]];
+  rows.forEach(([n, width, z, size], row) => {
+    for (let i = 0; i < n; i++) {
+      const x = ((i + r(0.3, 0.7)) / n - 0.5) * width;
+      const color = walls[Math.floor(r(0, walls.length - 0.001))];
+      const [deep, scale] = [r(-1.5, 1.5), r(...size)];
+      // Room for the tomb, straight ahead on the left.
+      if (row > 0 && Math.abs(x + 9) < 8) continue;
+      add('building', x, z + deep, scale, color);
+    }
+  });
+  add('tomb', -9, -34, 1.5, '#c4705a');
+  add('minaret', 9.5, -24, 1.35, '#c98468');
+  add('minaret', 27, -36, 1.5, '#d9a679');
+  return out;
+};
+
+/** The city that hangs in the sky while the worlds touch: another one like it, upside down. */
+export const hangingCity = (seed: string): Prop[] =>
+  skyline(`${seed}-other`).map((p) => ({...p, x: -p.x * 0.8, z: p.z * 0.9 - 4, y: 27 + ((Math.abs(p.x) * 7) % 5), flip: true, seed: `${p.seed}-hanging`}));
 
 const usual: Partial<Record<PropType, string>> = {
   tree: '#4caf3f', pine: '#3f7f6a', palm: '#4fae4a', rock: '#9aa3ad', bush: '#5fb84a', flower: '#ff6fa3', house: '#f3e3c3', cottage: '#f2ede2', building: '#7d8fb3', lamp: '#4a5160', mountain: '#7f9bb8',
   snowman: '#ffffff', umbrella: '#ff5d5d', rocket: '#f4f4f8', clocktower: '#e9dcc4', glasswall: '#cfeaf7', snowglobe: '#8a5534', table: '#a9683c', chair: '#8a5534', radio: '#b5533c', tv: '#6b4a3a', box: '#c99a62',
-  button: '#e5342e', car: '#4f9e94', mailbox: '#d8453b', sign: '#e8c98c', food: '#c97b2f', eyewindow: '#d9a27c', door: '#7f9fae', plant: '#4f8a5b',
+  button: '#e5342e', car: '#4f9e94', mailbox: '#d8453b', sign: '#e8c98c', food: '#c97b2f', eyewindow: '#d9a27c', door: '#7f9fae', plant: '#4f8a5b', tomb: '#c4705a', minaret: '#c98468', watertank: '#2b2f3a', stringlights: '#ffcf7a',
 };
 
 /** The props a scene adds, as the places describe theirs. */
