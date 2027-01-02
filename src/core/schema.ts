@@ -26,6 +26,9 @@ export const deliveries = ['plain', 'warm', 'excited', 'proud', 'shocked', 'scar
 export const enters = ['wipe', 'fade', 'cut'] as const;
 export const soundIds = Object.keys(sounds) as [SoundId, ...SoundId[]];
 export type SoundId = keyof typeof sounds;
+/** Background sounds, made by scripts/make-ambience.mjs. */
+export const ambiences = ['breeze', 'wind', 'waves', 'traffic', 'birds', 'crickets', 'rain', 'raininside', 'room', 'fridge', 'space'] as const;
+export type AmbienceId = (typeof ambiences)[number];
 export const formats = {
   landscape: [1920, 1080],
   portrait: [1080, 1920],
@@ -155,6 +158,8 @@ export const sceneSchema = z.object({
   /** How this scene starts. Default: the story's `enter`. */
   enter: z.enum(enters).optional(),
   sounds: z.array(z.object({sound: z.enum(soundIds), at: z.number().min(0).default(0), volume: z.number().min(0).max(1).default(1)})).default([]),
+  /** Background sounds for this scene, in place of the ones its place, time and weather bring. Use [] for none. */
+  ambience: z.array(z.enum(ambiences)).optional(),
   phone: phoneSchema.optional(),
   camera: z
     .object({

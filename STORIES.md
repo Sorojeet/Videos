@@ -90,7 +90,7 @@ Build it in layers, in this order:
 2. **Effects.** Add a sound for an action we see, at the second it happens and at its usual volume. Leave the other shots alone.
 3. **Music.** Choose it last, after a rough cut (`npm run render -- <name> --draft`), to suit the film as it turned out. Use `hush` where the film should go quiet. The studio already lowers music and effects under speech.
 
-The article also keeps one background sound, such as wind or surf, running through each place so that cuts don't jump. The studio has no such sounds yet, so the music does that job.
+Under all three, the studio runs the sound of each place, such as waves or wind, straight through the cuts. Change it only for a reason: give a scene its own `ambience` when the story needs a different sound, or `[]` when it needs silence. With so little talking, a film can often go without music and let the place be heard.
 
 ### 8. Cut: shorter than you think
 
@@ -152,6 +152,7 @@ Lists named in `code` are in `src/core/schema.ts`. Leave out any field you don't
   - "title": big words at the top, for the name of a part. A new line starts a new row.
   - "black": true for an empty black screen
   - "sounds": [{"sound": one of `soundIds`, "at": seconds, "volume": 0 to 1}]. At most one in three scenes. riser goes just before a reveal, bang or thud on it. Always give a sound its usual volume, so every video has the same balance: the `usual` in `src/core/sounds.json`.
+  - "ambience": background sounds from `ambiences`, like ["wind"]. Leave it out, because every place already has its own. Use [] for silence.
   - "says": [{"text": the spoken line, "feel": one of `deliveries`}]. feel is how the line is acted, so change it as the story turns: hushed for secrets and dread, shocked for a surprise, whisper for at most two very short lines. When two sentences feel different, make them two lines. Add "who": a cast id when that person speaks. Without it, the narrator does. In a narrated story, other speakers should be rare.
 
 ## How to shoot it
