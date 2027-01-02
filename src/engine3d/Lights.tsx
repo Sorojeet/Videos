@@ -4,7 +4,7 @@ import type {Shot} from '../core/camera';
 import type {Lights as LightLevels} from '../core/drama';
 import type {Rig} from '../core/lighting';
 import {BACK_WALL, DOOR_X, heightAt, isIndoors, LAMP, WINDOW} from '../core/places';
-import {mix} from '../core/math';
+import {mix, smooth} from '../core/math';
 import type {Place} from '../core/schema';
 
 const paint = (size: [number, number], draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) => {
@@ -133,7 +133,7 @@ const unlit = (rig: Rig, room: number): Rig => {
 };
 
 /** The whole lighting crew: key, fill, rim, kicker, top, bounce and eye light, with fog, mist and window beams. */
-export const Lights: React.FC<{rig: Rig; shot: Shot; turn: number; place: Place; t: number; blocked: boolean; lights: LightLevels; night: boolean}> = ({rig: full, shot, turn, place, t, blocked, lights, night}) => {
+export const Lights: React.FC<{rig: Rig; shot: Shot; turn: number; place: Place; t: number; blocked: boolean; lights: LightLevels; night: boolean; /** Where people stand: x, z. */ people: [number, number][]}> = ({rig: full, shot, turn, place, t, blocked, lights, night, people}) => {
   const inside = isIndoors(place);
   const {room, hall} = lights;
   // In a room at night the lamp is the key. When it goes out, only moonlight is left.
@@ -141,6 +141,8 @@ export const Lights: React.FC<{rig: Rig; shot: Shot; turn: number; place: Place;
   const reflections = useMemo(() => surroundings(rig), [rig]);
   const soft = useMemo(() => softLight(rig, turn), [rig, turn]);
   const at: [number, number] = [shot.target[0], shot.target[2]];
+  // A beam is a flat sheet, and it would cut a hard line across anyone standing in it. So it fades as they come near.
+  const clear = people.reduce((q, [x, z]) => Math.min(q, smooth(1.5, 2.4, Math.hypot(x - (place === 'kitchen' ? -1.7 : WINDOW[0]) - 0.55, z + 1.75))), 1);
   const windowX = place === 'kitchen' ? -1.7 : WINDOW[0];
   return (
     <>
@@ -153,12 +155,12 @@ export const Lights: React.FC<{rig: Rig; shot: Shot; turn: number; place: Place;
       {rig.face ? <Directional lamp={rig.face} from={[-3, 3, 12]} at={at} turn={turn} /> : null}
       {inside ? <Practical place={place} power={full.key.power * (night ? room : 1)} night={night} /> : null}
       {place === 'bedroom' && night && hall > 0 ? <pointLight position={[DOOR_X, 0.12, BACK_WALL + 0.5]} color="#ff9d4a" intensity={hall * 2.4} distance={3.4} decay={1.7} /> : null}
-      {inside && !blocked
+      {inside && !blocked && clear > 0
         ? [-0.24, 0.24].map((k, i) => (
             // Slanted sheets of light, from the two halves of the window down to the floor.
             <mesh key={k} position={[windowX + k + 0.55, 1.15, -1.75]} rotation={[0.72, 0.2, 0.3]} renderOrder={5}>
               <planeGeometry args={[0.62, 3.6]} />
-              <meshBasicMaterial map={beam()} color={rig.beams.color} transparent opacity={rig.beams.power * (0.34 + 0.05 * Math.sin(t * 0.7 + i * 2))} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} fog={false} />
+              <meshBasicMaterial map={beam()} color={rig.beams.color} transparent opacity={clear * rig.beams.power * (0.34 + 0.05 * Math.sin(t * 0.7 + i * 2))} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} fog={false} />
             </mesh>
           ))
         : null}

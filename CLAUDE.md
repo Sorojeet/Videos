@@ -21,6 +21,8 @@ Story JSON in `stories/` + a style from `src/styles/index.ts` = a video. See REA
 - Narrated stories (every `blocky` and `toybox` video) are calm and detailed: about 50 seconds a part, at most three parts or a series, `narratorPace` 0.86 for an `act_` narrator, and `linger` after lines that matter.
 - For a calm narrated part, set `camerawork` to `gentle`, show one action per shot, and cut any words the picture already says. Also use `"captions": "words"`, `"cuts": "quick"`, and a `linger` of 0.3 to 1.5 on each shot.
 - For The Last Universe (`stories/the-last-universe-*.json`), Sorojeet asked for 9:16 (`"format": "portrait"`), voice calls instead of video calls (`"holds": "call"`), and small captions with no background (`"captions": "small"`).
+- When people laugh, Sorojeet wants to hear it. No voice here can laugh, so give the scene a `laughman` or `laughwoman` sound.
+- Never let a see-through sheet or a halo of light pass through a person: it cuts a hard pale line across their face, which Sorojeet noticed at once. Use `bare` on a glowing part held near a face.
 - Camera choices belong in `src/core/director.ts`, not in stories. The one exception is a film made with the eight steps, which names the size and move of each shot.
 - `blocky` is original. Don't add Roblox logos, characters or assets.
 

@@ -96,7 +96,7 @@ export const World3D: React.FC<WorldProps<Style3D>> = ({style, place, look, prop
           <StyleContext.Provider value={style}>
             <Camera shot={shot} />
             {rig ? <Film rig={rig} shot={shot} before={before} follows={follows} /> : null}
-            {rig ? <Lights rig={rig} shot={shot} turn={turn} place={place} t={t} blocked={blocked} lights={lights} night={mood.night} /> : <>
+            {rig ? <Lights rig={rig} shot={shot} turn={turn} place={place} t={t} blocked={blocked} lights={lights} night={mood.night} people={people.map((p) => [p.state.x, p.state.z])} /> : <>
             <fog attach="fog" args={[look.skyLow, 18, 95]} />
             <hemisphereLight args={[mix(look.light, '#ffffff', 0.5), look.ground2, look.ambient]} />
             <directionalLight

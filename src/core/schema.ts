@@ -137,8 +137,8 @@ export const sceneSchema = z.object({
   clock: z.object({time: clockTime, to: clockTime.optional(), at: z.number().min(0).default(0.5)}).optional(),
   /** Earth hangs in the sky ahead, in place of the sun. Sizes are how many degrees wide it looks: 9 is far off, 40 fills a tall frame. `to` is the size it swells to, from second `at`. `eye` shows the lids and lashes of the giant it belongs to, which close at `blinkAt` for `blinkFor` seconds. */
   earth: z.object({size: z.number().min(1).max(90).default(9), to: z.number().min(1).max(90).optional(), at: z.number().min(0).default(0), seconds: z.number().min(0.05).default(1), up: z.number().min(-20).max(80).default(17), side: z.number().min(-60).max(60).default(0), eye: z.boolean().default(false), blinkAt: z.number().min(0).optional(), blinkFor: z.number().min(0.05).max(5).default(0.25)}).optional(),
-  /** Moons, in place of the usual one. `size` is how many degrees wide it looks: 5 is far off, 16 is huge. `up` and `side` are where it hangs, in degrees. From second `bleedAt` it turns red and runs, over `bleedFor` seconds. */
-  moons: z.array(z.object({size: z.number().min(1).max(60).default(7), up: z.number().min(-20).max(80).default(18), side: z.number().min(-70).max(70).default(0), bleedAt: z.number().min(0).optional(), bleedFor: z.number().min(0.1).max(20).default(3)})).default([]),
+  /** Moons, in place of the usual one. `size` is how many degrees wide it looks: 5 is far off, 16 is huge. `up` and `side` are where it hangs, in degrees. From second `reddensAt` it turns an eerie, glowing red, over `reddensFor` seconds. */
+  moons: z.array(z.object({size: z.number().min(1).max(60).default(7), up: z.number().min(-20).max(80).default(18), side: z.number().min(-70).max(70).default(0), reddensAt: z.number().min(0).optional(), reddensFor: z.number().min(0.1).max(20).default(3)})).default([]),
   /** The sky flashes, and for `seconds` a second city hangs upside down above this one. */
   rift: z.object({at: z.number().min(0), seconds: z.number().min(0.1).max(10).default(0.7)}).optional(),
   /** The ground shakes. Power 1 is a rumble you feel, 3 throws people about. */

@@ -5,7 +5,7 @@ import {activeLine, mouthAt, voiced, type SpokenLine, type SpokenScene} from './
 import {cameraAt, inTheWay} from './core/camera';
 import {directed} from './core/director';
 import {clamp, ease, lerp, smooth} from './core/math';
-import {clockAt, joltAt, lightsAt, messageTimes, riftAt} from './core/drama';
+import {clockAt, joltAt, laughAt, lightsAt, messageTimes, riftAt} from './core/drama';
 import {litGround, rigFor} from './core/lighting';
 import {ambienceOf} from './core/ambience';
 import {covers, hangingCity, isIndoors, lookOf, placed, propsFor, settled} from './core/places';
@@ -48,6 +48,8 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
     const state = actorAt(actor, scene, i, t);
     const mouth = mouthAt(scene.lines, actor.who, t);
     if (mouth !== undefined) state.pose = {...state.pose, mouth};
+    const ha = actor.action === 'laugh' ? laughAt(scene, t) : undefined;
+    if (ha !== undefined) state.pose = {...state.pose, mouth: 0.35 + ha * 0.65, lean: -0.06 + ha * 0.06, nod: -0.12 + ha * 0.09};
     return member ? [{cast: member, state, size: actor.size, up: actor.up, blink: actor.eyes === 'closed' || (actor.blinkAt === undefined ? (t + i * 1.3) % 3.4 < 0.13 : t >= actor.blinkAt && t < actor.blinkAt + 0.3)}] : [];
   }), known.map((a) => a.action), style.body, t);
   const lights = lightsAt(scene, t);

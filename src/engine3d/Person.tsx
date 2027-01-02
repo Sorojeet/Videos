@@ -162,7 +162,7 @@ export const Person: React.FC<{cast: Cast; body: Body; state: ActorState; y: num
   const phone = (at: [number, number, number]) => (
     <group position={at} rotation={[-0.7, Math.PI, 0]}>
       <Part shape="box" size={[0.17, 0.3, 0.03]} at={[0, 0.06, 0]} color="#171b26" />
-      <Part shape="box" size={[0.15, 0.27, 0.02]} at={[0, 0.06, 0.02]} color="#d6e8ff" glow />
+      <Part shape="box" size={[0.15, 0.27, 0.02]} at={[0, 0.06, 0.02]} color="#d6e8ff" glow bare />
     </group>
   );
   const arm = (side: 1 | -1) => (
@@ -220,7 +220,7 @@ export const Person: React.FC<{cast: Cast; body: Body; state: ActorState; y: num
             {pose.calling ? (
               <group position={[-earOf(body).x, earOf(body).y, earOf(body).z]} rotation={[-0.3, 0, 0]}>
                 <Part shape="box" size={[0.07, body.head * 1.05, body.head * 0.46]} at={[0, 0, 0]} color="#77839c" />
-                <Part shape="box" size={[0.02, body.head * 0.97, body.head * 0.4]} at={[0.036, 0, 0]} color="#d6e8ff" glow />
+                <Part shape="box" size={[0.02, body.head * 0.97, body.head * 0.4]} at={[0.036, 0, 0]} color="#d6e8ff" glow bare />
               </group>
             ) : null}
             {fingerUp(pose) ? <Part shape="limb" size={[w * 0.3, body.head * 0.54, w * 0.3]} at={[0, body.head * 0.11, body.head * 0.5 + w * 0.2]} color={shade(hand, 0.08)} /> : null}

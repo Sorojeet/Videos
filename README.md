@@ -158,7 +158,7 @@ These settings make a one-minute narrated story with a new shot for every senten
 - `clock` sets the clock tower and the radio's display, like `{"time": "6:58"}`. Add `"to": "6:59"` and `"at": 0.5` to make it move at that second.
 - `earth` hangs the Earth in the sky ahead: `{"size": 10}`, in degrees. Add `"to": 38`, `"at": 1` and `"seconds": 2` to make it swell. `up` and `side` move it. `"eye": true` shows the lids and lashes of the giant it belongs to, and `blinkAt` and `blinkFor` make it blink. An `eyewindow` in a scene with `earth` has the Earth for an iris.
 - An actor with `"eyes": "closed"` is asleep, or not looking.
-- `moons` hangs moons in the sky in place of the usual one: `[{"size": 13, "up": 19, "side": -20}]`, in degrees. Add `"bleedAt": 2` and `"bleedFor": 3` to make one turn red and run.
+- `moons` hangs moons in the sky in place of the usual one: `[{"size": 13, "up": 19, "side": -20}]`, in degrees. Add `"reddensAt": 2` and `"reddensFor": 3` to make one turn an eerie, glowing red.
 - `rift` makes the sky flash and shows a second city hanging upside down: `{"at": 2, "seconds": 0.8}`. It suits the `rooftop`, a flat roof above old Delhi, whose own city it mirrors.
 - `"titleStyle": "film"` fades a title in slowly in the middle of the frame, for a serious film. Use it on a `black` scene.
 - `weather` is `clear`, `snowy` (on the ground only), `snowing` or `rain`. `tone` colours the picture: `natural`, `golden`, `bleak`, `cold` or `dread`.
@@ -204,7 +204,7 @@ These settings work in every style.
 
 - `lights` is `on`, `low` (lamp off, light under the door) or `out`. They only affect the bedroom at night. `lightsOutAt` cuts the power at a set second.
 - `visitor` puts the shadow of someone's feet under the door.
-- `sounds` can be `knock`, `pound`, `bang`, `buzz`, `heartbeat`, `powercut`, `rumble`, `whoosh`, `chime`, `thud`, `tick`, `riser` or `steps`, each with `at` and `volume`. Knocks shake the door.
+- `sounds` can be `knock`, `pound`, `bang`, `buzz`, `heartbeat`, `powercut`, `rumble`, `whoosh`, `chime`, `thud`, `tick`, `riser`, `steps`, `laughman` or `laughwoman`, each with `at` and `volume`. Knocks shake the door, and anyone whose `action` is `laugh` laughs in time with a laugh.
 - `phone` fills the frame with a phone: `{"from": "Unknown number", "messages": [{"text": "Hello?"}]}`. A message buzzes in just before the line with the same text is spoken. Add `earlier` for older messages, and `becomes` with `becomesAt` to change the sender's name.
 - `black` shows an empty black screen and stops the music.
 - A spoken line can have an `effect` (`door`, `phone` or `echo`) and its own `subtitle`. Use `""` for no subtitle.
@@ -233,5 +233,7 @@ On a server, set `STUDIO_GL=swangle`. Expect the 3D styles to render slowly: abo
 ## Licences
 
 The Kokoro model is under the Apache 2.0 licence, which allows commercial use. The Hindi voices, AI4Bharat's Indic-TTS, are under the MIT licence, which allows it too. The acted voices are spoken by [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) by Kyutai, whose model is under the CC BY 4.0 licence: commercial use is allowed if you credit Kyutai. The invented voices it starts from come from [Supertonic](https://github.com/supertone-inc/supertonic), whose model is under the OpenRAIL-M licence, which allows commercial use but not a list of harmful ones.
+
+The two laughs are real people, recorded for [freesound.org](https://freesound.org) by Eneasz and sagetyrtle and given to the public domain (CC0). `scripts/make-laughs.mjs` prepares them.
 
 Videos are made with [Remotion](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md), which is free for individuals and for companies of up to three people. Larger companies need a paid licence. The `blocky` style is original artwork and isn't connected to Roblox.

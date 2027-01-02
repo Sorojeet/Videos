@@ -278,10 +278,17 @@
           "feel": "happy",
           "action": "laugh"
         }
+      ],
+      "sounds": [
+        {
+          "sound": "laughman",
+          "at": 0.1,
+          "volume": 0.6
+        }
       ]
     },
     {
-      "seconds": 2,
+      "seconds": 2.9,
       "place": "bedroom",
       "time": "night",
       "camera": {
@@ -300,6 +307,13 @@
           "turn": 52,
           "feel": "happy",
           "action": "laugh"
+        }
+      ],
+      "sounds": [
+        {
+          "sound": "laughwoman",
+          "at": 0.1,
+          "volume": 0.9
         }
       ]
     },
@@ -518,8 +532,8 @@
           "size": 12.5,
           "up": 22,
           "side": -5,
-          "bleedAt": 2.4,
-          "bleedFor": 3.2
+          "reddensAt": 1.8,
+          "reddensFor": 3.4
         },
         {
           "size": 12.5,

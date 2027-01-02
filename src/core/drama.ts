@@ -6,12 +6,20 @@ import type {SpokenScene} from './voice';
 /** How far knocks push the door at this moment, -1 to 1. Follows the raps in the sound itself. */
 export const joltAt = (scene: Scene, t: number) =>
   scene.sounds.reduce((sum, {sound, at, volume}) => {
+    if (sound.startsWith('laugh')) return sum;
     const hit = sounds[sound].raps.reduce((s, rap) => {
       const since = t - at - rap;
       return since < 0 || since > 0.3 ? s : s + Math.exp(-since * 15) * Math.cos(since * 60);
     }, 0);
     return clamp(sum + hit * volume * (sound === 'knock' ? 0.6 : 1), -1, 1);
   }, 0);
+
+/** How far into a "ha" someone laughing is, 0 to 1, from the laughs heard in the scene. undefined if none is heard, so that the pose keeps its own time. */
+export const laughAt = (scene: Scene, t: number) => {
+  const heard = scene.sounds.filter(({sound}) => sound.startsWith('laugh'));
+  if (!heard.length) return undefined;
+  return heard.reduce((q, {sound, at}) => sounds[sound].raps.reduce((m, rap) => Math.max(m, Math.exp(-(((t - at - rap) / 0.07) ** 2))), q), 0);
+};
 
 export type Lights = {room: number; hall: number};
 
