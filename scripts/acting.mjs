@@ -62,9 +62,26 @@ const unpack = async ({name, from, sha}) => {
   return dir;
 };
 
+/** A model that writes down what it hears: the letters, with the second each was heard at. */
+export const listen = async () => {
+  const dir = await unpack(LISTENER);
+  const sherpa = createRequire(import.meta.url)('sherpa-onnx-node');
+  const listener = new sherpa.OfflineRecognizer({
+    featConfig: {sampleRate: 16000, featureDim: 80},
+    modelConfig: {nemoCtc: {model: `${dir}/model.int8.onnx`}, tokens: `${dir}/tokens.txt`, numThreads: 4},
+  });
+  return (samples, sampleRate) => {
+    const stream = listener.createStream();
+    stream.acceptWaveform({sampleRate: 16000, samples: sampleRate === 16000 ? samples : resample(samples, sampleRate / 16000)});
+    listener.decode(stream);
+    const {tokens, timestamps} = listener.getResult(stream);
+    return tokens.flatMap((token, i) => [...letters(token)].map((letter) => ({letter, at: timestamps[i]})));
+  };
+};
+
 let loaded;
 export const load = async () => {
-  const [talk, hear] = [await unpack(TALKER), await unpack(LISTENER)];
+  const [talk, hear] = [await unpack(TALKER), await listen()];
   const sherpa = createRequire(import.meta.url)('sherpa-onnx-node');
   const at = (file) => `${talk}/${file}`;
   const talker = new sherpa.OfflineTts({
@@ -76,24 +93,13 @@ export const load = async () => {
       numThreads: 4,
     },
   });
-  const listener = new sherpa.OfflineRecognizer({
-    featConfig: {sampleRate: 16000, featureDim: 80},
-    modelConfig: {nemoCtc: {model: `${hear}/model.int8.onnx`}, tokens: `${hear}/tokens.txt`, numThreads: 4},
-  });
   const clips = {};
   return {
     clip: (voice, feel) => (clips[`${voice}-${feel}`] ??= sherpa.readWave(`scripts/people/${voice}-${feel}.wav`, false)),
     say: (text, {samples, sampleRate}, seed) => {
       return talker.generate({text, enableExternalBuffer: false, generationConfig: {speed: 1, referenceAudio: samples, referenceSampleRate: sampleRate, numSteps: 8, extra: {max_reference_audio_len: 20, temperature: 1, seed}}});
     },
-    /** What was heard, as letters with the second each was heard at. */
-    hear: (samples, sampleRate) => {
-      const stream = listener.createStream();
-      stream.acceptWaveform({sampleRate: 16000, samples: sampleRate === 16000 ? samples : resample(samples, sampleRate / 16000)});
-      listener.decode(stream);
-      const {tokens, timestamps} = listener.getResult(stream);
-      return tokens.flatMap((token, i) => [...letters(token)].map((letter) => ({letter, at: timestamps[i]})));
-    },
+    hear,
   };
 };
 
@@ -124,12 +130,12 @@ export const match = (script, heard) => {
 };
 
 const STEP = 0.01;
-const levels = (audio, rate) => {
+export const levels = (audio, rate) => {
   const size = Math.round(rate * STEP);
   return Array.from({length: Math.floor(audio.length / size)}, (_, i) => Math.sqrt(audio.subarray(i * size, (i + 1) * size).reduce((s, v) => s + v * v, 0) / size));
 };
 /** The quietest moment between two seconds, to cut at. */
-const quietest = (level, from, to) => {
+export const quietest = (level, from, to) => {
   let best = Math.max(3, Math.round(from / STEP));
   let least = Infinity;
   for (let i = best; i <= Math.min(level.length - 4, Math.round(to / STEP)); i++) {
@@ -268,7 +274,7 @@ export const tell = async (lines, voice, rate, wanted = () => true, tries = 1) =
 };
 
 /** A word that wasn't heard clearly starts between its neighbours. */
-const between = (words, i, end) => {
+export const between = (words, i, end) => {
   const a = words.findLastIndex((v, k) => k < i && v !== undefined);
   const b = words.findIndex((v, k) => k > i && v !== undefined);
   const [x, y] = [a < 0 ? 0 : words[a], b < 0 ? end : words[b]];

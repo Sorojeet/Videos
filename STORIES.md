@@ -105,7 +105,7 @@ The article also keeps one background sound, such as wind or surf, running throu
 - Give each row its own scene. Set `seconds` to the length in the list, `camera.shot` to the size and `camera.move` to the move. Use `"enter": "cut"` for the story.
 - The studio treats `push` as "you choose". To be sure of a push, add `"hold": true` to that camera, and set its `angle` yourself. Every other move is used as written.
 - The studio still picks the side, height and lens of each shot, unless it has `hold`.
-- Give the one spoken line a `who`, and use one of the voices that can act.
+- Give the one spoken line a `who`, and a voice as under "narrator" below.
 
 # Films and narrated stories
 
@@ -120,7 +120,7 @@ The article also keeps one background sound, such as wind or surf, running throu
 ## The story file
 
 Lists named in `code` are in `src/core/schema.ts`. Leave out any field you don't need.
-- narrator: the voice, for narrated stories. These can act: kid_boy, kid_girl, act_woman, act_man. Always use one that fits the narrator's age.
+- narrator: the voice, for narrated stories. Use one Sorojeet chose: af_heart_bella (American woman), am_michael_fenrir or am_puck (American men). They don't act a feel, so let the words and punctuation carry it. When the story needs a child's voice use kid_boy or kid_girl, and when a line must be whispered or cried use act_woman or act_man. Those four act the feel. The voice has to fit the narrator's age.
 - cast item: {"id", "kind": person | robot, "height": 1 is an adult and 0.78 a child, "skin", "hair", "top", "bottom": hex colours like "#2f9c95", "hairStyle": one of `hairStyles`, "outfit": one of `outfits`, "voice": like narrator}
   - At most 7. Give the narrator the brightest top, and everyone clearly different colours.
 - scene: one shot. In a narrated story, also one sentence of narration (sometimes two very short ones).
@@ -170,7 +170,7 @@ This is how every `blocky` and `toybox` video is made. The eight steps and the p
 
 ## The shape of the story
 
-A narrator, usually a child, tells a complete short story in the first person, calmly, one clear picture at a time. It is built backwards from its last line.
+A narrator, a child or a grown-up looking back at being one, tells a complete short story in the first person, calmly, one clear picture at a time. It is built backwards from its last line.
 1. The first sentence states one strange rule about the place, as a plain fact. No greeting, no build-up. ("In my town, it snows every single day.")
 2. Two or three short details follow. They sound like colour, but at least two are fair clues to the ending.
 3. The narrator says who they are in about seven words, then what makes them different from everyone else.

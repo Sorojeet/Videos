@@ -2,7 +2,7 @@
 // Records the spoken lines in the stories with Kokoro, an open text-to-speech model that runs on this computer.
 // Voices that start with kid_ or act_ are acted by scripts/acting.mjs instead.
 // Only new or changed lines are recorded. Add --again to record every line of a story afresh, or --line="some words" for only the lines with those words.
-// The first run downloads the model (about 220 MB) to .models/.
+// The first run downloads the models (about 470 MB) to .models/.
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
@@ -10,13 +10,13 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
-import {isActed, loudness, tell} from './acting.mjs';
+import {between, isActed, letters, levels, listen, loudness, match, quietest, tell} from './acting.mjs';
 import {pronounce} from './pronounce.mjs';
 
 const RELEASE = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/';
 const WORDS = 'https://raw.githubusercontent.com/hexgrad/misaki/fba1236595f2d2bf21d414ba6e57d25256afada3/misaki/data/';
 const FILES = {
-  'kokoro-v1.0.fp16.onnx': [RELEASE, 'c1610a859f3bdea01107e73e50100685af38fff88f5cd8e5c56df109ec880204'],
+  'kokoro-v1.0.onnx': [RELEASE, '7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5'],
   'voices-v1.0.bin': [RELEASE, 'bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d'],
   'us_gold.json': [WORDS, 'dc414872a49a28ae6c141463d502fd945f3b2fde040484fdc47d00cc4612686f'],
   'us_silver.json': [WORDS, 'de8f67be911bb6c659187b4a65fd966b6a30e56350e0f790d763210b053ac475'],
@@ -25,13 +25,15 @@ const FILES = {
 };
 const RATE = 24000;
 const MOUTHS_PER_SECOND = 30;
-const LIMIT = 300;
-/** Kokoro hurries short lines. Anything faster than this many sounds a second is recorded again, slower. */
+/** Kokoro's speed at pace 1. Sorojeet chose the voices at this speed. */
+const SPEED = 0.9;
+/** Kokoro sounds most natural saying a few sentences in one go, of about this many sounds. It can't say more than MOST. */
+const TOGETHER = 150;
+const MOST = 500;
+/** Kokoro hurries a very short line said alone. Faster than this many sounds a second, it is said again, slower. */
+const SHORT = 40;
 const SOUNDS_PER_SECOND = 12;
-/** Seconds of silence after a sentence, and after words that trail off... */
-const PAUSE = 0.32;
-const TRAIL = 0.5;
-/** How loud an acted line is: the average of the parts with a voice in them. */
+/** How loud a line is: the average of the parts with a voice in them. */
 const TALK = 0.15;
 const MANIFEST = 'src/voices.json';
 
@@ -129,36 +131,7 @@ function loadStyles(names) {
 }
 
 async function record() {
-  await fetchModel();
-  const ort = await import('onnxruntime-node');
-  const vocab = read('scripts/kokoro-vocab.json');
-  const session = await ort.InferenceSession.create('.models/kokoro-v1.0.fp16.onnx');
-  const styles = loadStyles(new Set([...todo.values()].map((l) => l.voice).filter((v) => !isActed(v))));
   mkdirSync('public/voices', {recursive: true});
-
-  const run = async (words, voice, speed) => {
-    const tokens = spell(words).map((c) => vocab[c]);
-    const row = Math.min(tokens.length, 510) - 1;
-    const input = session.inputNames.includes('input_ids') ? 'input_ids' : 'tokens';
-    const result = await session.run({
-      [input]: new ort.Tensor('int64', BigInt64Array.from([0, ...tokens, 0], BigInt), [1, tokens.length + 2]),
-      style: new ort.Tensor('float32', styles[voice].slice(row * 256, (row + 1) * 256), [1, 256]),
-      speed: new ort.Tensor('float32', Float32Array.of(speed), [1]),
-    });
-    return trim(result[session.outputNames[0]].data);
-  };
-  const spell = (words) => [...words.map((w) => w.before + w.sounds + w.after).join(' ')].filter((c) => c in vocab);
-  const count = (words) => words.reduce((n, w) => n + sizeOf(w), 0);
-
-  /** Records one sentence at a talking speed, whatever its length. */
-  const say = async (words, line) => {
-    const {voice, pace} = line;
-    const first = await run(words, voice, pace);
-    const rate = count(words) / (first.length / RATE);
-    const limit = SOUNDS_PER_SECOND * pace;
-    // Below about 0.7 the voice starts to drag.
-    return rate > limit ? run(words, voice, Math.max(0.7, (pace * limit) / rate)) : first;
-  };
 
   // Acted voices tell a story's lines together, so each one leads into the next.
   for (const id of only ? [only] : ids) {
@@ -178,23 +151,98 @@ async function record() {
     }
   }
 
-  for (const [key, line] of todo) {
-    const words = await pronounce(line.text, line.voice);
-    if (count(words) === 0) throw new Error(`There is nothing to say in "${line.text}".`);
-    const takes = [];
-    const times = [];
-    let length = 0;
-    const sentences = split(words);
-    for (const [i, sentence] of sentences.entries()) {
-      const take = await say(sentence, line);
-      times.push(...wordTimes(sentence, length / RATE, take.length / RATE));
-      const rest = i === sentences.length - 1 ? 0 : sentence.at(-1).after.includes('…') ? TRAIL : PAUSE;
-      const silence = new Float32Array(Math.round((RATE * rest) / line.pace));
-      takes.push(take, silence);
-      length += take.length + silence.length;
+  if (todo.size > 0) await speak();
+}
+
+/** Records the lines of the Kokoro voices. */
+async function speak() {
+  await fetchModel();
+  const ort = await import('onnxruntime-node');
+  const vocab = read('scripts/kokoro-vocab.json');
+  const session = await ort.InferenceSession.create('.models/kokoro-v1.0.onnx');
+  const hear = await listen();
+  const recipe = (voice) => voices.blends[voice] ?? {[voice]: 1};
+  const styles = loadStyles(new Set([...todo.values()].flatMap((l) => Object.keys(recipe(l.voice)))));
+  const input = session.inputNames.includes('input_ids') ? 'input_ids' : 'tokens';
+
+  const spell = (words) => [...words.map((w) => w.before + w.sounds + w.after).join(' ')].filter((c) => c in vocab);
+  const count = (words) => words.reduce((n, w) => n + sizeOf(w), 0);
+  const run = async (words, voice, speed) => {
+    const tokens = spell(words).map((c) => vocab[c]);
+    const row = (tokens.length - 1) * 256;
+    const style = new Float32Array(256);
+    for (const [name, part] of Object.entries(recipe(voice))) for (let i = 0; i < 256; i++) style[i] += styles[name][row + i] * part;
+    const result = await session.run({
+      [input]: new ort.Tensor('int64', BigInt64Array.from([0, ...tokens, 0], BigInt), [1, tokens.length + 2]),
+      style: new ort.Tensor('float32', style, [1, 256]),
+      speed: new ort.Tensor('float32', Float32Array.of(speed), [1]),
+    });
+    return trim(result[session.outputNames[0]].data);
+  };
+
+  /** Says lines in one go, then cuts them apart where the listening model hears each one start. Gives undefined for a line that can't be cut out cleanly. */
+  const say = async (lines) => {
+    const {voice, pace} = lines[0];
+    const words = lines.flatMap((l) => l.words);
+    let audio = await run(words, voice, SPEED * pace);
+    const rate = count(words) / (audio.length / RATE);
+    const limit = SOUNDS_PER_SECOND * pace;
+    // Below about 0.7 the voice starts to drag.
+    if (count(words) < SHORT && rate > limit) audio = await run(words, voice, Math.max(0.7, (SPEED * pace * limit) / rate));
+
+    // A little silence on both sides helps the model hear the first and last words.
+    const quiet = new Float32Array(audio.length + RATE);
+    quiet.set(audio, RATE / 2);
+    const script = lines.map((l) => l.words.map((w) => letters(w.text)));
+    const {times} = match(script.flat().join(''), hear(quiet, RATE).map((h) => ({...h, at: Math.max(0, h.at - 0.5)})));
+    const loud = levels(audio, RATE);
+    let at = 0;
+    const heard = script.map((line) => {
+      const starts = line.map((word) => times.slice(at, (at += word.length)).find((v) => v !== undefined));
+      const own = times.slice(at - line.join('').length, at);
+      return {starts, first: own[0], last: own.at(-1), missed: own.filter((v) => v === undefined).length / own.length};
+    });
+    const cuts = [0, ...heard.slice(1).map(({first}, i) => (first === undefined || heard[i].last === undefined ? undefined : quietest(loud, heard[i].last, first + 0.06))), audio.length / RATE];
+    return heard.map(({starts, missed}, i) => {
+      const [from, to] = [cuts[i], cuts[i + 1]];
+      if (lines.length > 1 && (from === undefined || to === undefined || missed > 0.1)) return undefined;
+      const piece = audio.slice(Math.round(from * RATE), Math.round(to * RATE));
+      const lead = Math.max(0, piece.findIndex((v) => Math.abs(v) > 0.006) / RATE - 0.03);
+      const clean = trim(piece);
+      const known = starts.map((v) => (v === undefined ? undefined : Math.max(0, v - from - lead - 0.04)));
+      return {audio: clean, missed, words: known.map((v, k) => round(k === 0 ? 0 : (v ?? between(known, k, clean.length / RATE))))};
+    });
+  };
+
+  // Each speaker's lines are said together, a few at a time, so that one leads into the next.
+  for (const id of only ? [only] : ids) {
+    const lines = readLines(id).filter((l) => !isActed(l.voice));
+    for (const voice of new Set(lines.map((l) => l.voice))) {
+      const passages = [];
+      let size = Infinity;
+      for (const line of lines.filter((l) => l.voice === voice)) {
+        const words = await pronounce(line.text, voice);
+        if (count(words) === 0) throw new Error(`There is nothing to say in "${line.text}".`);
+        if (spell(words).length > MOST) throw new Error(`This line is too long to say in one go. Split it into two: "${line.text}"`);
+        if (size + count(words) > TOGETHER || passages.at(-1)[0].pace !== line.pace) {
+          passages.push([]);
+          size = 0;
+        }
+        passages.at(-1).push({...line, words});
+        size += count(words);
+      }
+      for (const passage of passages) {
+        if (!passage.some((l) => todo.has(keyOf(l)))) continue;
+        const said = await say(passage);
+        for (const [i, line] of passage.entries()) {
+          const key = keyOf(line);
+          if (!todo.delete(key)) continue;
+          const {audio, words, missed} = said[i] ?? (await say([line]))[0];
+          keep(key, steady(colour(audio, line.effect), 1), words);
+          console.log(`Recorded ${voice}: ${line.text} (misheard ${Math.round(missed * 100)}%${said[i] ? '' : ', said alone'})`);
+        }
+      }
     }
-    keep(key, level(colour(join32(takes), line.effect), 1), times);
-    console.log(`Recorded ${line.voice}: ${line.text}`);
   }
 }
 
@@ -209,16 +257,6 @@ function round(v) {
   return Math.round(v * 100) / 100;
 }
 
-function join32(parts) {
-  const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
-  let at = 0;
-  for (const p of parts) {
-    out.set(p, at);
-    at += p.length;
-  }
-  return out;
-}
-
 /** Cuts the quiet from both ends, but lets the last sound die away. */
 function trim(audio) {
   const loud = (v) => Math.abs(v) > 0.006;
@@ -230,13 +268,7 @@ function trim(audio) {
   return out;
 }
 
-/** Same loudness for every line, without changing one sentence against another. */
-function level(audio, loud) {
-  const peak = audio.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6);
-  return audio.map((v) => (v / peak) * 0.89 * loud);
-}
-
-/** Brings every acted line to one loudness as the ear hears it. Evening out the peaks instead lets lines differ by 9 decibels. */
+/** Brings every line to one loudness as the ear hears it. Evening out the peaks instead lets lines differ by 9 decibels. */
 function steady(audio, loud) {
   const step = RATE / 50;
   const power = Array.from({length: Math.floor(audio.length / step)}, (_, i) => audio.subarray(i * step, (i + 1) * step).reduce((s, v) => s + v * v, 0) / step);
@@ -277,33 +309,6 @@ function colour(audio, effect) {
 
 function sizeOf(word) {
   return word.sounds.replace(/[ˈˌː ]/g, '').length;
-}
-
-/** Splits a line into sentences. Very short ones stay with the next, because Kokoro says them better in company. */
-function split(words) {
-  const out = [[]];
-  let size = 0;
-  for (const word of words) {
-    out.at(-1).push(word);
-    size += sizeOf(word) + 3;
-    if (word.after.includes('…') || (/[.!?]/.test(word.after) && size > 14) || size > LIMIT) {
-      out.push([]);
-      size = 0;
-    }
-  }
-  return out.filter((s) => s.length > 0);
-}
-
-/** Estimates when each word of a sentence starts from how many sounds it has. */
-function wordTimes(words, start, seconds) {
-  const weights = words.map((w, i) => sizeOf(w) + 0.6 + (i < words.length - 1 && w.after ? (/[.!?]/.test(w.after) ? 4 : 2) : 0));
-  const total = weights.reduce((a, b) => a + b, 0);
-  let at = 0;
-  return weights.map((w) => {
-    const time = round(start + (at / total) * seconds);
-    at += w;
-    return time;
-  });
 }
 
 function mouths(audio) {
