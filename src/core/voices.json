@@ -1,38 +1,43 @@
 {
-  "character": "af_heart",
-  "narrator": "bm_george",
+  "character": "af_heart_bella",
+  "narrator": "am_michael_fenrir",
+  "blends": {
+    "af_heart_bella": {
+      "af_heart": 0.6,
+      "af_bella": 0.4
+    },
+    "am_michael_fenrir": {
+      "am_michael": 0.5,
+      "am_fenrir": 0.5
+    }
+  },
+  "helium": {
+    "kid_girl": {
+      "from": "af_heart_bella",
+      "lift": 1.3
+    },
+    "kid_girl_2": {
+      "from": "af_heart_bella",
+      "lift": 1.45
+    },
+    "kid_boy": {
+      "from": "am_puck",
+      "lift": 1.6
+    },
+    "kid_boy_2": {
+      "from": "am_michael_fenrir",
+      "lift": 1.6
+    }
+  },
   "all": [
     "kid_boy",
+    "kid_boy_2",
     "kid_girl",
+    "kid_girl_2",
     "act_woman",
     "act_man",
-    "af_alloy",
-    "af_aoede",
-    "af_bella",
-    "af_heart",
-    "af_jessica",
-    "af_kore",
-    "af_nicole",
-    "af_nova",
-    "af_river",
-    "af_sarah",
-    "af_sky",
-    "am_adam",
-    "am_echo",
-    "am_eric",
-    "am_fenrir",
-    "am_liam",
-    "am_michael",
-    "am_onyx",
-    "am_puck",
-    "am_santa",
-    "bf_alice",
-    "bf_emma",
-    "bf_isabella",
-    "bf_lily",
-    "bm_daniel",
-    "bm_fable",
-    "bm_george",
-    "bm_lewis"
+    "af_heart_bella",
+    "am_michael_fenrir",
+    "am_puck"
   ]
 }

@@ -21,7 +21,7 @@ export const cameraMoves = ['static', 'push', 'pull', 'orbit', 'pan', 'rise', 'f
 export const faces = ['camera', 'left', 'right', 'away'] as const;
 export const feelings = ['happy', 'calm', 'scared', 'sinister', 'shocked', 'sad'] as const;
 export const voiceEffects = ['none', 'door', 'phone', 'echo'] as const;
-/** How a line is acted. Only the acted voices (kid_ and act_) can do it. */
+/** How a line is acted. Only the acted voices (act_) can do it. */
 export const deliveries = ['plain', 'warm', 'excited', 'proud', 'shocked', 'scared', 'sad', 'hushed', 'whisper'] as const;
 export const enters = ['wipe', 'fade', 'cut'] as const;
 export const soundIds = Object.keys(sounds) as [SoundId, ...SoundId[]];

@@ -19,8 +19,6 @@ const TAKES = 8;
  * home: the pitch to aim for, in semitones above 1 Hz.
  */
 const people = {
-  kid_boy: {sid: 2, small: 1.24, home: 93.4},
-  kid_girl: {sid: 3, small: 1.2, home: 95},
   act_woman: {sid: 2, small: 1, home: 90.7},
   act_man: {sid: 5, small: 1, home: 82},
 };

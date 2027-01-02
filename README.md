@@ -105,8 +105,8 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 
 ```json
 {
-  "narrator": "bm_george",
-  "cast": [{"id": "mia", "voice": "af_heart", "pace": 1}],
+  "narrator": "am_michael_fenrir",
+  "cast": [{"id": "mia", "voice": "af_heart_bella"}],
   "scenes": [
     {
       "seconds": 4,
@@ -122,15 +122,16 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 
 - Lines without `who` belong to the narrator. Add `at` to start a line at a set second.
 - The speaker's mouth follows the sound, subtitles follow the words, the music gets quieter, and a scene gets longer if the speech needs it. A scene with its own `caption` shows that instead of subtitles.
-- Write the way people talk: contractions ("I've", "let's"), short sentences, and `...` for a beat of thought. Each sentence gets a pause after it, and `...` gets a longer one. Set `pause` on a line to change the gap before it (0.35 seconds by default).
+- Write the way people talk: contractions ("I've", "let's"), short sentences, and `...` for a beat of thought. Set `pause` on a line to change the gap before it (0.35 seconds by default).
 - `npm run render` records new or changed lines by itself. Before a preview in the studio, run `npm run voices`. Until a line is recorded, the studio plays it silently.
 - Everyone keeps one voice. An acted voice always talks like its own clips in `scripts/people`, and `scripts/acting.mjs` says how far each feeling moves its pitch, loudness and speed from a plain line. To record a whole story afresh, use `npm run voices -- <story> --again`, and for one line, `--line="some of its words"`.
 - Every sound has a usual volume in `src/core/sounds.json`. Use it, so that one video doesn't rumble louder than the next. Effects step back while someone speaks.
 - `npm run render` finishes each video at the same overall loudness, about -16 LUFS (`scripts/master.mjs`).
-- The first recording downloads about 220 MB to `.models/`. Finished recordings are saved in `public/voices/`, so nobody has to record them again.
-- Four voices can act: `kid_boy`, `kid_girl`, `act_woman` and `act_man`. Give a line a `feel` for them to play: `plain`, `warm`, `excited`, `proud`, `shocked`, `scared`, `sad`, `hushed` or `whisper`. Each voice has a clip of itself being that feeling, and the actor copies it. Lines with the same feeling are told in one breath, at least ten times over, and the clearest take that suits the feeling is kept, so this is slow: about half a minute a line. The two models it needs are about 270 MB, and unpacking them needs `tar` and `bzip2`.
+- The first recording downloads about 470 MB to `.models/`. Finished recordings are saved in `public/voices/`, so nobody has to record them again.
+- Two voices can act: `act_woman` and `act_man`. Give a line a `feel` for them to play: `plain`, `warm`, `excited`, `proud`, `shocked`, `scared`, `sad`, `hushed` or `whisper`. Each voice has a clip of itself being that feeling, and the actor copies it. Lines with the same feeling are told in one breath, at least ten times over, and the clearest take that suits the feeling is kept, so this is slow: about half a minute a line. The two models it needs are about 270 MB, and unpacking them needs `tar` and `bzip2`.
 - To add an acted voice, give it an entry in `scripts/make-people.mjs` and `scripts/acting.mjs`, then run `node scripts/make-people.mjs <voice>`. Only use invented voices. Don't copy a real person without their permission.
-- There are also 28 plainer English voices, listed in `src/core/voices.json`. Names start with the accent and gender: `af` and `am` are American female and male, `bf` and `bm` are British.
+- There are three Kokoro voices: `af_heart_bella` (an American woman, used for characters unless you say otherwise), `am_michael_fenrir` (an American man, the usual narrator) and `am_puck` (an American man). The first two are blends, and `blends` in `src/core/voices.json` says how much of each voice goes in. Kokoro says a speaker's lines a few at a time in one go, so they flow, and a listening model finds where to cut them apart. At `pace` 1 they speak at a calm storytelling speed. They don't act a `feel`.
+- The child voices, `kid_girl`, `kid_girl_2` (higher), `kid_boy` and `kid_boy_2`, are Kokoro voices on helium: played faster so they sound higher and smaller, after being said slower to keep the speed. `helium` in `src/core/voices.json` says which voice each comes from and how strong the effect is (`lift`: 1 is none).
 
 ## Tell a story in fast cuts
 
