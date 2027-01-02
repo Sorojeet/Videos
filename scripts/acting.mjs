@@ -20,7 +20,7 @@ const TOGETHER = 4;
  * Nobody real is copied: each person is an invented voice, made by scripts/make-people.mjs, with one clip for every feeling in scripts/people.
  * The actor copies the feeling of the clip as well as the voice. The number is the highest note to listen for, in Hz.
  */
-export const people = {kid_boy: 550, kid_girl: 550, act_woman: 450, act_man: 260};
+export const people = {act_woman: 450, act_man: 260};
 /** Letters a second at pace 1, in a plain line. */
 const LETTERS = 16.5;
 

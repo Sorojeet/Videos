@@ -1,6 +1,6 @@
 // npm run voices [-- <story>]
 // Records the spoken lines in the stories with Kokoro, an open text-to-speech model that runs on this computer.
-// Voices that start with kid_ or act_ are acted by scripts/acting.mjs instead.
+// Voices that start with act_ are acted by scripts/acting.mjs instead.
 // Only new or changed lines are recorded. Add --again to record every line of a story afresh, or --line="some words" for only the lines with those words.
 // The first run downloads the models (about 470 MB) to .models/.
 import {spawnSync} from 'node:child_process';
@@ -10,7 +10,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
-import {between, isActed, letters, levels, listen, loudness, match, quietest, tell} from './acting.mjs';
+import {between, isActed, letters, levels, listen, loudness, match, quietest, resample, tell} from './acting.mjs';
 import {pronounce} from './pronounce.mjs';
 
 const RELEASE = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/';
@@ -159,7 +159,9 @@ async function speak() {
   const vocab = read('scripts/kokoro-vocab.json');
   const session = await ort.InferenceSession.create('.models/kokoro-v1.0.onnx');
   const hear = await listen();
-  const recipe = (voice) => voices.blends[voice] ?? {[voice]: 1};
+  /** A child is a grown-up's voice on helium. */
+  const helium = (voice) => voices.helium[voice] ?? {from: voice, lift: 1};
+  const recipe = (voice) => voices.blends[helium(voice).from] ?? {[helium(voice).from]: 1};
   const styles = loadStyles(new Set([...todo.values()].flatMap((l) => Object.keys(recipe(l.voice)))));
   const input = session.inputNames.includes('input_ids') ? 'input_ids' : 'tokens';
 
@@ -168,14 +170,17 @@ async function speak() {
   const run = async (words, voice, speed) => {
     const tokens = spell(words).map((c) => vocab[c]);
     const row = (tokens.length - 1) * 256;
+    const {lift} = helium(voice);
     const style = new Float32Array(256);
     for (const [name, part] of Object.entries(recipe(voice))) for (let i = 0; i < 256; i++) style[i] += styles[name][row + i] * part;
     const result = await session.run({
       [input]: new ort.Tensor('int64', BigInt64Array.from([0, ...tokens, 0], BigInt), [1, tokens.length + 2]),
       style: new ort.Tensor('float32', style, [1, 256]),
-      speed: new ort.Tensor('float32', Float32Array.of(speed), [1]),
+      speed: new ort.Tensor('float32', Float32Array.of(speed / lift), [1]),
     });
-    return trim(result[session.outputNames[0]].data);
+    // Helium plays the voice faster, which makes it higher and smaller. It was said slower to make up for that.
+    const audio = result[session.outputNames[0]].data;
+    return trim(lift === 1 ? audio : resample(audio, lift));
   };
 
   /** Says lines in one go, then cuts them apart where the listening model hears each one start. Gives undefined for a line that can't be cut out cleanly. */
