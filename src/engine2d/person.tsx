@@ -196,6 +196,7 @@ export const drawPerson = (cast: Cast, body: Body, state: ActorState, cameraYaw:
         )
       ) : null}
       {hair === 'messy' ? [-0.6, -0.25, 0.15, 0.5].map((k) => <path key={k} d={`M${k * r - r * 0.2} ${-r * 0.92}L${k * r * 1.25} ${-r * 1.38}L${k * r + r * 0.22} ${-r * 0.88}Z`} fill={pen.solid(cast.hair)} {...ink} />) : null}
+      {pose.calling ? <rect x={-front * r * 1.12 - r * 0.11} y={-r * 0.45} width={r * 0.22} height={r * 1.25} rx={r * 0.08} fill="#171b26" stroke="#d6e8ff" strokeWidth={r * 0.04} /> : null}
       {cast.hairStyle === 'bun' && !robot ? <circle cy={-r * 1.28} r={r * 0.36} fill={hairFill} {...ink} /> : null}
       {hair === 'cap' && facing ? <rect x={slide * 1.5 - r * 0.72} y={-r * 0.62} width={r * 1.44} height={r * 0.2} rx={r * 0.1} fill={pen.solid(shade(cast.hair, -0.2))} {...ink} /> : null}
     </g>

@@ -2,7 +2,7 @@ import type {ReactNode} from 'react';
 import {mix, shade} from '../core/math';
 import type {ActorState, Limb} from '../core/pose';
 import type {Cast, Feeling} from '../core/schema';
-import {armsOf, fingerUp, hipHeight, hips, shoulders} from '../core/skeleton';
+import {armsOf, earOf, fingerUp, hipHeight, hips, shoulders} from '../core/skeleton';
 import type {Body} from '../styles/types';
 import {Part} from './Part';
 import {ToyHead} from './ToyHead';
@@ -217,6 +217,12 @@ export const Person: React.FC<{cast: Cast; body: Body; state: ActorState; y: num
           {arm(-1)}
           <group position={[0, th + (body.headShape === 'box' ? 0.005 : -0.02), 0]} rotation={[pose.nod, 0, pose.tilt]}>
             {toy && !robot ? <ToyHead cast={cast} body={body} mouth={pose.mouth} feel={pose.feel} blink={blink} /> : <Head cast={cast} body={body} mouth={pose.mouth} feel={pose.feel} blink={blink} />}
+            {pose.calling ? (
+              <group position={[-earOf(body).x, earOf(body).y, earOf(body).z]} rotation={[-0.3, 0, 0]}>
+                <Part shape="box" size={[0.07, body.head * 1.05, body.head * 0.46]} at={[0, 0, 0]} color="#77839c" />
+                <Part shape="box" size={[0.02, body.head * 0.97, body.head * 0.4]} at={[0.036, 0, 0]} color="#d6e8ff" glow />
+              </group>
+            ) : null}
             {fingerUp(pose) ? <Part shape="limb" size={[w * 0.3, body.head * 0.54, w * 0.3]} at={[0, body.head * 0.11, body.head * 0.5 + w * 0.2]} color={shade(hand, 0.08)} /> : null}
           </group>
         </group>

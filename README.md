@@ -73,7 +73,7 @@ A story is one JSON file in `stories/`: a cast, then a list of scenes.
 | `sky` | `plain`, `fireworks` |
 | `action` | `idle`, `walk`, `run`, `wave`, `jump`, `dance`, `cheer`, `talk`, `sit`, `reach`, `tremble`, `laugh`, `point`, `brace`, `lookup`, `lookdown`, `knock`, `hush` (a finger on the lips), `pinch`, `lie` (in bed), `tuck`, `wavehand` (waves the nearest person's hand for them), `rouse` (shakes a sleeper awake) |
 | `feel` | `happy`, `calm`, `scared`, `sinister`, `shocked`, `sad` |
-| `holds` | `nothing`, `phone` |
+| `holds` | `nothing`, `phone` (reading it), `call` (at the ear) |
 | `travel` | `walk`, `run`, `back` (how an actor gets from `from` to `to`) |
 | `face` | `camera`, `left`, `right`, `away` |
 | `enter` (story or scene) | `wipe`, `fade`, `cut` |
@@ -153,13 +153,13 @@ Add `says` to a scene. Speech comes from [Kokoro](https://github.com/hexgrad/kok
 These settings make a one-minute narrated story with a new shot for every sentence, and they work in every style. `STORIES.md` explains how to write one, under "Narrated stories".
 
 - `"captions": "words"` shows one big word at a time as it is spoken. `"cuts": "quick"` ends each scene with its words.
+- `"captions": "small"` shows film subtitles: small, with no background.
 - camera `shot` frames whoever is in the scene: `wide`, `full`, `medium`, `close`, `extreme`, `low` or `overhead`. It replaces `distance` and `height`, and suits a child or a giant.
 - `clock` sets the clock tower and the radio's display, like `{"time": "6:58"}`. Add `"to": "6:59"` and `"at": 0.5` to make it move at that second.
 - `earth` hangs the Earth in the sky ahead: `{"size": 10}`, in degrees. Add `"to": 38`, `"at": 1` and `"seconds": 2` to make it swell. `up` and `side` move it. `"eye": true` shows the lids and lashes of the giant it belongs to, and `blinkAt` and `blinkFor` make it blink. An `eyewindow` in a scene with `earth` has the Earth for an iris.
 - An actor with `"eyes": "closed"` is asleep, or not looking.
 - `moons` hangs moons in the sky in place of the usual one: `[{"size": 13, "up": 19, "side": -20}]`, in degrees. Add `"bleedAt": 2` and `"bleedFor": 3` to make one turn red and run.
 - `rift` makes the sky flash and shows a second city hanging upside down: `{"at": 2, "seconds": 0.8}`. It suits the `rooftop`, a flat roof above old Delhi, whose own city it mirrors.
-- `call` makes a shot look like the other end of a video call: `{"name": "Maya", "since": "12:04"}`. Add `"flips": true` when they turn their camera round.
 - `"titleStyle": "film"` fades a title in slowly in the middle of the frame, for a serious film. Use it on a `black` scene.
 - `weather` is `clear`, `snowy` (on the ground only), `snowing` or `rain`. `tone` colours the picture: `natural`, `golden`, `bleak`, `cold` or `dread`.
 - `shake` shakes the ground: `{"at": 1, "seconds": 2, "power": 1.5}`.

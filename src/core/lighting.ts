@@ -21,6 +21,8 @@ export type Rig = {
   bounce: Lamp;
   /** By the camera, so eyes and faces never go dead. */
   eye: Lamp;
+  /** From just beside the camera, for places where faces would be lost in the dark. */
+  face?: Lamp;
   /** Sky light from everywhere, and what shiny plastic reflects. */
   sky: Lamp;
   fog: {color: string; near: number; far: number; /** Low mist between the layers of the scene, 0 to 1. */ mist: number};
@@ -144,5 +146,7 @@ export const rigFor = (place: Place, time: Time, tone: Tone): Rig => {
   if (place === 'moon') {
     return toned[tone]({...night, key: {color: '#ffffff', power: 3}, rim: {color: '#9fc0ff', power: 2.4}, fog: {color: '#1d1b3a', near: 30, far: 130, mist: 0}, beams: {color: '#ffffff', power: 0}}, false);
   }
+  // Strings of warm bulbs light the faces on the rooftop.
+  if (place === 'rooftop' && time === 'night') return toned[tone]({...night, face: {color: '#ffd3a0', power: 1.1}}, false);
   return toned[tone](inside ? indoors(base, time) : base, inside);
 };

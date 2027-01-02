@@ -94,7 +94,8 @@ export const actorSchema = z.object({
   eyes: z.enum(['open', 'closed']).default('open'),
   /** A slow, deliberate blink at this second. */
   blinkAt: z.number().min(0).optional(),
-  holds: z.enum(['nothing', 'phone']).default('nothing'),
+  /** phone: held up to read. call: held to the ear, on a voice call. */
+  holds: z.enum(['nothing', 'phone', 'call']).default('nothing'),
   /** Height of what they sit or lie on, in metres. The studio finds the nearest bed or chair by itself. */
   seat: z.number().min(0).max(3).optional(),
 });
@@ -166,8 +167,6 @@ export const sceneSchema = z.object({
   /** Background sounds for this scene, in place of the ones its place, time and weather bring. Use [] for none. */
   ambience: z.array(z.enum(ambiences)).optional(),
   phone: phoneSchema.optional(),
-  /** The shot is what a video call shows: the other person's name, and how long the call has lasted when the scene opens. `flips`: the scene opens as they turn their camera round. */
-  call: z.object({name: z.string(), since: z.string().regex(/^[0-9]{1,2}:[0-5][0-9]$/, 'Use minutes and seconds like 12:40').default('0:00'), flips: z.boolean().default(false)}).optional(),
   camera: z
     .object({
       move: z.enum(cameraMoves).default('push'),
@@ -211,8 +210,8 @@ export const storySchema = z
     music: z.string().optional(),
     /** How scenes follow each other, unless a scene says otherwise. */
     enter: z.enum(enters).default('wipe'),
-    /** lines: a subtitle that fills in. words: one big word at a time, as it is spoken. */
-    captions: z.enum(['lines', 'words']).default('lines'),
+    /** lines: a subtitle that fills in. words: one big word at a time, as it is spoken. small: a film subtitle, small and with no background. */
+    captions: z.enum(['lines', 'words', 'small']).default('lines'),
     /** dynamic: the studio picks a side, height, lens and move for every shot. gentle: one plain move per shot, chosen for what it means. steady: shots are filmed exactly as written. */
     camerawork: z.enum(['dynamic', 'gentle', 'steady']).default('dynamic'),
     /** quick: scenes end as soon as their words do, for a story told in fast cuts. */
@@ -247,7 +246,6 @@ export type Time = (typeof times)[number];
 export type Cast = z.infer<typeof castSchema>;
 export type Feeling = (typeof feelings)[number];
 export type Moon = z.infer<typeof sceneSchema>['moons'][number];
-export type Call = NonNullable<z.infer<typeof sceneSchema>['call']>;
 export type Phone = z.infer<typeof phoneSchema>;
 export type Actor = z.infer<typeof actorSchema>;
 export type Line = z.infer<typeof lineSchema>;

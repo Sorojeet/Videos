@@ -17,10 +17,9 @@ import {World3D} from './engine3d/World3D';
 import {Atmosphere, Falling} from './overlay/Atmosphere';
 import {Sunbeams} from './overlay/Sunbeams';
 import {Lighting, Vignette} from './overlay/Lighting';
-import {CallScreen, Flip} from './overlay/CallScreen';
 import {PhoneScreen} from './overlay/PhoneScreen';
 import {Sky} from './overlay/Sky';
-import {Caption, FilmTitle, OneWord, Title, Wipe} from './overlay/Text';
+import {Caption, FilmTitle, OneWord, SmallCaption, Title, Wipe} from './overlay/Text';
 import './overlay/fonts';
 import {styles} from './styles';
 import type {Style} from './styles/types';
@@ -78,11 +77,11 @@ export const SceneView: React.FC<{scene: SpokenScene; cast: Cast[]; style: Style
   );
   return (
     <AbsoluteFill style={scene.black ? {background: '#000'} : undefined}>
-      {scene.call?.flips ? <Flip t={seconds}>{picture}</Flip> : picture}
-      {scene.call && !scene.black ? <CallScreen call={scene.call} t={seconds} /> : null}
+      {picture}
       {scene.title ? (scene.titleStyle === 'film' ? <FilmTitle look={style.text} text={scene.title} frame={frame} frames={frames} /> : <Title look={style.text} text={scene.title} frame={frame} frames={frames} />) : null}
       {scene.caption ? <Caption look={style.text} text={scene.caption} frame={frame} frames={frames} /> : null}
       {line && said && captions === 'words' ? <OneWord look={style.text} text={said} words={said === line.text ? line.words : undefined} frame={frame - line.start * fps} frames={frames} seconds={line.end - line.start} /> : null}
+      {line && said && captions === 'small' ? <SmallCaption text={said} /> : null}
       {line && said && captions === 'lines' ? <Caption key={line.start} look={style.text} text={said} words={said === line.text ? line.words : undefined} frame={frame - line.start * fps} frames={(line.until - line.start) * fps} /> : null}
     </AbsoluteFill>
   );

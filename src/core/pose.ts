@@ -17,9 +17,11 @@ export type Pose = {
   legR: Limb;
   feel: Feeling;
   phone: boolean;
+  /** A phone held to the right ear. */
+  calling: boolean;
   /** A hand that has to land on an exact spot. The style's body decides how the arm gets there. */
   touch?:
-    | {what: 'lips' | 'arm'; /** 0 is at rest, 1 is touching. */ amount: number}
+    | {what: 'lips' | 'arm' | 'ear'; /** 0 is at rest, 1 is touching. */ amount: number}
     /** Someone else's hand. `side` is the arm that reaches (1 left, -1 right), and `to` is where, from that shoulder. */
     | {what: 'hand'; side: 1 | -1; to: {inward: number; up: number; out: number}; amount: number};
 };
@@ -208,6 +210,7 @@ const rest: Pose = {
   legR: limb(0, 0.05),
   feel: 'happy',
   phone: false,
+  calling: false,
 };
 
 function stride(phase: number, reach: number, lean: number, bounce: number): Pose {
@@ -262,7 +265,8 @@ const holding = (actor: Actor, plain: Pose, t: number): Pose => {
   const pose = felt(actor.feel, plain, t);
   // A grin would show on both sides of the finger.
   const calm = pose.touch?.what === 'lips' && actor.feel === 'happy';
-  const out = {...pose, feel: calm ? ('calm' as const) : actor.feel, phone: actor.holds === 'phone'};
+  const out = {...pose, feel: calm ? ('calm' as const) : actor.feel, phone: actor.holds === 'phone', calling: actor.holds === 'call'};
+  if (out.calling) return {...out, touch: {what: 'ear', amount: 1}};
   if (!out.phone) return out;
   const shake = actor.action === 'tremble' ? sin(t * 43) * 0.05 : 0;
   return {...out, nod: pose.nod + 0.12, armR: limb(0.72 + shake, -0.25 + shake * 0.4, 1.2 + sin(t * 1.9) * 0.03)};

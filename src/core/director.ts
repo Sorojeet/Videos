@@ -14,6 +14,8 @@ const hit = ({sounds}: Scene) => sounds.some(({sound, at}) => (sound === 'bang' 
 
 /** The side that keeps people apart in the frame, and shows a turned face rather than the back of a head. */
 const sideOf = (scene: Scene, watch: Actor[], turn: number, next: 1 | -1): 1 | -1 => {
+  // A phone at the right ear hides that side of the face, so film the other.
+  if (watch.length === 1 && watch[0].holds === 'call' && watch[0].face === 'camera') return 1;
   const turned = watch.find((a) => a.face === 'left' || a.face === 'right');
   if (turned) return turned.face === 'right' ? 1 : -1;
   if (watch.length === 2) {

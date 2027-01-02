@@ -1,6 +1,7 @@
 {
   "style": "blocky",
-  "format": "landscape",
+  "format": "portrait",
+  "captions": "small",
   "seed": "the-last-universe",
   "music": "calm.mp3",
   "enter": "cut",
@@ -37,25 +38,25 @@
       ]
     },
     {
-      "seconds": 4.5,
+      "seconds": 3.8,
       "place": "rooftop",
       "time": "night",
       "moons": [
         {
           "size": 5,
-          "up": 20,
-          "side": 16
+          "up": 21,
+          "side": 9
         }
       ],
       "camera": {
         "at": [
           0.3,
-          2.6,
+          3.1,
           -6
         ],
-        "distance": 15,
-        "pitch": -3,
-        "lens": 46,
+        "distance": 11.5,
+        "pitch": -4,
+        "lens": 50,
         "angle": 9,
         "move": "push",
         "hold": true,
@@ -68,9 +69,9 @@
             0.3,
             -2.6
           ],
-          "holds": "phone",
-          "face": "away",
+          "holds": "call",
           "turn": -22,
+          "face": "away",
           "feel": "calm"
         }
       ],
@@ -80,21 +81,20 @@
       "seconds": 4,
       "place": "bedroom",
       "time": "night",
-      "call": {
-        "name": "Maya",
-        "since": "12:04"
-      },
       "camera": {
         "shot": "medium",
-        "focus": "maya"
+        "focus": "maya",
+        "pitch": 6
       },
       "actors": [
         {
           "who": "maya",
           "from": [
-            0.9,
+            0.25,
             -1.5
           ],
+          "holds": "call",
+          "turn": 52,
           "feel": "happy",
           "action": "idle"
         }
@@ -115,8 +115,8 @@
       "moons": [
         {
           "size": 5,
-          "up": 20,
-          "side": 16
+          "up": 21,
+          "side": 9
         }
       ],
       "camera": {
@@ -131,7 +131,8 @@
             0.3,
             -2.6
           ],
-          "holds": "phone",
+          "holds": "call",
+          "turn": 42,
           "feel": "calm"
         }
       ],
@@ -148,21 +149,20 @@
       "seconds": 3,
       "place": "bedroom",
       "time": "night",
-      "call": {
-        "name": "Maya",
-        "since": "12:16"
-      },
       "camera": {
         "shot": "close",
-        "focus": "maya"
+        "focus": "maya",
+        "pitch": 6
       },
       "actors": [
         {
           "who": "maya",
           "from": [
-            0.9,
+            0.25,
             -1.5
           ],
+          "holds": "call",
+          "turn": 52,
           "feel": "calm"
         }
       ],
@@ -186,8 +186,8 @@
       "moons": [
         {
           "size": 5,
-          "up": 20,
-          "side": 16
+          "up": 21,
+          "side": 9
         }
       ],
       "camera": {
@@ -202,7 +202,8 @@
             0.3,
             -2.6
           ],
-          "holds": "phone",
+          "holds": "call",
+          "turn": 42,
           "feel": "happy"
         }
       ],
@@ -218,21 +219,20 @@
       "seconds": 4,
       "place": "bedroom",
       "time": "night",
-      "call": {
-        "name": "Maya",
-        "since": "12:27"
-      },
       "camera": {
         "shot": "close",
-        "focus": "maya"
+        "focus": "maya",
+        "pitch": 6
       },
       "actors": [
         {
           "who": "maya",
           "from": [
-            0.9,
+            0.25,
             -1.5
           ],
+          "holds": "call",
+          "turn": 52,
           "feel": "happy"
         }
       ],
@@ -257,8 +257,8 @@
       "moons": [
         {
           "size": 5,
-          "up": 20,
-          "side": 16
+          "up": 21,
+          "side": 9
         }
       ],
       "camera": {
@@ -273,7 +273,8 @@
             0.3,
             -2.6
           ],
-          "holds": "phone",
+          "holds": "call",
+          "turn": 42,
           "feel": "happy",
           "action": "laugh"
         }
@@ -283,21 +284,20 @@
       "seconds": 2,
       "place": "bedroom",
       "time": "night",
-      "call": {
-        "name": "Maya",
-        "since": "12:36"
-      },
       "camera": {
         "shot": "medium",
-        "focus": "maya"
+        "focus": "maya",
+        "pitch": 6
       },
       "actors": [
         {
           "who": "maya",
           "from": [
-            0.9,
+            0.25,
             -1.5
           ],
+          "holds": "call",
+          "turn": 52,
           "feel": "happy",
           "action": "laugh"
         }
@@ -310,8 +310,8 @@
       "moons": [
         {
           "size": 5,
-          "up": 33,
-          "side": 30
+          "up": 24,
+          "side": 9
         }
       ],
       "camera": {
@@ -320,7 +320,7 @@
           4.6,
           -9
         ],
-        "distance": 25,
+        "distance": 17.5,
         "pitch": -13,
         "lens": 58,
         "angle": 0,
@@ -335,9 +335,9 @@
             0.3,
             -2.6
           ],
-          "holds": "phone",
-          "face": "away",
+          "holds": "call",
           "turn": -12,
+          "face": "away",
           "feel": "calm",
           "action": "lookup"
         }
@@ -377,12 +377,12 @@
       "moons": [
         {
           "size": 5,
-          "up": 20,
-          "side": 16
+          "up": 21,
+          "side": 9
         }
       ],
       "camera": {
-        "shot": "close",
+        "shot": "medium",
         "focus": "arin",
         "pitch": 9
       },
@@ -393,7 +393,8 @@
             0.3,
             -2.6
           ],
-          "holds": "phone",
+          "holds": "call",
+          "turn": 42,
           "feel": "scared"
         }
       ],
@@ -411,21 +412,20 @@
       "seconds": 3,
       "place": "bedroom",
       "time": "night",
-      "call": {
-        "name": "Maya",
-        "since": "12:47"
-      },
       "camera": {
         "shot": "medium",
-        "focus": "maya"
+        "focus": "maya",
+        "pitch": 6
       },
       "actors": [
         {
           "who": "maya",
           "from": [
-            0.9,
+            0.25,
             -1.5
           ],
+          "holds": "call",
+          "turn": 52,
           "feel": "calm"
         }
       ],
@@ -446,12 +446,12 @@
       "moons": [
         {
           "size": 5,
-          "up": 20,
-          "side": 16
+          "up": 21,
+          "side": 9
         }
       ],
       "camera": {
-        "shot": "extreme",
+        "shot": "close",
         "focus": "arin",
         "pitch": 9
       },
@@ -462,7 +462,8 @@
             0.3,
             -2.6
           ],
-          "holds": "phone",
+          "holds": "call",
+          "turn": 42,
           "feel": "scared"
         }
       ],
@@ -477,31 +478,31 @@
       "linger": 0.3
     },
     {
-      "seconds": 2.2,
+      "seconds": 3,
       "place": "bedroom",
       "time": "night",
-      "call": {
-        "name": "Maya",
-        "since": "12:53"
-      },
       "camera": {
         "shot": "full",
-        "focus": "maya"
+        "focus": "maya",
+        "pitch": 6
       },
       "actors": [
         {
           "who": "maya",
           "from": [
-            0.9,
-            -1.5
+            0.5,
+            -0.9
           ],
+          "holds": "call",
+          "turn": 0,
           "feel": "calm",
           "to": [
             0.35,
-            -2.4
+            -2.35
           ],
-          "arrive": 1.6,
-          "face": "away"
+          "arrive": 1.5,
+          "face": "away",
+          "action": "lookup"
         }
       ],
       "hush": true
@@ -512,23 +513,18 @@
       "time": "night",
       "tone": "dread",
       "hush": true,
-      "call": {
-        "name": "Maya",
-        "since": "12:55",
-        "flips": true
-      },
       "moons": [
         {
-          "size": 13,
-          "up": 19,
-          "side": -20
-        },
-        {
-          "size": 13,
-          "up": 19,
-          "side": 5,
+          "size": 12.5,
+          "up": 22,
+          "side": -5,
           "bleedAt": 2.4,
           "bleedFor": 3.2
+        },
+        {
+          "size": 12.5,
+          "up": 28,
+          "side": 11
         }
       ],
       "camera": {
@@ -537,20 +533,15 @@
           6,
           -26
         ],
-        "distance": 25,
-        "pitch": -11,
+        "distance": 16.5,
+        "pitch": -13,
         "angle": -10,
-        "lens": 46,
+        "lens": 54,
         "move": "push",
         "hold": true,
         "drift": 1.4
       },
       "sounds": [
-        {
-          "sound": "whoosh",
-          "at": 0,
-          "volume": 0.5
-        },
         {
           "sound": "heartbeat",
           "at": 1,

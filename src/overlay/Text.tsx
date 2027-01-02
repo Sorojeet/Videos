@@ -107,6 +107,17 @@ export const Caption: React.FC<Props & {words?: number[]}> = ({look, text, frame
   );
 };
 
+/** A film subtitle: small, still, and with no panel. A dark edge and a soft shadow keep it readable over a bright picture. */
+export const SmallCaption: React.FC<{text: string}> = ({text}) => {
+  const {width, height} = useVideoConfig();
+  const size = Math.min(width, height) * 0.043;
+  return (
+    <AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: height * (height > width ? 0.17 : 0.07)}}>
+      <div style={{fontFamily: "'Outfit'", fontSize: size, lineHeight: 1.3, color: '#ffffff', maxWidth: '78%', textAlign: 'center', textWrap: 'balance', filter: `drop-shadow(0 ${size * 0.04}px ${size * 0.12}px rgba(0, 0, 0, 0.75))`, ...edge('#0b0d14', size * 0.13)}}>{text}</div>
+    </AbsoluteFill>
+  );
+};
+
 /** One big word at a time, popping in as it is spoken. `seconds` is how long the line lasts. */
 export const OneWord: React.FC<Props & {words?: number[]; seconds: number}> = ({look, text, frame, words: spoken, seconds}) => {
   const {fps, width, height} = useVideoConfig();

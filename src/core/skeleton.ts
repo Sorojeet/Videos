@@ -51,11 +51,17 @@ export const armsOf = (body: Body, pose: Pose): {left: Limb; right: Limb} => {
     const face = Math.max(deep / 2, body.head * 0.48);
     return {left, right: between(armR, reachFor(body.arm, x - body.armWidth * 0.3, tall + body.head * 0.04 - y - body.armWidth * 0.62, face + body.armWidth * 0.55), touch.amount)};
   }
+  if (touch.what === 'ear') {
+    const ear = earOf(body);
+    return {left, right: between(armR, reachFor(body.arm, x - ear.x + body.armWidth * 0.1, tall + ear.y - y - body.armWidth * 0.3, ear.z - body.armWidth * 0.35), touch.amount)};
+  }
   // Halfway along the other forearm, which is found by following that arm down from its shoulder.
   const half = body.arm / 2;
   const spot = along(left, half, half * 0.55);
   return {left, right: between(armR, reachFor(body.arm, x * 2 + spot.inward - body.armWidth * 0.55, spot.up + body.armWidth * 0.35, spot.out), touch.amount)};
 };
+/** Where a phone at the ear sits, from the bottom middle of the head. It is clear of thick hair. */
+export const earOf = (body: Body) => ({x: body.head * 0.6, y: body.head * 0.4, z: body.head * 0.34});
 /** The raised finger shows once the hand is nearly there. */
 export const fingerUp = (pose: Pose) => pose.touch?.what === 'lips' && pose.touch.amount > 0.8;
 

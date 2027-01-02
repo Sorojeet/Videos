@@ -150,6 +150,7 @@ export const Lights: React.FC<{rig: Rig; shot: Shot; turn: number; place: Place;
       <Directional lamp={rig.key} from={[13, 10, 5]} at={at} turn={turn} shadow />
       <Directional lamp={rig.rim} from={[-13, 4, -5]} at={at} turn={turn} />
       <Directional lamp={rig.kicker} from={[13, 2.6, -4]} at={at} turn={turn} />
+      {rig.face ? <Directional lamp={rig.face} from={[-3, 3, 12]} at={at} turn={turn} /> : null}
       {inside ? <Practical place={place} power={full.key.power * (night ? room : 1)} night={night} /> : null}
       {place === 'bedroom' && night && hall > 0 ? <pointLight position={[DOOR_X, 0.12, BACK_WALL + 0.5]} color="#ff9d4a" intensity={hall * 2.4} distance={3.4} decay={1.7} /> : null}
       {inside && !blocked
