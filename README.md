@@ -191,6 +191,14 @@ These settings work in every style.
 - A spoken line can have an `effect` (`door`, `phone` or `echo`) and its own `subtitle`. Use `""` for no subtitle.
 - camera `at` is an exact point to look at: `[x, height, z]`. In the bedroom, the bed is on the left, the window in the middle and the door on the right.
 
+## Background sounds
+
+Every place has its own quiet background sound, in every style: waves at the beach, birds in the meadow by day and crickets at night, traffic in the city, wind in the snow, and rain wherever it rains. You don't have to ask for it. It runs on through every shot in the same place, melts into the next place, and steps back under speech.
+
+To choose for one scene, set `"ambience": ["wind", "crickets"]`, or `[]` for silence. The sounds are `breeze`, `wind`, `waves`, `traffic`, `birds`, `crickets`, `rain`, `raininside`, `room`, `fridge` and `space`. A `black` scene is silent unless it has its own `ambience`, which lets a place be heard before it is seen.
+
+Which place gets which sound, and how loud, is in `src/core/ambience.ts`. The files are made by `scripts/make-ambience.mjs`.
+
 ## Music
 
 Four music loops are included. `sunny.mp3` and `calm.mp3` are made by `scripts/make-music.mjs`, and `suspense.mp3`, `musicbox.mp3` and the sound effects by `scripts/make-sounds.mjs`. Put your own files in `public/music/`.
