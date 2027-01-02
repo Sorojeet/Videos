@@ -120,7 +120,7 @@ The article also keeps one background sound, such as wind or surf, running throu
 ## The story file
 
 Lists named in `code` are in `src/core/schema.ts`. Leave out any field you don't need.
-- narrator: the voice, for narrated stories. Use one Sorojeet chose: af_heart_bella (American woman), am_michael_fenrir or am_puck (American men). When the story needs a child's voice, use kid_girl or kid_boy. None of these act a feel, so let the words and punctuation carry it. When a line must be whispered or cried use act_woman or act_man, which do act the feel. The voice has to fit the narrator's age.
+- narrator: the voice, for narrated stories. Use one Sorojeet chose: af_heart_bella (American woman), am_michael_fenrir or am_puck (American men). When the story needs a child's voice, use kid_girl or kid_boy, and kid_girl_2 or kid_boy_2 for a second child. None of these act a feel, so let the words and punctuation carry it. When a line must be whispered or cried use act_woman or act_man, which do act the feel. The voice has to fit the narrator's age.
 - cast item: {"id", "kind": person | robot, "height": 1 is an adult and 0.78 a child, "skin", "hair", "top", "bottom": hex colours like "#2f9c95", "hairStyle": one of `hairStyles`, "outfit": one of `outfits`, "voice": like narrator}
   - At most 7. Give the narrator the brightest top, and everyone clearly different colours.
 - scene: one shot. In a narrated story, also one sentence of narration (sometimes two very short ones).

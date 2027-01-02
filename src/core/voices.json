@@ -16,14 +16,24 @@
       "from": "af_heart_bella",
       "lift": 1.3
     },
+    "kid_girl_2": {
+      "from": "af_heart_bella",
+      "lift": 1.45
+    },
     "kid_boy": {
       "from": "am_puck",
+      "lift": 1.6
+    },
+    "kid_boy_2": {
+      "from": "am_michael_fenrir",
       "lift": 1.6
     }
   },
   "all": [
     "kid_boy",
+    "kid_boy_2",
     "kid_girl",
+    "kid_girl_2",
     "act_woman",
     "act_man",
     "af_heart_bella",
