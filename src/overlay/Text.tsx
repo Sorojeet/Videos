@@ -96,7 +96,7 @@ export const OneWord: React.FC<Props & {words?: number[]; seconds: number}> = ({
   const words = text.split(/\s+/);
   const starts = words.map((_, i) => (spoken?.[i] ?? (i * seconds) / words.length) * fps - 1);
   const now = Math.max(0, starts.findLastIndex((s) => s <= frame));
-  const word = words[now].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}!?%]+$/gu, '');
+  const word = words[now].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{M}\p{N}!?%]+$/gu, '');
   const age = frame - starts[now];
   const pop = look.calm ? 1 : interpolate(age, [0, 2, 4], [0.72, 1.08, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   // Long words shrink to fit.

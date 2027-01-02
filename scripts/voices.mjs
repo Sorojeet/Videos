@@ -1,8 +1,8 @@
 // npm run voices [-- <story>]
 // Records the spoken lines in the stories with Kokoro, an open text-to-speech model that runs on this computer.
-// Voices that start with act_ are acted by scripts/acting.mjs instead.
+// Voices that start with act_ are acted by scripts/acting.mjs instead, and the ones that start with hi_ speak Hindi with scripts/hindi.mjs.
 // Only new or changed lines are recorded. Add --again to record every line of a story afresh, or --line="some words" for only the lines with those words.
-// The first run downloads the models (about 470 MB) to .models/.
+// The first run downloads the models it needs to .models/.
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
@@ -11,6 +11,7 @@ import {join} from 'node:path';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {between, isActed, letters, levels, listen, loudness, match, quietest, resample, tell} from './acting.mjs';
+import {hindiLoudness, hindiProblem, isHindi, sayHindi} from './hindi.mjs';
 import {pronounce} from './pronounce.mjs';
 
 const RELEASE = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/';
@@ -50,6 +51,11 @@ const readLines = (id) => {
       const voice = speaker ? (speaker.voice ?? voices.character) : (story.narrator ?? voices.narrator);
       if (!voices.all.includes(voice)) {
         console.error(`${fileOf(id)}: there is no voice called "${voice}".\nVoices: ${voices.all.join(', ')}`);
+        process.exit(1);
+      }
+      const problem = isHindi(voice) ? hindiProblem(line.text) : /[\u0900-\u097f]/.test(line.text) ? 'Only the hi_ voices can say Hindi.' : undefined;
+      if (problem) {
+        console.error(`${fileOf(id)}: "${line.text}" can't be said by ${voice}. ${problem}`);
         process.exit(1);
       }
       return {voice, pace: speaker ? (speaker.pace ?? 1) : (story.narratorPace ?? 1), text: line.text, effect: line.effect ?? 'none', feel: line.feel ?? 'plain'};
@@ -143,13 +149,27 @@ async function record() {
         const key = keyOf(own[i]);
         if (!line || !todo.delete(key)) continue;
         const {audio, words} = line;
-        const from = Math.max(0, audio.findIndex((v) => Math.abs(v) > 0.006) / RATE - 0.03);
+        const from = leadOf(audio);
         keep(key, steady(colour(trim(audio), own[i].effect), loudness(own[i].feel)), words.map((v, k) => (k === 0 ? 0 : round(Math.max(0, v - from)))));
       }
     }
   }
 
+  for (const [key, line] of todo) {
+    if (!isHindi(line.voice)) continue;
+    const {audio, words} = await sayHindi(line, RATE);
+    const from = leadOf(audio);
+    keep(key, steady(colour(trim(audio), line.effect), hindiLoudness(line.feel)), words.map((v, k) => (k === 0 ? 0 : round(Math.max(0, v - from)))));
+    todo.delete(key);
+    console.log(`Recorded ${line.voice}: ${line.text} (${line.feel})`);
+  }
+
   if (todo.size > 0) await speak();
+}
+
+/** Seconds of quiet that trim takes off the front. */
+function leadOf(audio) {
+  return Math.max(0, audio.findIndex((v) => Math.abs(v) > 0.006) / RATE - 0.03);
 }
 
 /** Records the lines of the Kokoro voices. */
@@ -210,7 +230,7 @@ async function speak() {
       const [from, to] = [cuts[i], cuts[i + 1]];
       if (lines.length > 1 && (from === undefined || to === undefined || missed > 0.1)) return undefined;
       const piece = audio.slice(Math.round(from * RATE), Math.round(to * RATE));
-      const lead = Math.max(0, piece.findIndex((v) => Math.abs(v) > 0.006) / RATE - 0.03);
+      const lead = leadOf(piece);
       const clean = trim(piece);
       const known = starts.map((v) => (v === undefined ? undefined : Math.max(0, v - from - lead - 0.04)));
       return {audio: clean, missed, words: known.map((v, k) => round(k === 0 ? 0 : (v ?? between(known, k, clean.length / RATE))))};
@@ -219,7 +239,7 @@ async function speak() {
 
   // Each speaker's lines are said together, a few at a time, so that one leads into the next.
   for (const id of only ? [only] : ids) {
-    const lines = readLines(id).filter((l) => !isActed(l.voice));
+    const lines = readLines(id).filter((l) => !isActed(l.voice) && !isHindi(l.voice));
     for (const voice of new Set(lines.map((l) => l.voice))) {
       const passages = [];
       let size = Infinity;

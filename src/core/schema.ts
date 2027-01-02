@@ -21,7 +21,7 @@ export const cameraMoves = ['static', 'push', 'pull', 'orbit', 'pan', 'rise', 'f
 export const faces = ['camera', 'left', 'right', 'away'] as const;
 export const feelings = ['happy', 'calm', 'scared', 'sinister', 'shocked', 'sad'] as const;
 export const voiceEffects = ['none', 'door', 'phone', 'echo'] as const;
-/** How a line is acted. Only the acted voices (act_) can do it. */
+/** How a line is acted. Only the acted voices (act_) and the Hindi ones (hi_) can do it. */
 export const deliveries = ['plain', 'warm', 'excited', 'proud', 'shocked', 'scared', 'sad', 'hushed', 'whisper'] as const;
 export const enters = ['wipe', 'fade', 'cut'] as const;
 export const soundIds = Object.keys(sounds) as [SoundId, ...SoundId[]];
@@ -50,7 +50,7 @@ export const castSchema = z.object({
   top: hex.default('#ff6b4a'),
   bottom: hex.default('#2f4b7c'),
   height: z.number().min(0.4).max(2).default(1),
-  /** Kokoro voice for this character's lines. */
+  /** Voice for this character's lines. hi_ voices speak Hindi, written in Hindi letters. */
   voice: z.enum(voiceList.all as [string, ...string[]]).default(voiceList.character),
   /** Talking speed. 1 is normal. */
   pace: z.number().min(0.5).max(2).default(1),

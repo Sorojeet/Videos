@@ -380,7 +380,7 @@ export const tune = (audio, rate, top) => {
 };
 
 /** Swaps some of the voice for breath: noise in the shape the mouth makes. All of it is a whisper. */
-const breathe = (audio, rate, amount) => {
+export const breathe = (audio, rate, amount) => {
   const breath = new Float64Array(audio.length + SIZE);
   const hop = SIZE / 4;
   let seed = 1;
