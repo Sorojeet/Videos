@@ -20,8 +20,6 @@ const FILES = {
   'voices-v1.0.bin': [RELEASE, 'bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d'],
   'us_gold.json': [WORDS, 'dc414872a49a28ae6c141463d502fd945f3b2fde040484fdc47d00cc4612686f'],
   'us_silver.json': [WORDS, 'de8f67be911bb6c659187b4a65fd966b6a30e56350e0f790d763210b053ac475'],
-  'gb_gold.json': [WORDS, '29e62f4b60261c88f7f3c2c7811ca3825978948090b72d2b27d565b729282f71'],
-  'gb_silver.json': [WORDS, '48131e2d92ccc41655f4543e87e0f938e71463eb5a54be7f0693bb712ebb6bce'],
 };
 const RATE = 24000;
 const MOUTHS_PER_SECOND = 30;
@@ -221,7 +219,7 @@ async function speak() {
       const passages = [];
       let size = Infinity;
       for (const line of lines.filter((l) => l.voice === voice)) {
-        const words = await pronounce(line.text, voice);
+        const words = await pronounce(line.text);
         if (count(words) === 0) throw new Error(`There is nothing to say in "${line.text}".`);
         if (spell(words).length > MOST) throw new Error(`This line is too long to say in one go. Split it into two: "${line.text}"`);
         if (size + count(words) > TOGETHER || passages.at(-1)[0].pace !== line.pace) {
